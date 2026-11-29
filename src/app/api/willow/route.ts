@@ -3,10 +3,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { MINO_RULES } from "@/lib/willow/constants";
+import { logSummary } from "@/lib/willow/log-summary";
 
 const MODEL = "claude-haiku-5-5";
 const MAX_TURNS = 12;
-const HERMES_TIMEOUT_MS = 55_000;
+const HERMES_TIMEOUT_MS = 50_000;
 
 export const maxDuration = 60;
 
@@ -63,7 +64,8 @@ export async function POST(req: Request) {
   if (!messages.length || messages[0].role !== "user") return NextResponse.json({ error: "failed" }, { status: 400 });
 
   const system = `${MINO_RULES}\n\nContext about the person: ${context}`;
-  if (hermes) return askHermes(hermes, system, messages);
+  // Only the owner's own Hermes gets the wider log summary.
+  if (hermes) return askHermes(hermes, `${system}\n\n${await logSummary(supabase)}`, messages);
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
