@@ -24,7 +24,7 @@ export async function deleteLibraryItem(id: string) {
   fail((await createClient().from("library_items").delete().eq("id", id)).error);
 }
 
-export type WishInput = Omit<WishItem, "id">;
+type WishInput = Omit<WishItem, "id">;
 
 export async function addWishlistItem(row: WishInput): Promise<WishItem> {
   const full = { id: newId(), ...row };

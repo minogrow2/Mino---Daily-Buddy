@@ -36,7 +36,7 @@ const fail = (e: { message: string } | null) => {
 };
 
 /** Whether Internet Money has been activated. It only changes the label. */
-export async function loadMoneyActive(): Promise<boolean> {
+async function loadMoneyActive(): Promise<boolean> {
   const { data, error } = await createClient().from("user_settings").select("money_active").maybeSingle();
   fail(error);
   return !!(data as { money_active: boolean } | null)?.money_active;
@@ -140,7 +140,7 @@ export async function loadAiSessions(): Promise<AiSession[]> {
 }
 
 /** Tech projects for the goal page: titles and stages only. The Tech Lab loads the logs. */
-export type TechSummary = { id: string; title: string; status: string };
+type TechSummary = { id: string; title: string; status: string };
 export async function loadTechSummary(): Promise<TechSummary[]> {
   const { data, error } = await createClient().from("projects").select("id,title,status").order("created_at").limit(6);
   fail(error);

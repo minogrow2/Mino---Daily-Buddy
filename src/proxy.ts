@@ -48,6 +48,13 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// Link preloads are skipped: every page is an empty shell that loads its data in the browser, where the database
+// only returns the signed-in person's rows. Opening a page still runs the check. The chat route checks for itself.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|img/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: [
+    {
+      source: "/((?!_next/static|_next/image|favicon.ico|img/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+      missing: [{ type: "header", key: "next-router-prefetch" }],
+    },
+  ],
 };

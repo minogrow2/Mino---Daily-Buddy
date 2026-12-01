@@ -46,7 +46,7 @@ export async function loadHistoryIndex(): Promise<HistoryIndex> {
   };
 }
 
-export type HistoryMaps = {
+type HistoryMaps = {
   /** Logged days, newest first. */
   days: string[];
   moodBy: Map<string, DayMood>;

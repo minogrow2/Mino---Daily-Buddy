@@ -7,7 +7,7 @@ const fail = (e: { message: string } | null) => {
   if (e) throw new Error(e.message);
 };
 
-export type SavingsInput = Omit<SavingsEntry, "id">;
+type SavingsInput = Omit<SavingsEntry, "id">;
 
 export async function addSavingsEntry(row: SavingsInput): Promise<SavingsEntry> {
   const full = { id: newId(), ...row };

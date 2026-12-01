@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { SCRAP_TONES } from "@/lib/journal";
 import { MOODS } from "@/lib/willow/constants";
 
-export type MoodDef = (typeof MOODS)[number];
+type MoodDef = (typeof MOODS)[number];
 
 /** One scrapbook page: a photo (or the mood icon alone), the date, the mood, a snippet and a pin. Mood and History both use it. */
 export function ScrapPage({

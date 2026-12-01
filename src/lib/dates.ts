@@ -1,5 +1,5 @@
 /** All "days" in Willow are calendar dates (YYYY-MM-DD) in Asia/Manila, never the browser's zone. */
-export const TZ = "Asia/Manila";
+const TZ = "Asia/Manila";
 
 const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 

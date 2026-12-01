@@ -15,16 +15,16 @@ export type ColumnDef = {
   builtin: boolean;
 };
 
-export const SESSIONS = ["Asian", "London", "New York", "Sydney", "Custom"];
-export const DIRECTIONS = ["Buy", "Sell"];
+const SESSIONS = ["Asian", "London", "New York", "Sydney", "Custom"];
+const DIRECTIONS = ["Buy", "Sell"];
 export const RESULTS = ["Win", "Loss", "Breakeven"];
-export const EMOTIONS = ["Confident", "Neutral", "Hesitant", "Fearful", "Greedy", "Frustrated", "FOMO", "Disciplined", "Other"];
+const EMOTIONS = ["Confident", "Neutral", "Hesitant", "Fearful", "Greedy", "Frustrated", "FOMO", "Disciplined", "Other"];
 
 const core = (id: string, label: string, type: ColumnType, key: string, width: number, extra: Partial<ColumnDef> = {}): ColumnDef => ({
   id, label, type, key, width, visible: true, builtin: true, ...extra,
 });
 
-export const BACKTEST_COLUMNS: ColumnDef[] = [
+const BACKTEST_COLUMNS: ColumnDef[] = [
   core("no", "No.", "computed", "no", 64),
   core("created", "Current Date", "computed", "created", 130),
   core("trade_date", "Date Backtested", "date", "trade_date", 150),
@@ -41,7 +41,7 @@ export const BACKTEST_COLUMNS: ColumnDef[] = [
   core("explanation", "Explanation", "long", "explanation", 340),
 ];
 
-export const LIVE_COLUMNS: ColumnDef[] = [
+const LIVE_COLUMNS: ColumnDef[] = [
   core("no", "No.", "computed", "no", 64),
   core("created", "Current Date", "computed", "created", 130),
   core("trade_date", "Trade Date", "date", "trade_date", 150),
@@ -102,14 +102,6 @@ export function coerce(c: ColumnDef, raw: unknown): unknown {
   }
   if (c.type === "date" || c.type === "image") return raw ? String(raw) : null;
   return raw ?? "";
-}
-
-/** The fields to write for one cell, including the `extra` JSON for custom columns. */
-export function patchFor(row: Record<string, unknown>, c: ColumnDef, raw: unknown): Record<string, unknown> {
-  const value = coerce(c, raw);
-  const x = customId(c);
-  if (x) return { extra: { ...((row.extra as Record<string, unknown>) ?? {}), [x]: value } };
-  return { [c.key]: value };
 }
 
 export const money = (v: number | null | undefined, currency = "PHP") => {

@@ -20,6 +20,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className="h-full antialiased">
       <head>
         <script dangerouslySetInnerHTML={{ __html: LOOK_BOOT_SCRIPT }} />
+        {/* Opens the database connection while the page's code is still loading. */}
+        <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />
       </head>
       <body className="min-h-full flex flex-col">
         <div id="scene" aria-hidden="true" />

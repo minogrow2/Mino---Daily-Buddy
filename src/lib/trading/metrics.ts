@@ -18,7 +18,7 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const mean = (xs: number[]) => (xs.length ? sum(xs) / xs.length : 0);
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function chronological<T extends TradeRow>(trades: T[]): T[] {
+function chronological<T extends TradeRow>(trades: T[]): T[] {
   return [...trades].sort(
     (a, b) => a.trade_date.localeCompare(b.trade_date) || a.position - b.position || a.created_at.localeCompare(b.created_at),
   );
@@ -26,7 +26,7 @@ export function chronological<T extends TradeRow>(trades: T[]): T[] {
 
 /* ---------- Performance summary ---------- */
 
-export type Summary = {
+type Summary = {
   total: number;
   wins: number;
   losses: number;
@@ -111,7 +111,7 @@ export function equitySeries(trades: TradeRow[], startingBalance: number): Equit
 /* ---------- Daily and monthly ---------- */
 
 export type DayStat = { day: string; net: number; count: number; wins: number; losses: number; breakeven: number };
-export type DayTone = "profit" | "loss" | "flat" | "none";
+type DayTone = "profit" | "loss" | "flat" | "none";
 
 export function dailyStats(trades: TradeRow[]): Record<string, DayStat> {
   const out: Record<string, DayStat> = {};
@@ -134,7 +134,7 @@ export function dayTone(stat: DayStat | undefined): DayTone {
   return "flat";
 }
 
-export type MonthStat = {
+type MonthStat = {
   ym: string;
   net: number;
   trades: number;
@@ -267,7 +267,7 @@ export type RiskReport = {
   target: { goal: number; progressPct: number; reached: boolean } | null;
 };
 
-export function gauge(limit: number | null, used: number, warnLow: number, warnHigh: number): Gauge {
+function gauge(limit: number | null, used: number, warnLow: number, warnHigh: number): Gauge {
   if (limit === null || limit <= 0) return { limit: null, used, remaining: null, pctUsed: null, level: "unset" };
   const pctUsed = (used / limit) * 100;
   const level: Level = used >= limit ? "breach" : pctUsed >= warnHigh ? "critical" : pctUsed >= warnLow ? "warning" : "safe";
@@ -336,7 +336,7 @@ export function riskReport(trades: TradeRow[], s: RiskSettings, includeFees: boo
 
 /* ---------- Calculators ---------- */
 
-export type SizeResult =
+type SizeResult =
   | { ok: true; riskMoney: number; stopPips: number; lots: number }
   | { ok: false; error: string };
 

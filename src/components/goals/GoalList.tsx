@@ -12,13 +12,13 @@ import { useLoad } from "./useLoad";
 const GOAL_MONTH_TARGET = 12;
 
 const GOAL_PIC: Record<GoalKey, string> = {
-  trading: "/img/willow/scene-desk.jpg",
-  ai: "/img/willow/scene-hollow.jpg",
-  glow: "/img/willow/scene-bath.jpg",
-  tech: "/img/willow/scene-fishing.jpg",
-  money: "/img/willow/scene-grass.jpg",
-  reading: "/img/willow/goal-reading.jpg",
-  cs: "/img/willow/goal-cs.jpg",
+  trading: "/img/willow/card-scene-desk.webp",
+  ai: "/img/willow/card-scene-hollow.webp",
+  glow: "/img/willow/card-scene-bath.webp",
+  tech: "/img/willow/card-scene-fishing.webp",
+  money: "/img/willow/card-scene-grass.webp",
+  reading: "/img/willow/card-goal-reading.webp",
+  cs: "/img/willow/card-goal-cs.webp",
 };
 
 /** The progress ring: the count sits in the middle, the arc is the 30-day count against the monthly goal. */

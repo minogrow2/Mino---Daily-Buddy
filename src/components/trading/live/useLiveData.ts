@@ -31,7 +31,7 @@ export type Account = {
   created_at: string;
 };
 
-export type LiveSettings = { activated: boolean; activated_at: string | null; checklist: string[] };
+type LiveSettings = { activated: boolean; activated_at: string | null; checklist: string[] };
 
 const NUMERIC = ["account_size", "starting_balance", "max_daily_loss", "max_daily_loss_pct", "max_overall_loss", "max_overall_loss_pct", "profit_target", "unrealized_pl"] as const;
 
@@ -80,5 +80,3 @@ export function useAccount(id: string) {
   }, [reload]);
   return { account, missing, error, reload, setError };
 }
-
-export const toAccountRow = toAccount;

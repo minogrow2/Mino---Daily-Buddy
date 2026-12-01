@@ -1,5 +1,5 @@
 // Backtesting session template: the headings every logged session should cover.
-export const EXAMPLE_SESSION_HEADINGS = [
+const EXAMPLE_SESSION_HEADINGS = [
   "Strategy Name",
   "Objective",
   "Market Conditions",

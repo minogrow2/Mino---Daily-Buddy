@@ -136,7 +136,7 @@ export async function saveChatMessage(role: "me" | "mino" | "note", body: string
   return row;
 }
 
-export type WillowReply = { text: string } | { error: "not_configured" | "rate_limited" | "failed" };
+type WillowReply = { text: string } | { error: "not_configured" | "rate_limited" | "failed" };
 export async function askWillow(messages: { role: "user" | "assistant"; content: string }[], context: string): Promise<WillowReply> {
   const res = await fetch("/api/willow", {
     method: "POST",

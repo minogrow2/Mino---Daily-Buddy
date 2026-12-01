@@ -24,22 +24,22 @@ export const COLOUR_GROUPS: Record<ColourGroup, { label: string; hint: string; f
 
 /** The legacy scene list, in legacy order. Files are in /public/img/willow. */
 export const SCENES: { key: string; label: string; file: string; thumb: string }[] = [
-  { key: "pond", label: "Fishing by the pond", file: "scene-fishing.jpg", thumb: "thumb-fishing.jpg" },
-  { key: "desk", label: "Reading at the desk", file: "scene-desk.jpg", thumb: "thumb-desk.jpg" },
-  { key: "bath", label: "Bathhouse", file: "scene-bath.jpg", thumb: "thumb-bath.jpg" },
-  { key: "hill", label: "Grassy hill", file: "scene-grass.jpg", thumb: "thumb-grass.jpg" },
-  { key: "hollow", label: "Forest hollow", file: "scene-hollow.jpg", thumb: "thumb-hollow.jpg" },
-  { key: "sunset", label: "Running at sunset", file: "bg-000.jpg", thumb: "thumb-000.jpg" },
-  { key: "umbrella", label: "Under a big umbrella", file: "bg-003.jpg", thumb: "thumb-003.jpg" },
-  { key: "nightforest", label: "Glowing forest at night", file: "bg-004.jpg", thumb: "thumb-004.jpg" },
-  { key: "straw", label: "Straw hat in the grass", file: "bg-005.jpg", thumb: "thumb-005.jpg" },
-  { key: "redhouse", label: "Red bathhouse and dragon", file: "bg-006.jpg", thumb: "thumb-006.jpg" },
-  { key: "neon", label: "Neon city at night", file: "goal-cs.jpg", thumb: "thumb-007.jpg" },
-  { key: "mosaic", label: "Mosaic forest", file: "bg-010.jpg", thumb: "thumb-010.jpg" },
-  { key: "bookshop", label: "Book shop with a cat", file: "goal-reading.jpg", thumb: "thumb-011.jpg" },
-  { key: "shrine", label: "Quiet shrine in the forest", file: "bg-012.jpg", thumb: "thumb-012.jpg" },
-  { key: "pinkcrowd", label: "Pink crowd by the water", file: "bg-013.jpg", thumb: "thumb-013.jpg" },
-  { key: "flying", label: "Girl flying over clouds", file: "bg-014.jpg", thumb: "thumb-014.jpg" },
+  { key: "pond", label: "Fishing by the pond", file: "scene-fishing.webp", thumb: "thumb-fishing.webp" },
+  { key: "desk", label: "Reading at the desk", file: "scene-desk.webp", thumb: "thumb-desk.webp" },
+  { key: "bath", label: "Bathhouse", file: "scene-bath.webp", thumb: "thumb-bath.webp" },
+  { key: "hill", label: "Grassy hill", file: "scene-grass.webp", thumb: "thumb-grass.webp" },
+  { key: "hollow", label: "Forest hollow", file: "scene-hollow.webp", thumb: "thumb-hollow.webp" },
+  { key: "sunset", label: "Running at sunset", file: "bg-000.webp", thumb: "thumb-000.webp" },
+  { key: "umbrella", label: "Under a big umbrella", file: "bg-003.webp", thumb: "thumb-003.webp" },
+  { key: "nightforest", label: "Glowing forest at night", file: "bg-004.webp", thumb: "thumb-004.webp" },
+  { key: "straw", label: "Straw hat in the grass", file: "bg-005.webp", thumb: "thumb-005.webp" },
+  { key: "redhouse", label: "Red bathhouse and dragon", file: "bg-006.webp", thumb: "thumb-006.webp" },
+  { key: "neon", label: "Neon city at night", file: "goal-cs.webp", thumb: "thumb-007.webp" },
+  { key: "mosaic", label: "Mosaic forest", file: "bg-010.webp", thumb: "thumb-010.webp" },
+  { key: "bookshop", label: "Book shop with a cat", file: "goal-reading.webp", thumb: "thumb-011.webp" },
+  { key: "shrine", label: "Quiet shrine in the forest", file: "bg-012.webp", thumb: "thumb-012.webp" },
+  { key: "pinkcrowd", label: "Pink crowd by the water", file: "bg-013.webp", thumb: "thumb-013.webp" },
+  { key: "flying", label: "Girl flying over clouds", file: "bg-014.webp", thumb: "thumb-014.webp" },
 ].map((s) => ({ ...s, file: `/img/willow/${s.file}`, thumb: `/img/willow/${s.thumb}` }));
 
 /** Every custom property the look can set. Each is removed when its colour is not chosen. */
@@ -106,7 +106,7 @@ export function sceneKeyFor(scenes: Scenes, page: string): string {
 }
 
 /** Goal pages that have their own background, by route. Finance Trading lives at its own address. */
-export const GOAL_PAGES: Record<string, string> = {
+const GOAL_PAGES: Record<string, string> = {
   "/goals/ai": "ai",
   "/goals/glow": "glow",
   "/goals/tech": "tech",
@@ -132,7 +132,7 @@ export const CACHE_KEY = "willow.look";
 
 type SceneRef = { k: string; u: string };
 /** What the boot script needs to paint before the first frame: the mode, both colour sets, and the two scenes. */
-export type LookCache = {
+type LookCache = {
   m: ThemeMode;
   l: Record<string, string>;
   d: Record<string, string>;
@@ -151,5 +151,5 @@ export function lookCache(s: Pick<WillowSettings, "theme" | "colours" | "scenes"
   return { m: s.theme, l: lookVars(s.colours, false), d: lookVars(s.colours, true), h: ref("home"), a: ref("default"), g };
 }
 
-/* Runs as the browser parses the page, before the first paint: puts back the last look shown in this browser. The saved settings load right after and win. Only our own cache is read. */
-export const LOOK_BOOT_SCRIPT = `(function(){try{var c=JSON.parse(localStorage.getItem("${CACHE_KEY}")||"null");if(!c)return;var r=document.documentElement;if(c.m==="light"||c.m==="dark")r.setAttribute("data-theme",c.m);var d=c.m==="dark"||(c.m!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var v=d?c.d:c.l;for(var k in v)r.style.setProperty(k,v[k]);var q=location.pathname.replace(/\\/$/,"")||"/";var g=${JSON.stringify(GOAL_PAGES)};var p=q==="/"?c.h:(g[q]&&c.g&&c.g["goal-"+g[q]])||c.a;r.dataset.scene=p.k;var s=document.createElement("style");s.textContent="#scene{--scene-img:"+p.u+"}";document.head.appendChild(s);}catch(e){}})();`;
+/* Runs as the browser parses the page, before the first paint: puts back the last look shown in this browser, or the default picture on a first visit, so only one background is downloaded. The saved settings load right after and win. Only our own cache is read; older caches still name .jpg pictures. */
+export const LOOK_BOOT_SCRIPT = `(function(){try{var c=JSON.parse(localStorage.getItem("${CACHE_KEY}")||"null");var r=document.documentElement;var q=location.pathname.replace(/\\/$/,"")||"/";var s=document.createElement("style");var set=function(u){s.textContent="#scene{--scene-img:"+u.replace(".jpg",".webp")+"}";document.head.appendChild(s)};if(!c){set(q==="/"||q==="/login"?${JSON.stringify(sceneCss("pond"))}:${JSON.stringify(sceneCss("hollow"))});return}if(c.m==="light"||c.m==="dark")r.setAttribute("data-theme",c.m);var d=c.m==="dark"||(c.m!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var v=d?c.d:c.l;for(var k in v)r.style.setProperty(k,v[k]);var g=${JSON.stringify(GOAL_PAGES)};var p=q==="/"?c.h:(g[q]&&c.g&&c.g["goal-"+g[q]])||c.a;r.dataset.scene=p.k;set(p.u);}catch(e){}})();`;
