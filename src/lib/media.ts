@@ -37,7 +37,7 @@ export async function uploadImage(file: File): Promise<string> {
   const id = crypto.randomUUID();
   const ext = body.type === "image/png" ? "png" : body.type === "image/webp" ? "webp" : body.type === "image/gif" ? "gif" : "jpg";
   const path = `${user.id}/${id}.${ext}`;
-  const up = await sb.storage.from("media").upload(path, body, { contentType: body.type, upsert: false });
+  const up = await sb.storage.from("media").upload(path, body, { contentType: body.type, upsert: false, cacheControl: "86400" });
   if (up.error) throw new Error(up.error.message);
   const ins = await sb.from("media").insert({ id, storage_path: path, mime_type: body.type, byte_size: body.size });
   if (ins.error) {
@@ -47,21 +47,34 @@ export async function uploadImage(file: File): Promise<string> {
   return id;
 }
 
-/** Fresh short-lived URLs for private images, keyed by media id. */
+const URL_LIFE_S = 60 * 60 * 6;
+/** A signed URL is reused while it has at least an hour left, so the browser does not download the same photo again. */
+const URL_REUSE_MS = (URL_LIFE_S - 60 * 60) * 1000;
+const signed = new Map<string, { url: string; until: number }>();
+
+/** Short-lived URLs for private images, keyed by media id. */
 export async function signedUrls(ids: string[]): Promise<Record<string, string>> {
-  const unique = [...new Set(ids)];
-  if (!unique.length) return {};
+  const out: Record<string, string> = {};
+  const missing: string[] = [];
+  for (const id of new Set(ids)) {
+    const hit = signed.get(id);
+    if (hit && hit.until > Date.now()) out[id] = hit.url;
+    else missing.push(id);
+  }
+  if (!missing.length) return out;
   const sb = createClient();
-  const { data: rows } = await sb.from("media").select("id,storage_path").in("id", unique);
-  if (!rows?.length) return {};
+  const { data: rows } = await sb.from("media").select("id,storage_path").in("id", missing);
+  if (!rows?.length) return out;
+  const until = Date.now() + URL_REUSE_MS;
   const { data } = await sb.storage.from("media").createSignedUrls(
     rows.map((r) => r.storage_path),
-    60 * 60 * 6,
+    URL_LIFE_S,
   );
-  const out: Record<string, string> = {};
   rows.forEach((r) => {
     const hit = data?.find((d) => d.path === r.storage_path);
-    if (hit?.signedUrl) out[r.id] = hit.signedUrl;
+    if (!hit?.signedUrl) return;
+    out[r.id] = hit.signedUrl;
+    signed.set(r.id, { url: hit.signedUrl, until });
   });
   return out;
 }
@@ -74,7 +87,7 @@ export function mediaIdsIn(node: Node, acc: string[] = []): string[] {
   node.content?.forEach((c) => mediaIdsIn(c, acc));
   return acc;
 }
-export function mapImages<T extends Node>(node: T, fn: (attrs: Record<string, unknown>) => Record<string, unknown>): T {
+function mapImages<T extends Node>(node: T, fn: (attrs: Record<string, unknown>) => Record<string, unknown>): T {
   const next: Node = { ...node };
   if (node.type === "image" && node.attrs?.mediaId) next.attrs = fn({ ...node.attrs });
   if (node.content) next.content = node.content.map((c) => mapImages(c, fn));
@@ -86,6 +99,7 @@ export const dehydrate = <T extends Node>(doc: T): T => mapImages(doc, (a) => ({
 
 /** Removes a photo: its stored file and its row. Only call this for photos nothing else points to. */
 export async function deleteMedia(id: string): Promise<void> {
+  signed.delete(id);
   const sb = createClient();
   const { data } = await sb.from("media").select("storage_path").eq("id", id).maybeSingle();
   if (data?.storage_path) await sb.storage.from("media").remove([data.storage_path]);

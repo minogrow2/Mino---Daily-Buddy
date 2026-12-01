@@ -1,6 +1,6 @@
 // Pure Willow rules, shared by the Home page and the later pages. Nothing here touches the database.
 import { addDays, weekday } from "@/lib/dates";
-import { CATS, GOALS, MOOD_NOTES } from "./constants";
+import { CATS, GOALS } from "./constants";
 import type { Activity, HabitCheck, HomeData, JournalEntry, Habit } from "./types";
 
 /** Monday of the week that contains this day. */
@@ -19,17 +19,10 @@ export const hm = (min: number) => {
 
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
-export const isCore = (h: Habit) => h.grp !== "glow";
+const isCore = (h: Habit) => h.grp !== "glow";
 export const coreHabits = (habits: Habit[]) => habits.filter(isCore).sort((a, b) => a.sort_order - b.sort_order);
-export const glowHabits = (habits: Habit[]) => habits.filter((h) => h.grp === "glow").sort((a, b) => a.sort_order - b.sort_order);
 
 export const checkedOn = (checks: HabitCheck[], day: string) => new Set(checks.filter((c) => c.day === day).map((c) => c.habit_id));
-export const activitiesOn = (acts: Activity[], day: string) => acts.filter((a) => a.day === day);
-
-/** How much a day holds: activities, habit ticks and journal entries. Drives the heatmap colour. */
-export function dayScore(day: string, acts: Activity[], checks: HabitCheck[], journal: JournalEntry[]) {
-  return activitiesOn(acts, day).length + checkedOn(checks, day).size + journal.filter((j) => j.day === day).length;
-}
 export const level = (score: number) => (score === 0 ? 0 : score <= 2 ? 1 : score <= 4 ? 2 : score <= 6 ? 3 : 4);
 
 /** Learning, health and offline time over the week up to this day. The three matter equally. */
@@ -94,6 +87,4 @@ export function willowContext(d: HomeData, journal: JournalEntry[]) {
   }
   return text;
 }
-
-export const moodNoteFor = (mood: string | null | undefined) => (mood ? (MOOD_NOTES[mood] ?? "") : "");
 export const goalName = (id: string | null | undefined) => GOALS.find((g) => g.id === id)?.name ?? "";

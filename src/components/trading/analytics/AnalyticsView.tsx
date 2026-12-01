@@ -8,7 +8,7 @@ import { Ring } from "./Ring";
 import { DistributionDonut, EquityChart, MonthlyChart, SessionChart } from "./Charts";
 import { MonthCalendar } from "./MonthCalendar";
 
-export type AnalyticsTrade = TradeRow & { market?: string; direction?: string; explanation?: string };
+type AnalyticsTrade = TradeRow & { market?: string; direction?: string; explanation?: string };
 
 export function AnalyticsView({
   trades,

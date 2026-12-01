@@ -9,7 +9,7 @@ const fail = (e: { message: string } | null) => {
 };
 
 /** Last calendar day of a YYYY-MM month, as YYYY-MM-DD. */
-export function monthEnd(month: string) {
+function monthEnd(month: string) {
   const [y, m] = month.split("-").map(Number);
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return `${month}-${String(last).padStart(2, "0")}`;

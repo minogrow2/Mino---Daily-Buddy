@@ -303,7 +303,6 @@ html[data-scene="none"] #scene::after { display: none; }
 .empty { background: color-mix(in srgb, var(--surface) 50%, transparent); }
 
 .welcome { background: linear-gradient(135deg, color-mix(in srgb, var(--pink) 45%, var(--glass)), color-mix(in srgb, var(--butter) 40%, var(--glass))); }
-.welcome-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .welcome-title { font-family: "Outfit Variable", sans-serif; font-size: 26px; font-weight: 600; margin-top: 4px; }
 .clock { text-align: right; display: grid; }
 .clock #home-clock { font-family: "Outfit Variable", sans-serif; font-size: 20px; font-weight: 600; color: var(--rose); font-variant-numeric: tabular-nums; }
@@ -314,15 +313,11 @@ html[data-scene="none"] #scene::after { display: none; }
 .goal-mini:hover, .goal-card:hover { transform: translateY(-2px); }
 .goal-card { display: block; color: inherit; text-decoration: none; border-left: 4px solid var(--tint, var(--rose)); transition: transform .15s ease; }
 .goal-hero { background: linear-gradient(135deg, color-mix(in srgb, var(--tint, var(--pink)) 34%, var(--glass)), var(--glass)); }
-.cal-day { flex: 0 0 96px; font-size: 13px; color: var(--muted); }
-.cal-day.now { color: var(--rose); font-weight: 600; }
 .reflection summary { cursor: pointer; list-style: none; }
 .reflection summary::-webkit-details-marker { display: none; }
 .chat-note { font-size: 13px; color: var(--muted); padding: 8px 12px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; background: color-mix(in srgb, var(--surface) 60%, transparent); }
 .check-row { display: flex; gap: 8px; align-items: center; color: var(--muted); }
 .check-row input { width: 18px; height: 18px; accent-color: var(--rose); flex: 0 0 auto; }
-.scene-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
-.scene-strip img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; }
 
 .rt-wrap { border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--surface) 88%, transparent); overflow: hidden; }
 .rt-bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
@@ -340,13 +335,9 @@ html[data-scene="none"] #scene::after { display: none; }
 .photo figcaption { text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .heat .cell.blank { visibility: hidden; }
-.reminder { position: fixed; z-index: 45; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); max-width: 560px; margin: 0 auto; display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 18px; background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); }
-.reminder[hidden] { display: none; }
-.reminder p { font-size: 14px; }
 .mood-btn { background: color-mix(in srgb, var(--surface-2) 85%, transparent); }
 @media (min-width: 900px) {
   .goal-minis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .reminder { bottom: auto; top: 16px; }
 }
 /* Sidebar gets its own frosted panel so its labels stay readable over the scene. */
 @media (min-width: 900px) {
@@ -421,8 +412,6 @@ html[data-scene="none"] #scene::after { display: none; }
 .mlegend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; }
 .mlegend span { display: inline-flex; align-items: center; gap: 5px; }
 .mlegend .mdot { width: 7px; height: 7px; }
-.plan-dialog { width: min(460px, 92vw); }
-.plan-dialog .dlg label { display: grid; gap: 5px; }
 
 /* ---------- Willow round 3: a smaller frosted time chip in Fredoka with softer pink, dashed goal circles with dividers, and a mood grid that fits its card ---------- */
 .home-hero { min-height: 68vh; min-height: 68svh; display: flex; flex-direction: column; align-items: flex-start; padding: 6px 0 14px; }
@@ -610,14 +599,11 @@ button.cell { appearance: none; margin: 0; font: inherit; cursor: pointer; }
 
 /* ---------- Round 11: dashed selected mood, frosted calendar, History page ---------- */
 .scrap.hist.is-pinned .scrap-open { border-color: color-mix(in srgb, var(--rose) 55%, transparent); box-shadow: 0 10px 24px rgba(61,46,42,.14), inset 0 0 0 1px color-mix(in srgb, var(--rose) 30%, transparent); }
-.hist-blank { display: grid; place-items: center; aspect-ratio: 1; border-radius: 4px; color: var(--rose); }
-.hist-blank.l0, .hist-swatch.l0 { background: color-mix(in srgb, var(--hp0) 40%, transparent); }
-.hist-blank.l1, .hist-swatch.l1 { background: color-mix(in srgb, var(--hp1) 70%, transparent); }
-.hist-blank.l2, .hist-swatch.l2 { background: color-mix(in srgb, var(--hp2) 80%, transparent); }
-.hist-blank.l3, .hist-swatch.l3 { background: color-mix(in srgb, var(--hp3) 88%, transparent); }
-.hist-blank.l4, .hist-swatch.l4 { background: color-mix(in srgb, var(--hp4) 92%, transparent); }
-.hist-sticker { display: grid; place-items: center; }
-.hist-sticker .mi { width: 46px; height: 46px; }
+.hist-swatch.l0 { background: color-mix(in srgb, var(--hp0) 40%, transparent); }
+.hist-swatch.l1 { background: color-mix(in srgb, var(--hp1) 70%, transparent); }
+.hist-swatch.l2 { background: color-mix(in srgb, var(--hp2) 80%, transparent); }
+.hist-swatch.l3 { background: color-mix(in srgb, var(--hp3) 88%, transparent); }
+.hist-swatch.l4 { background: color-mix(in srgb, var(--hp4) 92%, transparent); }
 .hist-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; font-size: 13px; }
 .hist-swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--glass-edge); }
 .hist-sec { display: grid; gap: 6px; margin-top: 14px; }
@@ -667,7 +653,6 @@ button.cell { appearance: none; margin: 0; font: inherit; cursor: pointer; }
 .tech-step { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px dashed var(--sage-line); color: var(--muted); }
 .tech-step.on { background: color-mix(in srgb, var(--fill-deep) 60%, transparent); color: var(--fg); }
 .tech-step.now { border-style: solid; border-color: var(--rose); color: var(--fg); font-weight: 600; }
-dialog.tech-dlg { width: min(760px, 94vw); max-height: 90vh; overflow: auto; }
 .log-list { display: grid; gap: 14px; margin-top: 10px; }
 .log-entry { position: relative; display: grid; gap: 10px; min-width: 0; padding: 14px 14px 12px; border-radius: 6px 6px 16px 6px; background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: 0 8px 18px rgba(61,46,42,.12); transform: rotate(var(--tilt, 0deg)); }
 .log-entry.tilt-0 { --tilt: -.6deg; }
@@ -683,7 +668,6 @@ dialog.tech-dlg { width: min(760px, 94vw); max-height: 90vh; overflow: auto; }
 .log-photos .photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--surface-2); }
 .log-editor .rt { min-height: 180px; }
 .log-date-label { display: grid; gap: 6px; font-size: 14px; max-width: 220px; }
-dialog.tech-dlg a { color: var(--rose); }
 
 /* ---------- Round 14: dropdown choices are solid and readable in light and dark. The chosen one is pink. ---------- */
 select option, select optgroup { background-color: var(--surface); color: var(--fg); }
@@ -695,13 +679,11 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .rt input[type="checkbox"], .rt-view input[type="checkbox"] { width: 16px; height: 16px; margin: 0 6px 0 0; vertical-align: -2px; accent-color: var(--rose); }
 .rt-view input[type="checkbox"] { pointer-events: none; }
 
-/* Next additions: the default scene picture, the shell link states and the top bar, as in the legacy index page. */
-#scene { --scene-img: url("/img/willow/scene-fishing.jpg"); }
+/* Next additions: the shell link states and the top bar, as in the legacy index page. */
 .err { color: var(--rose); font-size: 13px; min-height: 1em; }
 html body { font: 15px/1.5 "DM Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif; }
 .side-link, .nav-btn, .wbtn { text-decoration: none; }
 .topbar .brand { font-size: 20px; }
 @media (min-width: 900px) { .topbar .brand { display: none; } }
-.divider { height: 14px; }
 .shell { width: 100%; }
 }

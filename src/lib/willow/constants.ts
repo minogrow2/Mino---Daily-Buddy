@@ -51,7 +51,7 @@ export const CATS: Record<string, { label: string; learn?: boolean; offline?: bo
 };
 
 /** Thin line icons (SVG inner markup), so they take the text colour. */
-export const ICONS = {
+const ICONS = {
   sudoku: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/>',
   gaming: '<path d="M7 9h10a4 4 0 0 1 3.8 5.2l-.8 2.5a2 2 0 0 1-3.4.6L14.9 15H9.1l-1.7 2.3a2 2 0 0 1-3.4-.6l-.8-2.5A4 4 0 0 1 7 9z"/><path d="M8 11.5v2M7 12.5h2M15.5 11.8h.01M17.5 13.8h.01"/>',
   reading: '<path d="M4 5.5h5.5a2.5 2.5 0 0 1 2.5 2.5V19a2 2 0 0 0-2-2H4z"/><path d="M20 5.5h-5.5A2.5 2.5 0 0 0 12 8V19a2 2 0 0 1 2-2h6z"/>',
@@ -97,11 +97,6 @@ export const ME_TIME: { key: string; label: string; category: string; icon: stri
   { key: "movie", label: "Movie", category: "rest", icon: ICONS.movie },
   { key: "outing", label: "Go out", category: "outdoors", icon: ICONS.outing },
   { key: "walk", label: "Walk", category: "outdoors", icon: ICONS.walk },
-];
-
-export const MOTTOS = [
-  "Small steps still count.", "Progress, not perfection.", "Be curious today.", "Rest is part of the plan.",
-  "Go outside for a little while.", "You are allowed to enjoy this.", "One good hour is a good hour.",
 ];
 
 export const MINO_RULES =

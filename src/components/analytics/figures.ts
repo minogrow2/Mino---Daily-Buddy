@@ -13,13 +13,13 @@ export function php(n: number) {
 }
 
 /** Courses saved before the status field existed read their status from the lesson count. */
-export function courseStatus(c: CourseRow) {
+function courseStatus(c: CourseRow) {
   if (COURSE_STATUS.includes(c.status)) return c.status;
   if (c.lessons_total && c.lessons_done >= c.lessons_total) return "Completed";
   return c.lessons_done > 0 ? "In progress" : "Not started";
 }
 
-export type Figures = {
+type Figures = {
   hasRecords: boolean;
   labels: string[];
   planned: number[];

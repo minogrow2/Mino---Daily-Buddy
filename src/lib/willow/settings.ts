@@ -16,7 +16,7 @@ export type WillowSettings = {
   chatJournal: boolean;
 };
 
-export const DEFAULT_SCENES: Scenes = { default: "hollow", home: "pond" };
+const DEFAULT_SCENES: Scenes = { default: "hollow", home: "pond" };
 export const DEFAULT_SETTINGS: WillowSettings = {
   name: "",
   theme: "system",

@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { deleteMedia } from "@/lib/media";
 import type { TechStage } from "./techlab";
 
-export type ProjectFields = { title: string; area: string; status: TechStage; repo: string; notes: string; problems: string };
+type ProjectFields = { title: string; area: string; status: TechStage; repo: string; notes: string; problems: string };
 
 const fail = (e: { message: string } | null) => {
   if (e) throw new Error(e.message);
