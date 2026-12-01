@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Modal, ErrorNote, useConfirm } from "@/components/ui/Modal";
@@ -76,8 +78,10 @@ export function Resources() {
 }
 
 function ResourceForm({ resource, onClose, onSaved }: { resource: Resource | null; onClose: () => void; onSaved: () => void }) {
-  const [title, setTitle] = useState(resource?.title ?? "");
-  const [url, setUrl] = useState(resource?.url ?? "");
+  const draft = useDraft(`resource:${resource?.id ?? "new"}`, { title: resource?.title ?? "", url: resource?.url ?? "" });
+  const { title, url } = draft.value;
+  const setTitle = (v: string) => draft.set("title", v);
+  const setUrl = (v: string) => draft.set("url", v);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -96,11 +100,13 @@ function ResourceForm({ resource, onClose, onSaved }: { resource: Resource | nul
       : await sb.from("resources").insert({ id: newId(), goal_id: "trading", ...row });
     setBusy(false);
     if (error) return setError(error.message);
+    draft.clear();
     onSaved();
   }
   return (
     <Modal title={resource ? "Edit resource" : "New resource"} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <div>
           <label className="label" htmlFor="rs-t">Title</label>
           <input id="rs-t" className="input" value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} autoFocus />
@@ -111,7 +117,6 @@ function ResourceForm({ resource, onClose, onSaved }: { resource: Resource | nul
         </div>
         <ErrorNote error={error} />
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
         </div>
       </form>

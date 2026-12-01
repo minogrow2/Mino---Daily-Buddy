@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MiniEditor } from "@/components/notes/MiniEditor";
 import { ErrorNote, Modal, useConfirm } from "@/components/ui/Modal";
 import { plainOf } from "@/lib/notes";
@@ -16,8 +18,8 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something w
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /**
- * Writes or edits one log entry: date, rich text and screenshots. Screenshots added here are kept only
- * when the log is saved; Cancel removes them again.
+ * Writes or edits one log entry: date, rich text and screenshots. Closing keeps everything as unsaved
+ * writing; discarding it also removes the screenshots added to it.
  */
 export function LogEditor({
   projectId,
@@ -36,15 +38,22 @@ export function LogEditor({
 }) {
   const [logId] = useState(() => log?.id ?? crypto.randomUUID());
   const [start] = useState(() => (log ? log.html || (log.text ? `<p>${escapeHtml(log.text)}</p>` : "") : ""));
-  const [day, setDay] = useState(startDay);
-  const [html, setHtml] = useState(start);
-  const [photos, setPhotos] = useState<string[]>(log?.photos ?? []);
-  const [fresh, setFresh] = useState<string[]>([]);
+  const draft = useDraft(`techlog:${projectId}:${log?.id ?? "new"}`, {
+    day: startDay,
+    html: start,
+    photos: log?.photos ?? [],
+    fresh: [] as string[],
+  });
+  const { day, html, photos, fresh } = draft.value;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const { ask, dialog: confirm } = useConfirm();
   const urls = usePhotoUrls(photos);
   const originals = log?.photos ?? [];
+  const latestPhotos = useRef({ photos, fresh });
+  useEffect(() => {
+    latestPhotos.current = { photos, fresh };
+  });
 
   async function addPhotos(picked: File[]) {
     const files = picked.slice(0, MAX_PER_PICK);
@@ -62,24 +71,24 @@ export function LogEditor({
     }
     setBusy(false);
     if (ids.length) {
-      setPhotos((p) => [...p, ...ids]);
-      setFresh((f) => [...f, ...ids]);
+      draft.set("photos", [...latestPhotos.current.photos, ...ids]);
+      draft.set("fresh", [...latestPhotos.current.fresh, ...ids]);
     }
     if (ids.length < files.length) setErr(reason || "A screenshot couldn’t be read here. Try a JPEG or PNG.");
   }
 
   async function removePhoto(id: string) {
     if (!(await ask("Remove this screenshot from the log?", "Remove"))) return;
-    setPhotos((p) => p.filter((x) => x !== id));
+    draft.set("photos", photos.filter((x) => x !== id));
     if (fresh.includes(id)) {
-      setFresh((f) => f.filter((x) => x !== id));
+      draft.set("fresh", fresh.filter((x) => x !== id));
       void removePhotos([id]);
     }
   }
 
-  function close() {
+  function discard() {
     if (fresh.length) void removePhotos(fresh);
-    onClose();
+    draft.reset();
   }
 
   async function save(e: FormEvent) {
@@ -105,6 +114,7 @@ export function LogEditor({
         photoIds: photos,
         removedPhotoIds: originals.filter((x) => !photos.includes(x)),
       });
+      draft.clear();
       onSaved();
     } catch (er) {
       setErr(errorText(er));
@@ -114,13 +124,14 @@ export function LogEditor({
 
   return (
     <>
-      <Modal title={log ? "Edit log entry" : "New log entry"} eyebrow={projectTitle} onClose={close} wide>
+      <Modal title={log ? "Edit log entry" : "New log entry"} eyebrow={projectTitle} onClose={onClose} wide>
         <form onSubmit={save} className="log-editor" style={{ display: "grid", gap: 10 }}>
+          <DraftNote show={draft.restored} onDiscard={discard} />
           <label className="log-date-label">
             Date
-            <input className="winput" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
+            <input className="winput" type="date" value={day} onChange={(e) => draft.set("day", e.target.value)} />
           </label>
-          <MiniEditor html={start} label="Log entry" placeholder={PLACEHOLDER} onChange={setHtml} />
+          <MiniEditor key={draft.round} html={html} label="Log entry" placeholder={PLACEHOLDER} onChange={(v) => draft.set("html", v)} />
           <div className="row-inline" style={{ justifyContent: "space-between" }}>
             <label className="wbtn soft small photo-add">
               + Add screenshot
@@ -159,9 +170,6 @@ export function LogEditor({
           )}
           <ErrorNote error={err} />
           <div className="actions">
-            <button type="button" className="wbtn ghost small" onClick={close}>
-              Cancel
-            </button>
             <button type="submit" className="wbtn primary small" disabled={busy}>
               {busy ? "Saving…" : "Save log"}
             </button>

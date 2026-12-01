@@ -98,6 +98,7 @@ export function Checklist({ ctx }: { ctx: HomeCtx }) {
       {adding && (
         <TextDialog
           title="New daily habit"
+          draftKey="habit:new"
           label="Habit"
           max={100}
           submit="Add habit"
@@ -112,6 +113,7 @@ export function Checklist({ ctx }: { ctx: HomeCtx }) {
       {editing && (
         <TextDialog
           title="Edit habit"
+          draftKey={`habit:${editing.id}`}
           label="Habit"
           initial={editing.title}
           max={100}

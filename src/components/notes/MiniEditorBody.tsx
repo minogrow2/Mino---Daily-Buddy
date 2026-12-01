@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -27,13 +27,15 @@ export function MiniEditorBody({
   checklist?: boolean;
   onChange?: (html: string) => void;
 }) {
+  // Switching pages hides this page and later builds the editor again; it must start from what was last typed.
+  const [typed, setTyped] = useState(html);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: false, codeBlock: false, horizontalRule: false, link: { openOnClick: false, autolink: true } }),
       Placeholder.configure({ placeholder }),
       ...(checklist ? [TaskList, TaskItem.configure({ nested: true })] : []),
     ],
-    content: html,
+    content: readOnly ? html : typed,
     editable: !readOnly,
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
@@ -46,7 +48,11 @@ export function MiniEditorBody({
         "aria-readonly": String(readOnly),
       },
     },
-    onUpdate: ({ editor }) => onChange?.(editor.getHTML()),
+    onUpdate: ({ editor }) => {
+      const next = editor.getHTML();
+      setTyped(next);
+      onChange?.(next);
+    },
   });
 
   if (readOnly) return <EditorContent editor={editor} />;

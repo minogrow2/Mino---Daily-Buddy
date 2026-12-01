@@ -31,13 +31,19 @@ export function RichEditor({ content, onChange, variant = "full", placeholder = 
   useEffect(() => {
     cb.current = onChange;
   });
+  // Switching pages hides this page and later builds the editor again; it must start from what was last typed.
+  const [typed, setTyped] = useState(content);
   const editor = useEditor({
     extensions: buildExtensions(variant, placeholder),
-    content,
+    content: typed,
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     editorProps: { attributes: { class: variant === "compact" ? "compact" : "", "aria-label": "Document editor" } },
-    onUpdate: ({ editor }) => cb.current(editor.getJSON(), editor.getHTML()),
+    onUpdate: ({ editor }) => {
+      const json = editor.getJSON();
+      setTyped(json);
+      cb.current(json, editor.getHTML());
+    },
   });
   if (!editor) return <div className="p-6 text-sm text-muted">Loading editor…</div>;
   return (

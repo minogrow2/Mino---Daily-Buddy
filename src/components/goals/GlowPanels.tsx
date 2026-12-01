@@ -207,6 +207,7 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
       {adding === "habit" && (
         <TextDialog
           title="New self-care habit"
+          draftKey="glow-habit:new"
           label="Habit"
           max={100}
           submit="Add habit"
@@ -220,6 +221,7 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
       {adding === "workout" && (
         <FormModal
           title="Log a workout"
+          draftKey="workout:new"
           fields={workoutFields(d.today)}
           submit="Save workout"
           onClose={() => setAdding(null)}
@@ -238,6 +240,7 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
       {adding === "order" && (
         <FormModal
           title="Add a clothing order"
+          draftKey="order:new"
           fields={orderFields(d.today)}
           submit="Add order"
           onClose={() => setAdding(null)}

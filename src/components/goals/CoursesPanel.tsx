@@ -135,6 +135,7 @@ function CoursesBody({ ctx }: { ctx: Ctx<Course[]> }) {
       {adding && (
         <FormModal
           title="Add a course"
+          draftKey="course:new"
           fields={courseFields(null)}
           submit="Add course"
           onClose={() => setAdding(false)}
@@ -147,6 +148,7 @@ function CoursesBody({ ctx }: { ctx: Ctx<Course[]> }) {
       {editing && (
         <FormModal
           title="Edit course"
+          draftKey={`course:${editing.id}`}
           fields={courseFields(editing)}
           submit="Save course"
           onClose={() => setEditing(null)}

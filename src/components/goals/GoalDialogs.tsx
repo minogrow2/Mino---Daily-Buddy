@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useState, type FormEvent } from "react";
 import { ErrorNote, Modal } from "@/components/ui/Modal";
 
@@ -24,9 +26,12 @@ export function FormModal({
   eyebrow,
   fields,
   submit,
+  draftKey,
   onSave,
   onClose,
 }: {
+  /** Names the unsaved copy of this form, so each record keeps its own. */
+  draftKey: string;
   title: string;
   eyebrow?: string;
   fields: FormField[];
@@ -34,9 +39,11 @@ export function FormModal({
   onSave: (v: Record<string, string>) => Promise<void>;
   onClose: () => void;
 }) {
-  const [values, setValues] = useState<Record<string, string>>(() =>
+  const draft = useDraft<Record<string, string>>(
+    `form:${draftKey}`,
     Object.fromEntries(fields.map((f) => [f.name, f.value ?? f.options?.[0]?.[0] ?? ""])),
   );
+  const values = draft.value;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -51,6 +58,7 @@ export function FormModal({
     setError(null);
     try {
       await onSave(values);
+      draft.clear();
       onClose();
     } catch (x) {
       setError(errorText(x));
@@ -61,6 +69,7 @@ export function FormModal({
   return (
     <Modal title={title} eyebrow={eyebrow} onClose={onClose}>
       <form onSubmit={go} style={{ display: "grid", gap: 12 }}>
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         {fields.map((f) => (
           <label key={f.name} className="small muted" style={{ display: "grid", gap: 5 }}>
             <span>
@@ -74,13 +83,13 @@ export function FormModal({
                 value={values[f.name]}
                 placeholder={f.placeholder}
                 maxLength={f.max}
-                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                onChange={(e) => draft.set(f.name, e.target.value)}
               />
             ) : f.type === "select" ? (
               <select
                 className="winput"
                 value={values[f.name]}
-                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                onChange={(e) => draft.set(f.name, e.target.value)}
               >
                 {f.options?.map(([v, l]) => (
                   <option key={v} value={v}>
@@ -96,16 +105,13 @@ export function FormModal({
                 placeholder={f.placeholder}
                 maxLength={f.max}
                 min={f.min}
-                onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                onChange={(e) => draft.set(f.name, e.target.value)}
               />
             )}
           </label>
         ))}
         <ErrorNote error={error} />
         <div className="actions">
-          <button type="button" className="wbtn ghost small" onClick={onClose}>
-            Cancel
-          </button>
           <button type="submit" className="wbtn primary small" disabled={busy}>
             {busy ? "Saving…" : submit}
           </button>

@@ -124,6 +124,7 @@ export function Priorities({ ctx }: { ctx: HomeCtx }) {
       {editing && (
         <TextDialog
           title="Edit task"
+          draftKey={`task:${editing.id}`}
           label="Task"
           initial={editing.title}
           onClose={() => setEditing(null)}

@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useState, type FormEvent } from "react";
 import { ErrorNote, Modal } from "@/components/ui/Modal";
 import { addActivity, updateActivity } from "@/lib/willow/actions";
@@ -17,10 +19,12 @@ export function ActivityDialog({
   onSaved: () => void;
   onClose: () => void;
 }) {
-  const [title, setTitle] = useState(row?.title ?? "");
-  const [date, setDate] = useState(day);
-  const [category, setCategory] = useState(row?.category ?? "social");
-  const [minutes, setMinutes] = useState(row?.minutes ? String(row.minutes) : "");
+  const draft = useDraft(`calendar-activity:${row?.id ?? `new:${day}`}`, { title: row?.title ?? "", date: day, category: row?.category ?? "social" as string, minutes: row?.minutes ? String(row.minutes) : "" });
+  const { title, date, category, minutes } = draft.value;
+  const setTitle = (v: string) => draft.set("title", v);
+  const setDate = (v: string) => draft.set("date", v);
+  const setCategory = (v: string) => draft.set("category", v);
+  const setMinutes = (v: string) => draft.set("minutes", v);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,6 +39,7 @@ export function ActivityDialog({
     try {
       if (row) await updateActivity(row.id, { ...payload, day: date });
       else await addActivity(date, payload);
+      draft.clear();
       onSaved();
       onClose();
     } catch (er) {
@@ -47,6 +52,7 @@ export function ActivityDialog({
   return (
     <Modal title={row ? "Edit activity" : "Log activity"} onClose={onClose}>
       <form onSubmit={save} className="dlg" style={{ padding: 0 }}>
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <label>
           What did you do?
           <input className="winput" value={title} maxLength={120} autoFocus onChange={(e) => setTitle(e.target.value)} />
@@ -71,9 +77,6 @@ export function ActivityDialog({
         </label>
         <ErrorNote error={err} />
         <div className="actions">
-          <button type="button" className="wbtn ghost small" onClick={onClose}>
-            Cancel
-          </button>
           <button className="wbtn primary small" disabled={busy}>
             {busy ? "Saving…" : "Save"}
           </button>

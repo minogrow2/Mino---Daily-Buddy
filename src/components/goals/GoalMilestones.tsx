@@ -75,6 +75,7 @@ export function GoalMilestones({ ctx, goal }: { ctx: Ctx<GoalPageData>; goal: Go
       {adding && (
         <FormModal
           title="New milestone"
+          draftKey={`goal-milestone:${goal}`}
           fields={fields}
           submit="Add milestone"
           onClose={() => setAdding(false)}

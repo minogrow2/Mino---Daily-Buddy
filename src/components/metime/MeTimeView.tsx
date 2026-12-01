@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useEffect, useState, type FormEvent } from "react";
 import { Card } from "@/components/ui/Card";
 import { ErrorNote, Modal, useConfirm } from "@/components/ui/Modal";
@@ -153,15 +155,17 @@ export function MeTimeView() {
     deleteBucketItem(b.id).catch(fail);
   };
 
-  const addBucket = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const title = String(fd.get("title") ?? "").trim();
-    if (!title) return;
-    setAdding(false);
-    addBucketItem({ title, category: String(fd.get("category") ?? BUCKET_CATS[1]), note: String(fd.get("note") ?? "").trim() })
-      .then((row) => setBucket((list) => [...(list ?? []), row]))
-      .catch(fail);
+  const addBucket = async (v: BucketInput) => {
+    try {
+      const row = await addBucketItem({ title: v.title.trim(), category: v.category, note: v.note.trim() });
+      setBucket((list) => [...(list ?? []), row]);
+      setAdding(false);
+      return true;
+    } catch (e) {
+      fail(e);
+      setAdding(false);
+      return false;
+    }
   };
 
   const reminder = today ? REMINDERS[(parseInt(today.slice(-2), 10) + 1) % REMINDERS.length] : "";
@@ -357,37 +361,56 @@ export function MeTimeView() {
 
       {adding && (
         <Modal title="Add to my 100 things" eyebrow="Bucket list" onClose={() => setAdding(false)}>
-          <form className="grid" onSubmit={addBucket}>
-            <label>
-              Experience or place
-              <input className="winput" name="title" required maxLength={140} />
-            </label>
-            <label>
-              Category
-              <select className="winput" name="category" defaultValue="Experiences">
-                {BUCKET_CATS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Why it matters
-              <textarea className="winput" name="note" rows={2} maxLength={300} />
-            </label>
-            <div className="actions">
-              <button type="button" className="wbtn ghost small" onClick={() => setAdding(false)}>
-                Cancel
-              </button>
-              <button type="submit" className="wbtn primary small">
-                Add
-              </button>
-            </div>
-          </form>
+          <BucketForm onAdd={addBucket} />
         </Modal>
       )}
       {dialog}
     </div>
+  );
+}
+
+type BucketInput = { title: string; category: string; note: string };
+
+/** The "100 things" form. What is typed stays until it has been added. */
+function BucketForm({ onAdd }: { onAdd: (v: BucketInput) => Promise<boolean> }) {
+  const draft = useDraft("bucket:new", { title: "", category: "Experiences", note: "" });
+  const { title, category, note } = draft.value;
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!title.trim()) return;
+    setBusy(true);
+    if (await onAdd(draft.value)) draft.clear();
+    else setBusy(false);
+  }
+
+  return (
+    <form className="grid" onSubmit={submit}>
+      <DraftNote show={draft.restored} onDiscard={draft.reset} />
+      <label>
+        Experience or place
+        <input className="winput" required maxLength={140} value={title} onChange={(e) => draft.set("title", e.target.value)} />
+      </label>
+      <label>
+        Category
+        <select className="winput" value={category} onChange={(e) => draft.set("category", e.target.value)}>
+          {BUCKET_CATS.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Why it matters
+        <textarea className="winput" rows={2} maxLength={300} value={note} onChange={(e) => draft.set("note", e.target.value)} />
+      </label>
+      <div className="actions">
+        <button type="submit" className="wbtn primary small" disabled={busy}>
+          {busy ? "Adding…" : "Add"}
+        </button>
+      </div>
+    </form>
   );
 }

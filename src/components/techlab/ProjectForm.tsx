@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useState, type FormEvent } from "react";
 import { ErrorNote, Modal } from "@/components/ui/Modal";
 import { createProject, updateProject } from "@/lib/willow/techlab-actions";
@@ -17,12 +19,14 @@ export function ProjectForm({
   onSaved: () => void;
   onClose: () => void;
 }) {
-  const [title, setTitle] = useState(project?.title ?? "");
-  const [area, setArea] = useState(project?.area || TECH_AREAS[0]);
-  const [status, setStatus] = useState<TechStage>(project?.status ?? "Idea");
-  const [repo, setRepo] = useState(project?.repo ?? "");
-  const [notes, setNotes] = useState(project?.notes ?? "");
-  const [problems, setProblems] = useState(project?.problems ?? "");
+  const draft = useDraft(`project:${project?.id ?? "new"}`, { title: project?.title ?? "", area: project?.area || TECH_AREAS[0] as string, status: project?.status ?? "Idea" as TechStage, repo: project?.repo ?? "", notes: project?.notes ?? "", problems: project?.problems ?? "" });
+  const { title, area, status, repo, notes, problems } = draft.value;
+  const setTitle = (v: string) => draft.set("title", v);
+  const setArea = (v: string) => draft.set("area", v);
+  const setStatus = (v: TechStage) => draft.set("status", v);
+  const setRepo = (v: string) => draft.set("repo", v);
+  const setNotes = (v: string) => draft.set("notes", v);
+  const setProblems = (v: string) => draft.set("problems", v);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -53,6 +57,7 @@ export function ProjectForm({
     try {
       if (project) await updateProject(project.id, fields);
       else await createProject(fields);
+      draft.clear();
       onSaved();
     } catch (er) {
       setErr(errorText(er));
@@ -63,6 +68,7 @@ export function ProjectForm({
   return (
     <Modal title={project ? "Edit project" : "New project"} onClose={onClose}>
       <form onSubmit={save} style={{ display: "grid", gap: 12 }}>
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <label>
           Project
           <input className="winput" value={title} maxLength={120} required onChange={(e) => setTitle(e.target.value)} />
@@ -101,9 +107,6 @@ export function ProjectForm({
         </label>
         <ErrorNote error={err} />
         <div className="actions">
-          <button type="button" className="wbtn ghost small" onClick={onClose}>
-            Cancel
-          </button>
           <button type="submit" className="wbtn primary small" disabled={busy}>
             {busy ? "Saving…" : "Save project"}
           </button>

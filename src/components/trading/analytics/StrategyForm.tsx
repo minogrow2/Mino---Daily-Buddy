@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Modal, ErrorNote } from "@/components/ui/Modal";
@@ -20,12 +22,14 @@ export type Strategy = {
 const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "JPY", "PHP"];
 
 export function StrategyForm({ strategy, onClose, onSaved }: { strategy: Strategy | null; onClose: () => void; onSaved: (id: string) => void }) {
-  const [name, setName] = useState(strategy?.name ?? "");
-  const [description, setDescription] = useState(strategy?.description ?? "");
-  const [category, setCategory] = useState(strategy?.category ?? "");
-  const [currency, setCurrency] = useState(strategy?.currency ?? "USD");
-  const [start, setStart] = useState(strategy ? String(strategy.starting_balance) : "10000");
-  const [target, setTarget] = useState(strategy?.target_pl != null ? String(strategy.target_pl) : "");
+  const draft = useDraft(`strategy:${strategy?.id ?? "new"}`, { name: strategy?.name ?? "", description: strategy?.description ?? "", category: strategy?.category ?? "", currency: strategy?.currency ?? "USD" as string, start: strategy ? String(strategy.starting_balance) : "10000", target: strategy?.target_pl != null ? String(strategy.target_pl) : "" });
+  const { name, description, category, currency, start, target } = draft.value;
+  const setName = (v: string) => draft.set("name", v);
+  const setDescription = (v: string) => draft.set("description", v);
+  const setCategory = (v: string) => draft.set("category", v);
+  const setCurrency = (v: string) => draft.set("currency", v);
+  const setStart = (v: string) => draft.set("start", v);
+  const setTarget = (v: string) => draft.set("target", v);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -45,11 +49,13 @@ export function StrategyForm({ strategy, onClose, onSaved }: { strategy: Strateg
       const { error } = await sb.from("strategies").update(row).eq("id", strategy.id);
       setBusy(false);
       if (error) return setError(error.message);
+      draft.clear();
       onSaved(strategy.id);
     } else {
       const { data, error } = await sb.from("strategies").insert(row).select("id").single();
       setBusy(false);
       if (error || !data) return setError(error?.message ?? "Could not create the strategy.");
+      draft.clear();
       onSaved(data.id as string);
     }
   }
@@ -57,6 +63,7 @@ export function StrategyForm({ strategy, onClose, onSaved }: { strategy: Strateg
   return (
     <Modal title={strategy ? "Edit strategy" : "New strategy"} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <div>
           <label className="label" htmlFor="s-name">Strategy name</label>
           <input id="s-name" className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoFocus />
@@ -87,7 +94,6 @@ export function StrategyForm({ strategy, onClose, onSaved }: { strategy: Strateg
         </div>
         <ErrorNote error={error} />
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save strategy"}</button>
         </div>
       </form>

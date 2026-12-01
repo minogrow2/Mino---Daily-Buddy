@@ -12,7 +12,10 @@ export const KNOWLEDGE_TYPES: [string, string][] = [
   ["AI tool", "Useful AI tool"],
   ["Research", "Research"],
 ];
-export const WISH_KINDS = ["Clothes", "Technology", "Books", "Places", "Skills", "Experiences"] as const;
+export const WISH_KINDS = [
+  "Clothes", "Technology", "Books", "Places", "Skills", "Experiences",
+  "For fun", "Beauty", "Wants", "Needs", "Food", "Home", "Gifts", "Other",
+] as const;
 
 export type LibraryKind = "content" | "knowledge";
 export type LibraryItem = {
