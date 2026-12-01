@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useState, type FormEvent } from "react";
 import { ErrorNote, Modal } from "@/components/ui/Modal";
 import type { SavingsEntry, SavingsKind } from "@/lib/willow/savings";
@@ -21,10 +23,12 @@ export function SavingsDialog({
   onSaved: () => void;
   onClose: () => void;
 }) {
-  const [kind, setKind] = useState<SavingsKind>(entry?.kind ?? initialKind);
-  const [day, setDay] = useState(entry?.day ?? today);
-  const [amount, setAmount] = useState(entry ? String(entry.amount) : "");
-  const [note, setNote] = useState(entry?.note ?? "");
+  const draft = useDraft(`savings:${entry?.id ?? `new:${initialKind}`}`, { kind: entry?.kind ?? initialKind as SavingsKind, day: entry?.day ?? today, amount: entry ? String(entry.amount) : "", note: entry?.note ?? "" });
+  const { kind, day, amount, note } = draft.value;
+  const setKind = (v: SavingsKind) => draft.set("kind", v);
+  const setDay = (v: string) => draft.set("day", v);
+  const setAmount = (v: string) => draft.set("amount", v);
+  const setNote = (v: string) => draft.set("note", v);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -47,6 +51,7 @@ export function SavingsDialog({
       const row = { day, kind, amount: value, note: note.trim() };
       if (entry) await updateSavingsEntry(entry.id, row);
       else await addSavingsEntry(row);
+      draft.clear();
       onSaved();
     } catch (x) {
       setErr(errorText(x));
@@ -57,6 +62,7 @@ export function SavingsDialog({
   return (
     <Modal title={title} eyebrow="Savings · PHP" onClose={onClose}>
       <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <p className="small muted">Only what you actually moved. Nothing is carried over automatically.</p>
         <label>
           Date
@@ -88,9 +94,6 @@ export function SavingsDialog({
         </label>
         <ErrorNote error={err} />
         <div className="actions">
-          <button type="button" className="wbtn ghost small" onClick={onClose}>
-            Cancel
-          </button>
           <button type="submit" className="wbtn primary small" disabled={busy}>
             {busy ? "Saving…" : "Save"}
           </button>

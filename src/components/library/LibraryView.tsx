@@ -325,7 +325,7 @@ export function LibraryView() {
               ))}
             </ul>
           ) : (
-            <div className="empty">Clothes, technology, books, places, skills and experiences you are looking forward to.</div>
+            <div className="empty">Clothes, beauty, fun things, books, places and anything else you are looking forward to.</div>
           )}
         </Card>
       )}

@@ -19,6 +19,8 @@ export function MoodExplain({ day, html, onSaved, onError }: { day: string; html
   const [saved, setSaved] = useState(html);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const propRef = useRef(html);
   const latestRef = useRef(html);
   const savedRef = useRef(html);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -41,13 +43,41 @@ export function MoodExplain({ day, html, onSaved, onError }: { day: string; html
     onSaved(h);
   };
 
-  // The day changes: write the last unsaved text for the old day, then start clean.
+  // Writes the last unsaved text when the page is left, put in the background or closed, or the day changes.
   useEffect(() => {
-    return () => {
+    const leave = () => {
       if (timer.current) clearTimeout(timer.current);
-      if (latestRef.current !== savedRef.current) saveMoodHtml(day, latestRef.current).catch(() => {});
+      timer.current = null;
+      const h = latestRef.current;
+      if (h === savedRef.current) return;
+      saveMoodHtml(day, h)
+        .then(() => {
+          savedRef.current = h;
+          setSaved(h);
+        })
+        .catch(() => {});
+    };
+    const hidden = () => document.visibilityState === "hidden" && leave();
+    document.addEventListener("visibilitychange", hidden);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      window.removeEventListener("pagehide", leave);
+      leave();
     };
   }, [day]);
+
+  // The saved note changed somewhere else (another page): show it, unless something here is still unsaved.
+  useEffect(() => {
+    if (propRef.current === html) return;
+    propRef.current = html;
+    if (html === savedRef.current || latestRef.current !== savedRef.current) return;
+    latestRef.current = html;
+    savedRef.current = html;
+    setLatest(html);
+    setSaved(html);
+    setRound((r) => r + 1);
+  }, [html]);
 
   const onChange = (h: string) => {
     latestRef.current = h;
@@ -63,7 +93,7 @@ export function MoodExplain({ day, html, onSaved, onError }: { day: string; html
 
   return (
     <>
-      <MiniEditor key={day} html={html} label="What is behind this mood?" placeholder="What is behind it? Write as much or as little as you like." onChange={onChange} />
+      <MiniEditor key={`${day}:${round}`} html={latest} label="What is behind this mood?" placeholder="What is behind it? Write as much or as little as you like." onChange={onChange} />
       {dirty && (
         <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 8 }}>
           <button

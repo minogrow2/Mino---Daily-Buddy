@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraft } from "@/lib/drafts";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Card } from "@/components/ui/Card";
@@ -111,9 +112,11 @@ function PlannerDialog({ day, ctx, onClose }: { day: string; ctx: HomeCtx; onClo
   const { data, edit, reload } = ctx;
   const events = data.events.filter((e) => e.day === day).sort((a, b) => (a.time_of_day ?? "").localeCompare(b.time_of_day ?? ""));
   const tasks = data.tasks.filter((t) => t.day === day).sort((a, b) => a.sort_order - b.sort_order);
-  const [kind, setKind] = useState<"task" | "event">("task");
-  const [title, setTitle] = useState("");
-  const [time, setTime] = useState("");
+  const draft = useDraft(`plan:${day}`, { kind: "task" as "task" | "event", title: "", time: "" });
+  const { kind, title, time } = draft.value;
+  const setKind = (v: "task" | "event") => draft.set("kind", v);
+  const setTitle = (v: string) => draft.set("title", v);
+  const setTime = (v: string) => draft.set("time", v);
   const [err, setErr] = useState<string | null>(null);
   const { ask, dialog } = useConfirm();
 
@@ -139,6 +142,7 @@ function PlannerDialog({ day, ctx, onClose }: { day: string; ctx: HomeCtx; onClo
         edit((d) => ({ ...d, tasks: [...d.tasks, { ...row, day }] }));
       }
     } catch (er) {
+      setTitle(title);
       fail(er);
     }
   }

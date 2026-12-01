@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useState, type FormEvent } from "react";
 import { MiniEditor } from "@/components/notes/MiniEditor";
 import { ErrorNote, Modal } from "@/components/ui/Modal";
@@ -21,11 +23,13 @@ export function EntryDialog({
   onClose: () => void;
 }) {
   const [start] = useState(() => entry?.html || htmlFromBody(entry?.body ?? ""));
-  const [html, setHtml] = useState(start);
-  const [day, setDay] = useState(entry?.day ?? defaultDay);
-  const [type, setType] = useState(entry?.type ?? "daily");
-  const [title, setTitle] = useState(entry?.title ?? "");
-  const [tags, setTags] = useState(entry ? entry.tags.join(", ") : "");
+  const draft = useDraft(`journal:${entry?.id ?? "new"}`, { html: start, day: entry?.day ?? defaultDay, type: entry?.type ?? "daily" as string, title: entry?.title ?? "", tags: entry ? entry.tags.join(", ") : "" });
+  const { html, day, type, title, tags } = draft.value;
+  const setHtml = (v: string) => draft.set("html", v);
+  const setDay = (v: string) => draft.set("day", v);
+  const setType = (v: string) => draft.set("type", v);
+  const setTitle = (v: string) => draft.set("title", v);
+  const setTags = (v: string) => draft.set("tags", v);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,6 +47,7 @@ export function EntryDialog({
         .filter(Boolean)
         .slice(0, 12);
       await saveJournalEntry({ id: entry?.id ?? null, day, type, title: title.trim().slice(0, 120), html, body, tags: list });
+      draft.clear();
       onSaved();
       onClose();
     } catch (er) {
@@ -55,6 +60,7 @@ export function EntryDialog({
   return (
     <Modal title={entry ? "Edit entry" : "New journal entry"} onClose={onClose} wide>
       <form onSubmit={save} className="dlg" style={{ padding: 0 }}>
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <label>
           Date
           <input className="winput" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
@@ -76,7 +82,7 @@ export function EntryDialog({
         <div>
           <span className="small">Write freely</span>
           <div style={{ marginTop: 6 }}>
-            <MiniEditor html={start} label="Write freely" placeholder="Write freely. It doesn’t need to be long." onChange={setHtml} />
+            <MiniEditor key={draft.round} html={html} label="Write freely" placeholder="Write freely. It doesn’t need to be long." onChange={setHtml} />
           </div>
         </div>
         <label>
@@ -85,9 +91,6 @@ export function EntryDialog({
         </label>
         <ErrorNote error={err} />
         <div className="actions">
-          <button type="button" className="wbtn ghost small" onClick={onClose}>
-            Cancel
-          </button>
           <button className="wbtn primary small" disabled={busy}>
             {busy ? "Saving…" : "Save entry"}
           </button>

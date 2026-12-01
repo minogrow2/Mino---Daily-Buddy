@@ -6,7 +6,7 @@ import { ErrorNote } from "@/components/ui/Modal";
 import { useLook } from "@/components/theme/ThemeProvider";
 import { setChatJournal } from "@/lib/willow/actions";
 import { loadSettings, type ThemeMode, type WillowSettings, type Colours } from "@/lib/willow/settings";
-import { saveColours, saveName, saveReminders, saveScene, saveSavingsTarget, saveTheme } from "@/lib/willow/settings-actions";
+import { saveColours, saveName, saveScene, saveSavingsTarget, saveTheme } from "@/lib/willow/settings-actions";
 import { ColourRows, NameForm, SavingsForm, ScenePicker } from "./Parts";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "Could not save. Try again.");
@@ -124,7 +124,7 @@ export function SettingsView() {
         </p>
       </Card>
 
-      <Card eyebrow="Willow" title="Willow chat and reminders">
+      <Card eyebrow="Willow" title="Willow chat">
         <label className="check-row small">
           <input
             type="checkbox"
@@ -135,17 +135,6 @@ export function SettingsView() {
             }}
           />{" "}
           Let Willow read my last five journal entries. Off by default.
-        </label>
-        <label className="check-row small" style={{ marginTop: 10 }}>
-          <input
-            type="checkbox"
-            checked={s.reminders}
-            onChange={(e) => {
-              const on = e.target.checked;
-              void commit({ ...s, reminders: on }, () => saveReminders(on));
-            }}
-          />{" "}
-          Show one gentle reminder a day after 10:00 Manila time.
         </label>
         <p className="small muted" style={{ marginTop: 14 }}>
           Willow’s chat key is set on the server, in the site’s settings. It is not shown here or stored in your account.

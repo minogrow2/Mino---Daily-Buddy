@@ -121,7 +121,6 @@ export function ColumnSettings({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button className="btn btn-sm" onClick={() => setCols(defaultColumns(scope))} title="Restore the built-in columns and their order">Reset to defaults</button>
           <div className="flex gap-2">
-            <button className="btn" onClick={onClose}>Cancel</button>
             <button className="btn btn-sage" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save columns"}</button>
           </div>
         </div>

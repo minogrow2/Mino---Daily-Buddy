@@ -34,11 +34,16 @@ body {
   --sage-deep: #3f6b50;
   --sage-fill: rgba(110, 156, 126, 0.16);
 }
+/* Dark rules apply when Willow is set to dark, or follows a device that is in dark mode. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --glass-line: rgba(255, 255, 255, 0.1);
     --sage-fill: rgba(110, 156, 126, 0.22);
   }
+}
+:root[data-theme="dark"] {
+  --glass-line: rgba(255, 255, 255, 0.1);
+  --sage-fill: rgba(110, 156, 126, 0.22);
 }
 .glass {
   background: var(--glass);
@@ -73,7 +78,8 @@ body {
 .input:focus { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(169, 83, 95, 0.15); }
 .label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
 .tag { display: inline-block; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.72rem; background: var(--sage-fill); color: var(--sage-deep); }
-@media (prefers-color-scheme: dark) { .tag { color: #bfe0c9; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tag { color: #bfe0c9; } }
+:root[data-theme="dark"] .tag { color: #bfe0c9; }
 .bar { height: 8px; border-radius: 999px; background: var(--sage-fill); overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--sage); border-radius: 999px; transition: width 0.3s; }
 
@@ -111,10 +117,13 @@ body {
 .glass-sage { background: linear-gradient(160deg, rgba(110, 156, 126, 0.2), rgba(255, 253, 249, 0.66)); }
 .glass-butter { background: linear-gradient(160deg, rgba(251, 239, 184, 0.78), rgba(255, 253, 249, 0.66)); }
 @media (prefers-color-scheme: dark) {
-  .glass-pink { background: linear-gradient(160deg, rgba(169, 83, 95, 0.28), rgba(44, 35, 32, 0.66)); }
-  .glass-sage { background: linear-gradient(160deg, rgba(110, 156, 126, 0.26), rgba(44, 35, 32, 0.66)); }
-  .glass-butter { background: linear-gradient(160deg, rgba(226, 190, 94, 0.22), rgba(44, 35, 32, 0.66)); }
+  :root:not([data-theme="light"]) .glass-pink { background: linear-gradient(160deg, rgba(169, 83, 95, 0.28), rgba(44, 35, 32, 0.66)); }
+  :root:not([data-theme="light"]) .glass-sage { background: linear-gradient(160deg, rgba(110, 156, 126, 0.26), rgba(44, 35, 32, 0.66)); }
+  :root:not([data-theme="light"]) .glass-butter { background: linear-gradient(160deg, rgba(226, 190, 94, 0.22), rgba(44, 35, 32, 0.66)); }
 }
+:root[data-theme="dark"] .glass-pink { background: linear-gradient(160deg, rgba(169, 83, 95, 0.28), rgba(44, 35, 32, 0.66)); }
+:root[data-theme="dark"] .glass-sage { background: linear-gradient(160deg, rgba(110, 156, 126, 0.26), rgba(44, 35, 32, 0.66)); }
+:root[data-theme="dark"] .glass-butter { background: linear-gradient(160deg, rgba(226, 190, 94, 0.22), rgba(44, 35, 32, 0.66)); }
 .tape {
   position: absolute; top: -11px; left: 50%; width: 96px; height: 22px;
   transform: translateX(-50%) rotate(-3deg);

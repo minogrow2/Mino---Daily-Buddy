@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { fmtDay } from "@/lib/dates";
@@ -106,9 +108,11 @@ export function Milestones({ items, onChange }: { items: Milestone[]; onChange: 
 }
 
 function MilestoneForm({ milestone, onClose, onSaved }: { milestone: Milestone | null; onClose: () => void; onSaved: () => void }) {
-  const [title, setTitle] = useState(milestone?.title ?? "");
-  const [horizon, setHorizon] = useState(milestone?.horizon ?? "Short-term");
-  const [due, setDue] = useState(milestone?.due_day ?? "");
+  const draft = useDraft(`milestone:${milestone?.id ?? "new"}`, { title: milestone?.title ?? "", horizon: milestone?.horizon ?? "Short-term" as string, due: milestone?.due_day ?? "" });
+  const { title, horizon, due } = draft.value;
+  const setTitle = (v: string) => draft.set("title", v);
+  const setHorizon = (v: string) => draft.set("horizon", v);
+  const setDue = (v: string) => draft.set("due", v);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -124,11 +128,13 @@ function MilestoneForm({ milestone, onClose, onSaved }: { milestone: Milestone |
       : await sb.from("milestones").insert({ id: newId(), goal_id: "trading", ...row });
     setBusy(false);
     if (error) return setError(error.message);
+    draft.clear();
     onSaved();
   }
   return (
     <Modal title={milestone ? "Edit milestone" : "New milestone"} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <div>
           <label className="label" htmlFor="ms-title">Title</label>
           <input id="ms-title" className="input" value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} autoFocus />
@@ -148,7 +154,6 @@ function MilestoneForm({ milestone, onClose, onSaved }: { milestone: Milestone |
         </div>
         <ErrorNote error={error} />
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
         </div>
       </form>

@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { fmtDay, todayYMD } from "@/lib/dates";
@@ -7,11 +9,13 @@ import { Modal, ErrorNote, useConfirm } from "@/components/ui/Modal";
 import { ACTIVITY_CATEGORIES, newId, type Activity } from "@/lib/trading/types";
 
 export function ActivityForm({ activity, onClose, onSaved }: { activity: Activity | null; onClose: () => void; onSaved: () => void }) {
-  const [day, setDay] = useState(activity?.day ?? todayYMD());
-  const [category, setCategory] = useState(activity?.category ?? ACTIVITY_CATEGORIES[0]);
-  const [title, setTitle] = useState(activity?.title === "Activity" ? "" : activity?.title ?? "");
-  const [minutes, setMinutes] = useState(activity ? String(activity.minutes) : "");
-  const [note, setNote] = useState(activity?.note ?? "");
+  const draft = useDraft(`trade-activity:${activity?.id ?? "new"}`, { day: activity?.day ?? todayYMD(), category: activity?.category ?? ACTIVITY_CATEGORIES[0] as string, title: activity?.title === "Activity" ? "" : activity?.title ?? "", minutes: activity ? String(activity.minutes) : "", note: activity?.note ?? "" });
+  const { day, category, title, minutes, note } = draft.value;
+  const setDay = (v: string) => draft.set("day", v);
+  const setCategory = (v: string) => draft.set("category", v);
+  const setTitle = (v: string) => draft.set("title", v);
+  const setMinutes = (v: string) => draft.set("minutes", v);
+  const setNote = (v: string) => draft.set("note", v);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -30,11 +34,13 @@ export function ActivityForm({ activity, onClose, onSaved }: { activity: Activit
       : await sb.from("activities").insert({ id: newId(), goal_id: "trading", ...row });
     setBusy(false);
     if (error) return setError(error.message);
+    draft.clear();
     onSaved();
   }
   return (
     <Modal title={activity ? "Edit activity" : "Log activity"} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label" htmlFor="a-d">Date</label>
@@ -64,7 +70,6 @@ export function ActivityForm({ activity, onClose, onSaved }: { activity: Activit
         </div>
         <ErrorNote error={error} />
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
         </div>
       </form>

@@ -14,7 +14,6 @@ export type WillowSettings = {
   savingsTarget: number;
   scenes: Scenes;
   chatJournal: boolean;
-  reminders: boolean;
 };
 
 export const DEFAULT_SCENES: Scenes = { default: "hollow", home: "pond" };
@@ -25,7 +24,6 @@ export const DEFAULT_SETTINGS: WillowSettings = {
   savingsTarget: 1000,
   scenes: DEFAULT_SCENES,
   chatJournal: false,
-  reminders: true,
 };
 
 const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
@@ -35,7 +33,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 async function fetchSettings(): Promise<WillowSettings> {
   const { data, error } = await createClient()
     .from("user_settings")
-    .select("theme,scenes,chat_journal,reminders,extra")
+    .select("theme,scenes,chat_journal,extra")
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return DEFAULT_SETTINGS;
@@ -58,11 +56,10 @@ async function fetchSettings(): Promise<WillowSettings> {
     savingsTarget: typeof extra.savingsTarget === "number" ? extra.savingsTarget : 1000,
     scenes: isObject(data.scenes) ? scenes : DEFAULT_SCENES,
     chatJournal: !!data.chat_journal,
-    reminders: data.reminders !== false,
   };
 }
 
-/* A short-lived copy, so the theme, the reminder banner and the goal backgrounds do not each re-read the settings on every page change.
+/* A short-lived copy, so the theme and the goal backgrounds do not each re-read the settings on every page change.
    Any save clears it, and the copy lasts at most a minute. */
 const SETTINGS_TTL_MS = 60_000;
 let settingsCopy: { at: number; value: Promise<WillowSettings> } | null = null;

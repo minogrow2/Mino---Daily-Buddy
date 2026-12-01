@@ -104,7 +104,7 @@ function SessionsBody({ ctx }: { ctx: Ctx<AiSession[]> }) {
         </ul>
       )}
       {adding && (
-        <FormModal title="Log an AI session" eyebrow="Learn AI" fields={sessionFields()} submit="Save session" onSave={save} onClose={() => setAdding(false)} />
+        <FormModal draftKey="ai-session:new" title="Log an AI session" eyebrow="Learn AI" fields={sessionFields()} submit="Save session" onSave={save} onClose={() => setAdding(false)} />
       )}
       {dialog}
     </Card>

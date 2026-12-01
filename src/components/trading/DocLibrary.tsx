@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { JSONContent } from "@tiptap/react";
@@ -122,12 +124,14 @@ export function DocLibrary({ kind, basePath, noun }: { kind: DocKind; basePath: 
 }
 
 function DocForm({ kind, noun, doc, categories, onClose, onSaved }: { kind: DocKind; noun: string; doc: TradingDoc | null; categories: string[]; onClose: () => void; onSaved: () => void }) {
-  const [title, setTitle] = useState(doc?.title ?? "");
-  const [description, setDescription] = useState(doc?.description ?? "");
-  const [category, setCategory] = useState(doc?.category ?? "");
+  const draft = useDraft(`document:${kind}:${doc?.id ?? "new"}`, { title: doc?.title ?? "", description: doc?.description ?? "", category: doc?.category ?? "", from: "blank" as string });
+  const { title, description, category, from } = draft.value;
+  const setTitle = (v: string) => draft.set("title", v);
+  const setDescription = (v: string) => draft.set("description", v);
+  const setCategory = (v: string) => draft.set("category", v);
+  const setFrom = (v: string) => draft.set("from", v);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [from, setFrom] = useState("blank");
   const [templates, setTemplates] = useState<{ id: string; title: string }[]>([]);
   useEffect(() => {
     if (doc || kind !== "backtest") return;
@@ -152,11 +156,13 @@ function DocForm({ kind, noun, doc, categories, onClose, onSaved }: { kind: DocK
     }
     setBusy(false);
     if (error) return setError(error.message);
+    draft.clear();
     onSaved();
   }
   return (
     <Modal title={doc ? `Edit ${noun}` : `New ${noun}`} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <div>
           <label className="label" htmlFor="d-t">Title</label>
           <input id="d-t" className="input" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} autoFocus />
@@ -182,7 +188,6 @@ function DocForm({ kind, noun, doc, categories, onClose, onSaved }: { kind: DocK
         )}
         <ErrorNote error={error} />
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
         </div>
       </form>

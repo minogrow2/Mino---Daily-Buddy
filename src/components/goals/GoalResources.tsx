@@ -77,6 +77,7 @@ export function GoalResources({ ctx, goal }: { ctx: Ctx<GoalPageData>; goal: Goa
       {editing && (
         <FormModal
           title={editing === "new" ? "Add a resource" : "Edit resource"}
+          draftKey={`goal-resource:${goal}:${editing === "new" ? "new" : editing.id}`}
           fields={fieldsFor(editing === "new" ? null : editing)}
           submit={editing === "new" ? "Add resource" : "Save resource"}
           onClose={() => setEditing(null)}

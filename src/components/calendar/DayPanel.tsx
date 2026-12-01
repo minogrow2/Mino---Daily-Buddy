@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { EntryDialog } from "@/components/journal/EntryDialog";
 import { ScreenTimeNote } from "@/components/screen/ScreenTimeNote";
 import { MiniEditor } from "@/components/notes/MiniEditor";
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
@@ -187,7 +189,7 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
               </p>
             )}
             <div style={{ marginTop: 10 }}>
-              <MoodBehind html={data.mood?.html ?? ""} onSave={saveBehind} />
+              <MoodBehind key={day} day={day} html={data.mood?.html ?? ""} onSave={saveBehind} />
             </div>
           </section>
 
@@ -383,14 +385,16 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
 }
 
 /** The explanation under a mood. It is saved with the Save button, and only offered once something has changed. */
-function MoodBehind({ html, onSave }: { html: string; onSave: (html: string) => Promise<void> }) {
-  const [value, setValue] = useState(html);
+function MoodBehind({ day, html, onSave }: { day: string; html: string; onSave: (html: string) => Promise<void> }) {
+  const draft = useDraft(`day-note:${day}`, { html });
+  const value = draft.value.html;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   return (
     <>
-      <MiniEditor html={html} label="What is behind this mood?" placeholder="What is behind it? Write as much or as little as you like." onChange={setValue} />
+      <DraftNote show={draft.restored} onDiscard={draft.reset} />
+      <MiniEditor key={draft.round} html={value} label="What is behind this mood?" placeholder="What is behind it? Write as much or as little as you like." onChange={(v) => draft.set("html", v)} />
       {value !== html && (
         <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 8 }}>
           <button
@@ -402,6 +406,7 @@ function MoodBehind({ html, onSave }: { html: string; onSave: (html: string) => 
               setErr(null);
               try {
                 await onSave(value);
+                draft.clear();
               } catch (e) {
                 setErr(errorText(e));
               } finally {

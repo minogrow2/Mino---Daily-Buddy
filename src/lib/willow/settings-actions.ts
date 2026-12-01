@@ -45,11 +45,6 @@ export async function saveTheme(theme: ThemeMode) {
   fail((await createClient().from("user_settings").upsert({ theme }, { onConflict: "user_id" })).error);
 }
 
-export async function saveReminders(on: boolean) {
-  invalidateSettings();
-  fail((await createClient().from("user_settings").upsert({ reminders: on }, { onConflict: "user_id" })).error);
-}
-
 /** Sets or (for "") removes one scene key in the scenes column, keeping the others. */
 export async function saveScene(page: string, value: string) {
   invalidateSettings();

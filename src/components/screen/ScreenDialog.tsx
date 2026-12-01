@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useEffect, useState, type FormEvent } from "react";
 import { ErrorNote, Modal } from "@/components/ui/Modal";
 import { hm } from "@/lib/willow/logic";
@@ -32,7 +34,7 @@ export function ScreenDialog({ day, onSaved, onClose }: { day: string; onSaved: 
       {rec === undefined ? (
         err ? <ErrorNote error={err} /> : <p className="small muted">Opening…</p>
       ) : (
-        <ScreenForm key={day} day={day} record={rec} onSaved={onSaved} onClose={onClose} />
+        <ScreenForm key={day} day={day} record={rec} onSaved={onSaved} />
       )}
     </Modal>
   );
@@ -42,18 +44,24 @@ function ScreenForm({
   day,
   record,
   onSaved,
-  onClose,
 }: {
   day: string;
   record: ScreenDay | null;
   onSaved: () => void;
-  onClose: () => void;
 }) {
-  const [date, setDate] = useState(day);
-  const [hours, setHours] = useState(record ? String(Math.floor(record.total / 60)) : "");
-  const [minutes, setMinutes] = useState(record ? String(record.total % 60) : "");
-  const [social, setSocial] = useState(record ? String(record.social) : "");
-  const [apps, setApps] = useState(record ? record.apps.map((a) => `${a.name}, ${a.minutes}`).join("\n") : "");
+  const draft = useDraft(`screen:${day}`, {
+    date: day,
+    hours: record ? String(Math.floor(record.total / 60)) : "",
+    minutes: record ? String(record.total % 60) : "",
+    social: record ? String(record.social) : "",
+    apps: record ? record.apps.map((a) => `${a.name}, ${a.minutes}`).join("\n") : "",
+  });
+  const { date, hours, minutes, social, apps } = draft.value;
+  const setDate = (v: string) => draft.set("date", v);
+  const setHours = (v: string) => draft.set("hours", v);
+  const setMinutes = (v: string) => draft.set("minutes", v);
+  const setSocial = (v: string) => draft.set("social", v);
+  const setApps = (v: string) => draft.set("apps", v);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -90,6 +98,7 @@ function ScreenForm({
         apps: parseApps(apps),
         moveFrom: record && date !== day ? day : null,
       });
+      draft.clear();
       onSaved();
     } catch (er) {
       setErr(errorText(er));
@@ -99,6 +108,7 @@ function ScreenForm({
 
   return (
     <form onSubmit={save} style={{ display: "grid", gap: 12 }}>
+      <DraftNote show={draft.restored} onDiscard={draft.reset} />
       <label>
         Date
         <input className="winput" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
@@ -130,9 +140,6 @@ function ScreenForm({
       </label>
       <ErrorNote error={err} />
       <div className="actions">
-        <button type="button" className="wbtn ghost small" onClick={onClose}>
-          Cancel
-        </button>
         <button type="submit" className="wbtn primary small" disabled={busy}>
           {busy ? "Saving…" : "Save"}
         </button>

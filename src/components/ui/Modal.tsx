@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** A native dialog with the legacy frosted look: Escape and a tap outside close it. */
+/** A native dialog with the legacy frosted look. Only its X button closes it: a tap outside or Escape does nothing. */
 export function Modal({
   title,
   eyebrow,
@@ -29,13 +29,11 @@ export function Modal({
       ref={ref}
       className="form-dialog"
       aria-label={title}
+      {...{ closedby: "none" }}
       style={wide ? { width: "min(560px, calc(100vw - 32px))", maxHeight: "88vh", overflow: "auto" } : undefined}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+      onCancel={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") e.preventDefault();
       }}
     >
       <div className="dlg">
@@ -44,8 +42,10 @@ export function Modal({
             {eyebrow && <div className="eyebrow">{eyebrow}</div>}
             <h2 style={{ marginTop: eyebrow ? 4 : 0 }}>{title}</h2>
           </div>
-          <button type="button" className="wbtn ghost small" onClick={onClose}>
-            Close
+          <button type="button" className="dlg-x" aria-label="Close" title="Close" onClick={onClose}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </div>
         {children}

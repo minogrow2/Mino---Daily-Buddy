@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Modal, ErrorNote } from "@/components/ui/Modal";
@@ -41,11 +43,12 @@ function validTz(tz: string) {
 }
 
 export function AccountForm({ account, onClose, onSaved }: { account: Account | null; onClose: () => void; onSaved: (id: string) => void }) {
-  const [v, setV] = useState<Values>(account ? fromAccount(account) : blank);
+  const draft = useDraft<Values>(`account:${account?.id ?? "new"}`, account ? fromAccount(account) : blank);
+  const v = draft.value;
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = <K extends keyof Values>(k: K, val: Values[K]) => setV((x) => ({ ...x, [k]: val }));
+  const set = draft.set;
 
   // Each step checks only its own fields, so the user sees problems where they are.
   function checkStep(i: number): string | null {
@@ -110,11 +113,13 @@ export function AccountForm({ account, onClose, onSaved }: { account: Account | 
       const { error } = await sb.from("prop_accounts").update(row).eq("id", account.id);
       setBusy(false);
       if (error) return setError(error.message);
+      draft.clear();
       onSaved(account.id);
     } else {
       const { data, error } = await sb.from("prop_accounts").insert(row).select("id").single();
       setBusy(false);
       if (error || !data) return setError(error?.message ?? "Could not create the account.");
+      draft.clear();
       onSaved(data.id as string);
     }
   }
@@ -135,6 +140,7 @@ export function AccountForm({ account, onClose, onSaved }: { account: Account | 
   return (
     <Modal title={account ? "Edit account and risk rules" : "New prop firm account"} onClose={onClose} wide>
       <form onSubmit={onSubmit} className="space-y-5">
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <ol className="flex flex-wrap gap-3" aria-label="Setup steps">
           {STEPS.map((s, i) => (
             <li key={s} className="flex items-center gap-1.5 text-sm" aria-current={i === step ? "step" : undefined}>
@@ -210,7 +216,6 @@ export function AccountForm({ account, onClose, onSaved }: { account: Account | 
         <div className="flex flex-wrap justify-between gap-2">
           <div>{step > 0 && <button type="button" className="btn" onClick={back}>Back</button>}</div>
           <div className="flex gap-2">
-            <button type="button" className="btn" onClick={onClose}>Cancel</button>
             {step < 2 ? (
               <button className="btn btn-primary">Next</button>
             ) : (

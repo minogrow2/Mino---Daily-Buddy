@@ -48,21 +48,28 @@ export function GoalNotes({ goal, name }: { goal: GoalKey; name: string }) {
   const latest = useRef<Draft>(EMPTY_DRAFT);
   const pendingSave = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const edits = useRef(0);
 
-  const persist = useCallback(async () => {
+  // Draft saves run one after another. The returned promise settles once everything typed so far was tried.
+  const persist = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    if (!pendingSave.current) return;
-    pendingSave.current = false;
-    try {
-      await saveDraft(goal, latest.current);
-    } catch (e) {
-      pendingSave.current = true;
-      setError(errorText(e));
-    }
+    chain.current = chain.current.then(async () => {
+      if (!pendingSave.current) return;
+      pendingSave.current = false;
+      try {
+        await saveDraft(goal, latest.current);
+      } catch (e) {
+        pendingSave.current = true;
+        setError(errorText(e));
+      }
+    });
+    return chain.current;
   }, [goal]);
 
   const queueSave = useCallback(() => {
+    edits.current += 1;
     pendingSave.current = true;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
@@ -77,9 +84,12 @@ export function GoalNotes({ goal, name }: { goal: GoalKey; name: string }) {
         e.preventDefault();
       }
     };
+    const hidden = () => document.visibilityState === "hidden" && void persist();
     window.addEventListener("beforeunload", warn);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
       window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("visibilitychange", hidden);
       void persist();
     };
   }, [persist]);
@@ -96,12 +106,17 @@ export function GoalNotes({ goal, name }: { goal: GoalKey; name: string }) {
     let alive = true;
     (async () => {
       try {
+        // Finish saving before reading, so coming back to the page never loads an older draft over newer writing.
+        await persist();
+        const seen = edits.current;
         const [list, draft] = await Promise.all([loadNotes(goal), loadDraft(goal)]);
         if (!alive) return;
-        latest.current = draft;
         setNotes(list);
-        setView(draft);
-        setComposerKey((k) => k + 1);
+        if (edits.current === seen && !pendingSave.current) {
+          latest.current = draft;
+          setView(draft);
+          setComposerKey((k) => k + 1);
+        }
         setError(null);
       } catch (e) {
         if (alive) setError(errorText(e));
@@ -110,7 +125,7 @@ export function GoalNotes({ goal, name }: { goal: GoalKey; name: string }) {
     return () => {
       alive = false;
     };
-  }, [goal]);
+  }, [goal, persist]);
 
   const all = notes ?? [];
   const openNote = openId ? (all.find((n) => n.id === openId) ?? null) : null;

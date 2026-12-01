@@ -8,8 +8,13 @@ import { RichEditor } from "./RichEditor";
 import { dehydrate, hydrate, mediaIdsIn, signedUrls } from "@/lib/media";
 import { fmtStamp } from "@/lib/dates";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
+import { readDraft, removeDraft, writeDraft } from "@/lib/drafts";
 
-type Page = { id: string; position: number; content: JSONContent };
+type Page = { id: string; position: number; content: JSONContent; rev: number };
+/** The copy of a page kept on this device until it is saved. `base` is the saved version it was written on top of. */
+type Backup = { content: JSONContent; at: number; base: string };
+const backupKey = (pageId: string) => `docpage.${pageId}`;
+const RETRY_MS = 5000;
 type Save = "saved" | "saving" | "error" | "idle";
 const EMPTY: JSONContent = { type: "doc", content: [] };
 
@@ -26,76 +31,148 @@ export function DocEditor({ documentId, backHref, backLabel }: { documentId: str
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<Map<string, JSONContent>>(new Map());
   const { ask, dialog } = useConfirm();
+  const stamps = useRef<Map<string, string>>(new Map());
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const saving = useRef(0);
+  const edits = useRef(0);
 
+  // Saves run one after another, so an older version can never land on top of a newer one.
+  const flush = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    chain.current = chain.current.then(async () => {
+      const batch = [...pending.current.entries()];
+      if (!batch.length) return;
+      pending.current = new Map();
+      saving.current += 1;
+      setSave("saving");
+      let problem = "";
+      for (const [id, content] of batch) {
+        try {
+          const { data, error } = await sb.from("trading_document_pages").update({ content: dehydrate(content) }).eq("id", id).select("updated_at").maybeSingle();
+          if (error) problem = error.message;
+          else if (!data) problem = "the page wasn’t found. Check that you are still signed in";
+          else {
+            stamps.current.set(id, data.updated_at);
+            const newer = pending.current.get(id);
+            if (newer) writeDraft(backupKey(id), { content: dehydrate(newer), at: Date.now(), base: data.updated_at });
+            else removeDraft(backupKey(id));
+            continue;
+          }
+        } catch (e) {
+          problem = e instanceof Error ? e.message : "no connection";
+        }
+        if (!pending.current.has(id)) pending.current.set(id, content);
+      }
+      saving.current -= 1;
+      if (problem) {
+        setSave("error");
+        setError(`Could not save yet: ${problem}. Your writing is kept on this device and will be tried again.`);
+        return;
+      }
+      const now = new Date().toISOString();
+      await sb.from("trading_documents").update({ updated_at: now }).eq("id", documentId);
+      setUpdated(now);
+      setError(null);
+      setSave(pending.current.size ? "saving" : "saved");
+    });
+    return chain.current;
+  }, [sb, documentId]);
+
+  // A save that failed is tried again after a short wait.
   useEffect(() => {
+    if (save !== "error") return;
+    const t = setTimeout(() => void flush(), RETRY_MS);
+    return () => clearTimeout(t);
+  }, [save, flush]);
+
+  // Runs when the page opens and again each time you come back to it.
+  useEffect(() => {
+    let alive = true;
     (async () => {
+      await flush();
+      const seen = edits.current;
       const { data: doc, error: e1 } = await sb.from("trading_documents").select("title,updated_at").eq("id", documentId).maybeSingle();
       if (e1) return setError(e1.message);
       if (!doc) return setMissing(true);
-      const first = await sb.from("trading_document_pages").select("id,position,content").eq("document_id", documentId).order("position");
+      const first = await sb.from("trading_document_pages").select("id,position,content,updated_at").eq("document_id", documentId).order("position");
       if (first.error) return setError(first.error.message);
       let rows = first.data;
       if (!rows?.length) {
-        const ins = await sb.from("trading_document_pages").insert({ document_id: documentId, position: 0, content: EMPTY }).select("id,position,content");
+        const ins = await sb.from("trading_document_pages").insert({ document_id: documentId, position: 0, content: EMPTY }).select("id,position,content,updated_at");
         if (ins.error) return setError(ins.error.message);
         rows = ins.data;
       }
-      const ids = rows!.flatMap((r) => mediaIdsIn(r.content as JSONContent));
-      const urls = await signedUrls(ids);
-      const list = rows!.map((r) => ({ id: r.id, position: r.position, content: hydrate(r.content as JSONContent, urls) }));
-      list.forEach((p) => latest.current.set(p.id, p.content));
+      // Writing that never reached the server comes back, unless the page was saved somewhere else after it.
+      const backups = new Map<string, JSONContent>();
+      for (const r of rows!) {
+        const b = readDraft<Backup>(backupKey(r.id));
+        if (!b) continue;
+        if (b.base === r.updated_at || b.at > Date.parse(r.updated_at)) backups.set(r.id, b.content);
+        else removeDraft(backupKey(r.id));
+      }
+      const source = rows!.map((r) => ({ ...r, content: backups.get(r.id) ?? (r.content as JSONContent) }));
+      const urls = await signedUrls(source.flatMap((r) => mediaIdsIn(r.content)));
+      // Anything typed while this was loading, or still waiting to be saved, wins over what was fetched.
+      if (!alive || edits.current !== seen || pending.current.size) return;
+      const changed = new Set(source.filter((r) => backups.has(r.id) || stamps.current.get(r.id) !== r.updated_at).map((r) => r.id));
+      source.forEach((r) => stamps.current.set(r.id, r.updated_at));
+      const fresh = source.map((r) => ({ id: r.id, position: r.position, content: hydrate(r.content, urls) }));
+      fresh.forEach((p) => changed.has(p.id) && latest.current.set(p.id, p.content));
       setTitle(doc.title);
       setUpdated(doc.updated_at);
-      setPages(list);
-      setActive(list[0].id);
-    })();
-  }, [sb, documentId]);
-
-  const flush = useCallback(async () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    const batch = [...pending.current.entries()];
-    if (!batch.length) return;
-    pending.current = new Map();
-    setSave("saving");
-    for (const [id, content] of batch) {
-      const { error } = await sb.from("trading_document_pages").update({ content: dehydrate(content) }).eq("id", id);
-      if (error) {
-        batch.forEach(([k, v]) => !pending.current.has(k) && pending.current.set(k, v));
-        setSave("error");
-        setError(`Could not save: ${error.message}`);
-        return;
+      // A page whose saved version changed gets a new editor; the others keep what is on screen.
+      setPages((old) =>
+        fresh.map((p) => {
+          const was = old?.find((o) => o.id === p.id);
+          if (was && !changed.has(p.id)) return { ...was, position: p.position, content: latest.current.get(p.id) ?? was.content };
+          return { ...p, rev: was ? was.rev + 1 : 0 };
+        }),
+      );
+      setActive((a) => (a && fresh.some((p) => p.id === a) ? a : fresh[0].id));
+      if (backups.size) {
+        backups.forEach((_, id) => pending.current.set(id, latest.current.get(id)!));
+        void flush();
       }
-    }
-    const now = new Date().toISOString();
-    await sb.from("trading_documents").update({ updated_at: now }).eq("id", documentId);
-    setUpdated(now);
-    setError(null);
-    setSave("saved");
-  }, [sb, documentId]);
+    })().catch((e) => alive && setError(e instanceof Error ? e.message : "Could not open the document."));
+    return () => {
+      alive = false;
+    };
+  }, [sb, documentId, flush]);
 
   const onChange = useCallback(
     (pageId: string, json: JSONContent) => {
+      edits.current += 1;
       latest.current.set(pageId, json);
       pending.current.set(pageId, json);
+      writeDraft(backupKey(pageId), { content: dehydrate(json), at: Date.now(), base: stamps.current.get(pageId) ?? "" });
       setSave("saving");
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(flush, 800);
+      timer.current = setTimeout(() => void flush(), 800);
     },
     [flush],
   );
 
+  // Save at once when the page is left, the app is put in the background, the tab closes or the connection returns.
   useEffect(() => {
+    const now = () => void flush();
+    const hidden = () => document.visibilityState === "hidden" && now();
     const warn = (e: BeforeUnloadEvent) => {
-      if (pending.current.size) {
-        flush();
+      if (pending.current.size || saving.current) {
+        now();
         e.preventDefault();
       }
     };
     window.addEventListener("beforeunload", warn);
+    window.addEventListener("pagehide", now);
+    window.addEventListener("online", now);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
       window.removeEventListener("beforeunload", warn);
-      flush();
+      window.removeEventListener("pagehide", now);
+      window.removeEventListener("online", now);
+      document.removeEventListener("visibilitychange", hidden);
+      now();
     };
   }, [flush]);
 
@@ -119,16 +196,19 @@ export function DocEditor({ documentId, backHref, backLabel }: { documentId: str
     await flush();
     setPages((ps) => ps && ps.map((p) => ({ ...p, content: latest.current.get(p.id) ?? p.content })));
     const position = Math.max(-1, ...(pages ?? []).map((p) => p.position)) + 1;
-    const { data, error } = await sb.from("trading_document_pages").insert({ document_id: documentId, position, content: EMPTY }).select("id,position,content").single();
+    const { data, error } = await sb.from("trading_document_pages").insert({ document_id: documentId, position, content: EMPTY }).select("id,position,content,updated_at").single();
     if (error) return setError(error.message);
     latest.current.set(data.id, EMPTY);
-    setPages((ps) => [...(ps ?? []), { id: data.id, position: data.position, content: EMPTY }]);
+    stamps.current.set(data.id, data.updated_at);
+    setPages((ps) => [...(ps ?? []), { id: data.id, position: data.position, content: EMPTY, rev: 0 }]);
     setActive(data.id);
   }
   async function deletePage(p: Page, n: number) {
     if ((pages?.length ?? 0) <= 1) return;
     if (!(await ask(`Delete page ${n} and everything on it?`))) return;
+    await flush();
     pending.current.delete(p.id);
+    removeDraft(backupKey(p.id));
     const { error } = await sb.from("trading_document_pages").delete().eq("id", p.id);
     if (error) return setError(error.message);
     const rest = pages!.filter((x) => x.id !== p.id);
@@ -179,7 +259,7 @@ export function DocEditor({ documentId, backHref, backLabel }: { documentId: str
           ))}
           <button className="btn btn-sm ml-1" onClick={addPage}>+ Page</button>
         </div>
-        <RichEditor key={page.id} content={page.content} onChange={(j) => onChange(page.id, j)} onError={setError} />
+        <RichEditor key={`${page.id}:${page.rev}`} content={page.content} onChange={(j) => onChange(page.id, j)} onError={setError} />
       </div>
       {dialog}
     </div>

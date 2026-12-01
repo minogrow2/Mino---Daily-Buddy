@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftNote } from "@/components/ui/DraftNote";
+import { useDraft } from "@/lib/drafts";
 import { useState, type FormEvent } from "react";
 import { ErrorNote, Modal } from "@/components/ui/Modal";
 import {
@@ -30,14 +32,25 @@ export function LibraryItemDialog({
   onClose: () => void;
 }) {
   const isContent = kind === "content";
-  const [title, setTitle] = useState(item?.title ?? "");
-  const [category, setCategory] = useState<string>(within(LIB_CATS, item?.category ?? "", "Article"));
-  const [status, setStatus] = useState<string>(within(LIB_STATUS, item?.status ?? "", "Planned"));
-  const [type, setType] = useState<string>(within(KNOWLEDGE_TYPES.map(([v]) => v), item?.type ?? "", "Note"));
-  const [body, setBody] = useState(item?.body ?? "");
-  const [tags, setTags] = useState(item ? item.tags.join(", ") : "");
-  const [url, setUrl] = useState(item?.url ?? "");
-  const [note, setNote] = useState(item?.note ?? "");
+  const draft = useDraft(`library:${kind}:${item?.id ?? "new"}`, {
+    title: item?.title ?? "",
+    category: within(LIB_CATS, item?.category ?? "", "Article") as string,
+    status: within(LIB_STATUS, item?.status ?? "", "Planned") as string,
+    type: within(KNOWLEDGE_TYPES.map(([v]) => v), item?.type ?? "", "Note") as string,
+    body: item?.body ?? "",
+    tags: item ? item.tags.join(", ") : "",
+    url: item?.url ?? "",
+    note: item?.note ?? "",
+  });
+  const { title, category, status, type, body, tags, url, note } = draft.value;
+  const setTitle = (v: string) => draft.set("title", v);
+  const setCategory = (v: string) => draft.set("category", v);
+  const setStatus = (v: string) => draft.set("status", v);
+  const setType = (v: string) => draft.set("type", v);
+  const setBody = (v: string) => draft.set("body", v);
+  const setTags = (v: string) => draft.set("tags", v);
+  const setUrl = (v: string) => draft.set("url", v);
+  const setNote = (v: string) => draft.set("note", v);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -79,6 +92,7 @@ export function LibraryItemDialog({
           };
       if (item) await updateLibraryItem(item.id, fields);
       else await addLibraryItem(kind, fields);
+      draft.clear();
       onSaved();
     } catch (x) {
       setErr(errorText(x));
@@ -89,6 +103,7 @@ export function LibraryItemDialog({
   return (
     <Modal title={heading} eyebrow="Library" onClose={onClose}>
       <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         {isContent ? (
           <>
             <label>
@@ -156,9 +171,6 @@ export function LibraryItemDialog({
         )}
         <ErrorNote error={err} />
         <div className="actions">
-          <button type="button" className="wbtn ghost small" onClick={onClose}>
-            Cancel
-          </button>
           <button type="submit" className="wbtn primary small" disabled={busy}>
             {busy ? "Saving…" : "Save"}
           </button>
@@ -170,10 +182,12 @@ export function LibraryItemDialog({
 
 /** Adds an item to the wishlist. */
 export function WishlistDialog({ onSaved, onClose }: { onSaved: () => void; onClose: () => void }) {
-  const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<string>(WISH_KINDS[0]);
-  const [price, setPrice] = useState("");
-  const [note, setNote] = useState("");
+  const draft = useDraft("wishlist:new", { title: "", kind: WISH_KINDS[0] as string, price: "", note: "" });
+  const { title, kind, price, note } = draft.value;
+  const setTitle = (v: string) => draft.set("title", v);
+  const setKind = (v: string) => draft.set("kind", v);
+  const setPrice = (v: string) => draft.set("price", v);
+  const setNote = (v: string) => draft.set("note", v);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -193,6 +207,7 @@ export function WishlistDialog({ onSaved, onClose }: { onSaved: () => void; onCl
     setErr(null);
     try {
       await addWishlistItem({ title: cleanTitle, kind, price: value, note: note.trim(), bought: false });
+      draft.clear();
       onSaved();
     } catch (x) {
       setErr(errorText(x));
@@ -203,6 +218,7 @@ export function WishlistDialog({ onSaved, onClose }: { onSaved: () => void; onCl
   return (
     <Modal title="Add to wishlist" eyebrow="Future plans" onClose={onClose}>
       <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
+        <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <label>
           Item
           <input className="winput" required maxLength={140} value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -227,9 +243,6 @@ export function WishlistDialog({ onSaved, onClose }: { onSaved: () => void; onCl
         </label>
         <ErrorNote error={err} />
         <div className="actions">
-          <button type="button" className="wbtn ghost small" onClick={onClose}>
-            Cancel
-          </button>
           <button type="submit" className="wbtn primary small" disabled={busy}>
             {busy ? "Saving…" : "Save"}
           </button>

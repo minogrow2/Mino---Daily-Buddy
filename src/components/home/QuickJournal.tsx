@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { MiniEditor } from "@/components/notes/MiniEditor";
 import { Card } from "@/components/ui/Card";
+import { DraftNote } from "@/components/ui/DraftNote";
 import { ErrorNote } from "@/components/ui/Modal";
+import { useDraft } from "@/lib/drafts";
 import { plainOf } from "@/lib/notes";
 import { saveQuickJournal } from "@/lib/willow/actions";
 import type { HomeCtx } from "./context";
@@ -12,14 +14,14 @@ import type { HomeCtx } from "./context";
 /** Today’s quick journal entry, written in the same rich-text editor as the mood page. */
 export function QuickJournal({ ctx, onSaved }: { ctx: HomeCtx; onSaved: () => void }) {
   const today = ctx.data.today;
-  const html = useRef("");
-  const [round, setRound] = useState(0);
+  const draft = useDraft("quick-journal", { html: "" });
+  const html = draft.value.html;
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    const body = plainOf(html.current);
+    const body = plainOf(html);
     if (!body) {
       setSaved(false);
       setErr("Write a line first.");
@@ -28,9 +30,8 @@ export function QuickJournal({ ctx, onSaved }: { ctx: HomeCtx; onSaved: () => vo
     setBusy(true);
     setErr(null);
     try {
-      await saveQuickJournal(today, html.current, body);
-      html.current = "";
-      setRound((r) => r + 1);
+      await saveQuickJournal(today, html, body);
+      draft.reset();
       setSaved(true);
       onSaved();
     } catch (e) {
@@ -43,14 +44,15 @@ export function QuickJournal({ ctx, onSaved }: { ctx: HomeCtx; onSaved: () => vo
   return (
     <Card id="quick-journal" eyebrow="Today" title="Quick journal">
       <ErrorNote error={err} />
+      <DraftNote show={draft.restored} onDiscard={draft.reset} />
       <MiniEditor
-        key={round}
-        html=""
+        key={draft.round}
+        html={html}
         label="Quick journal entry"
         placeholder="Something about your day…"
         checklist
         onChange={(v) => {
-          html.current = v;
+          draft.set("html", v);
           setSaved(false);
         }}
       />
