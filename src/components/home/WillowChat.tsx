@@ -11,7 +11,7 @@ import type { HomeCtx } from "./context";
 
 const NOTES: Record<string, string> = {
   not_configured:
-    "Willow can’t reply yet. Add an Anthropic API key (ANTHROPIC_API_KEY) to this site’s settings on Vercel, then send again. Your message is saved.",
+    "Willow isn’t connected to a reply service yet. Check the chat settings on Vercel (Hermes address, key and your user ID, or an Anthropic key), redeploy, then send again. Your message is saved.",
   rate_limited: "Too many messages in a short time. Wait a little, then try again.",
   failed: "Willow couldn’t answer that one. Try asking in a different way.",
 };
@@ -93,7 +93,7 @@ export function WillowChat({ ctx }: { ctx: HomeCtx }) {
       </form>
       <label className="check-row small" style={{ marginTop: 10 }}>
         <input type="checkbox" checked={data.chatJournal} onChange={(e) => toggleJournal(e.target.checked)} />
-        Let Willow read my last five journal entries. Off by default.
+        Let Willow read my journal entries, mood notes, trading documents and trade notes. Off by default.
       </label>
       <div className="row-inline" style={{ justifyContent: "space-between", marginTop: 8 }}>
         <span className="small muted">Willow sees goals, today’s checklist, tasks and mood. Journal text only if you turn it on above.</span>

@@ -134,7 +134,7 @@ export function SettingsView() {
               void commit({ ...s, chatJournal: on }, () => setChatJournal(on));
             }}
           />{" "}
-          Let Willow read my last five journal entries. Off by default.
+          Let Willow read my journal entries, mood notes, trading documents and trade notes. Off by default.
         </label>
         <p className="small muted" style={{ marginTop: 14 }}>
           Willow’s chat key is set on the server, in the site’s settings. It is not shown here or stored in your account.
