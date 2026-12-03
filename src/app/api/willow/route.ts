@@ -3,10 +3,15 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { MINO_RULES } from "@/lib/willow/constants";
+import { logSummary } from "@/lib/willow/log-summary";
+
+// The owner made this agent their Daily Buddy; inside Willow it also goes by Willow.
+const DAILY_BUDDY =
+  "The person has assigned you as their Daily Buddy, the same Daily Buddy persona they use on Discord. In Willow you may be called Willow or Daily Buddy. You can read their records below. Use them to answer questions about their moods, habits, activities, tasks, trading documents and trades, wishlist and library. You cannot change anything in Willow.";
 
 const MODEL = "claude-haiku-5-5";
 const MAX_TURNS = 12;
-const HERMES_TIMEOUT_MS = 55_000;
+const HERMES_TIMEOUT_MS = 50_000;
 
 export const maxDuration = 60;
 
@@ -63,7 +68,8 @@ export async function POST(req: Request) {
   if (!messages.length || messages[0].role !== "user") return NextResponse.json({ error: "failed" }, { status: 400 });
 
   const system = `${MINO_RULES}\n\nContext about the person: ${context}`;
-  if (hermes) return askHermes(hermes, system, messages);
+  // Only the owner's own Hermes gets the wider log summary.
+  if (hermes) return askHermes(hermes, `${system}\n\n${DAILY_BUDDY}\n\n${await logSummary(supabase)}`, messages);
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
