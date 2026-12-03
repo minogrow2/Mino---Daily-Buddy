@@ -984,11 +984,26 @@ function SideField({
         : undefined;
 
   const inputCls =
-    "min-w-0 flex-1 rounded-xl border border-transparent bg-surface-2/85 px-2.5 py-1 text-right text-[15px] font-semibold text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
+    "w-full min-w-0 rounded-xl border border-transparent bg-surface-2/85 px-2.5 py-1 text-right text-[15px] font-semibold text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
+
+  if (col.type === "date") {
+    return (
+      <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-0.5 text-[15px]">
+        <span className="shrink-0 text-sm font-medium text-muted">{col.label}</span>
+        <input
+          type="date"
+          className="w-36 rounded-xl border border-transparent bg-surface-2/85 px-2 py-1 text-right text-sm font-semibold text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface"
+          aria-label={col.label}
+          value={strVal}
+          onChange={(e) => onCommit(e.target.value)}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="flex items-center gap-2 rounded-xl px-1 py-0.5 text-[15px]">
-      <span className="shrink-0 text-sm font-medium text-muted">{col.label}</span>
+    <div className="grid grid-cols-[88px_1fr] items-center gap-2 rounded-xl px-1 py-0.5 text-[15px]">
+      <span className="truncate text-sm font-medium text-muted" title={col.label}>{col.label}</span>
       {col.type === "select" ? (
         <select className={inputCls} style={accentStyle} aria-label={col.label} value={strVal} onChange={(e) => onCommit(e.target.value)}>
           <option value="">—</option>
@@ -996,8 +1011,6 @@ function SideField({
             <option key={o}>{o}</option>
           ))}
         </select>
-      ) : col.type === "date" ? (
-        <input type="date" className={inputCls} aria-label={col.label} value={strVal} onChange={(e) => onCommit(e.target.value)} />
       ) : col.type === "number" ? (
         <input
           type="number"
