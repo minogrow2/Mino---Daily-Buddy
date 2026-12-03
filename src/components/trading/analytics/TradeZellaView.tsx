@@ -446,13 +446,13 @@ export function TradeZellaView({
           )}
         </div>
       ) : (
-        /* TradeZella Split: Bigger, Cuter Side Info Left + HUGE Chart Stage Right */
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[365px_1fr] xl:grid-cols-[400px_1fr]">
+        /* TradeZella Split: Compact Cute Side Panel Left + MAXIMUM Chart Stage Right */
+        <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-[295px_1fr] xl:grid-cols-[315px_1fr]">
           {/* LEFT PANEL */}
-          <aside className="glass space-y-4 rounded-[26px] p-4 sm:p-5">
+          <aside className="glass space-y-3.5 rounded-[24px] p-3.5">
             {/* Soft Pastel Net P&L Hero Card */}
             <div
-              className="rounded-[22px] p-4"
+              className="rounded-[20px] p-3.5"
               style={{
                 background:
                   trade.pl > 0
@@ -484,14 +484,14 @@ export function TradeZellaView({
                 )}
               </div>
               <div
-                className="font-display mt-1 text-4xl leading-tight tabular-nums"
+                className="font-display mt-0.5 text-4xl leading-tight tabular-nums"
                 style={{ color: trade.pl > 0 ? "var(--good)" : trade.pl < 0 ? "var(--rose)" : undefined }}
               >
                 {trade.pl > 0 ? "+" : ""}
                 {money(trade.pl, currency)}
               </div>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="tag px-3 py-1 text-xs font-semibold">{strategyName}</span>
+              <div className="mt-2.5 flex items-center justify-between gap-2">
+                <span className="tag max-w-[140px] truncate px-2.5 py-0.5 text-xs font-semibold">{strategyName}</span>
                 <div className="flex items-center gap-0.5" role="group" aria-label="Trade rating">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
@@ -499,7 +499,7 @@ export function TradeZellaView({
                       type="button"
                       aria-label={`Rate ${star} out of 5`}
                       onClick={() => patchExtraField("rating", rating === star ? 0 : star)}
-                      className="px-0.5 text-xl leading-none transition hover:scale-110"
+                      className="px-0.5 text-lg leading-none transition hover:scale-110"
                       style={{ color: star <= rating ? "var(--butter-deep)" : "var(--line)" }}
                     >
                       ★
@@ -524,7 +524,7 @@ export function TradeZellaView({
                   role="tab"
                   aria-selected={sideTab === k}
                   onClick={() => setSideTab(k)}
-                  className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
+                  className={`flex-1 rounded-full py-1.5 text-xs font-bold transition ${
                     sideTab === k ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"
                   }`}
                 >
@@ -534,24 +534,24 @@ export function TradeZellaView({
             </div>
 
             {sideTab === "stats" && (
-              <div className="space-y-4">
-                {/* Bigger, Cuter Trade Detail Rows */}
-                <div className="space-y-2">
+              <div className="space-y-3.5">
+                {/* Compact Box, Bigger Cuter Text with Zero Wasted Gap */}
+                <div className="space-y-1.5">
                   {statCols.map((c) => (
                     <SideField key={`${trade.id}-${c.id}`} col={c} value={readValue(trade, c)} onCommit={(v) => patchCol(c, v)} />
                   ))}
                 </div>
 
-                {/* Price Levels — Always Visible by Default in Cute Pastel Cards */}
-                <div className="space-y-2.5 rounded-[22px] border border-line p-3.5" style={{ background: "var(--surface)" }}>
-                  <div className="font-display text-base text-fg">Price levels</div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="rounded-2xl p-2" style={{ background: "var(--surface-2)" }}>
-                      <label className="block text-xs font-semibold text-muted" htmlFor="tz-entry">Entry</label>
+                {/* Price Levels — Always Visible by Default in Compact Cute Pastel Cards */}
+                <div className="space-y-2 rounded-[20px] border border-line p-3" style={{ background: "var(--surface)" }}>
+                  <div className="font-display text-base leading-none text-fg">Price levels</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <div className="rounded-xl p-1.5" style={{ background: "var(--surface-2)" }}>
+                      <label className="block text-[11px] font-bold text-muted" htmlFor="tz-entry">Entry</label>
                       <input
                         id="tz-entry"
                         key={`${trade.id}-entry-${String(mnqMeta.entry ?? "")}`}
-                        className="mt-1 w-full rounded-xl bg-surface px-2 py-1.5 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--rose)]"
+                        className="mt-1 w-full rounded-lg bg-surface px-1.5 py-1 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--rose)]"
                         type="number"
                         step="any"
                         placeholder="—"
@@ -559,12 +559,12 @@ export function TradeZellaView({
                         onBlur={(e) => patchMnqField("entry", e.target.value)}
                       />
                     </div>
-                    <div className="rounded-2xl p-2" style={{ background: "color-mix(in srgb, var(--good) 15%, var(--surface))" }}>
-                      <label className="block text-xs font-semibold" style={{ color: "var(--good)" }} htmlFor="tz-tgt">Target</label>
+                    <div className="rounded-xl p-1.5" style={{ background: "color-mix(in srgb, var(--good) 15%, var(--surface))" }}>
+                      <label className="block text-[11px] font-bold" style={{ color: "var(--good)" }} htmlFor="tz-tgt">Target</label>
                       <input
                         id="tz-tgt"
                         key={`${trade.id}-tgt-${String(mnqMeta.tgtPrice ?? "")}`}
-                        className="mt-1 w-full rounded-xl bg-surface px-2 py-1.5 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--good)]"
+                        className="mt-1 w-full rounded-lg bg-surface px-1.5 py-1 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--good)]"
                         type="number"
                         step="any"
                         placeholder="—"
@@ -572,12 +572,12 @@ export function TradeZellaView({
                         onBlur={(e) => patchMnqField("tgtPrice", e.target.value)}
                       />
                     </div>
-                    <div className="rounded-2xl p-2" style={{ background: "color-mix(in srgb, var(--rose) 15%, var(--surface))" }}>
-                      <label className="block text-xs font-semibold" style={{ color: "var(--rose)" }} htmlFor="tz-stop">Stop</label>
+                    <div className="rounded-xl p-1.5" style={{ background: "color-mix(in srgb, var(--rose) 15%, var(--surface))" }}>
+                      <label className="block text-[11px] font-bold" style={{ color: "var(--rose)" }} htmlFor="tz-stop">Stop</label>
                       <input
                         id="tz-stop"
                         key={`${trade.id}-stop-${String(mnqMeta.stopPrice ?? "")}`}
-                        className="mt-1 w-full rounded-xl bg-surface px-2 py-1.5 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--rose)]"
+                        className="mt-1 w-full rounded-lg bg-surface px-1.5 py-1 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--rose)]"
                         type="number"
                         step="any"
                         placeholder="—"
@@ -984,11 +984,11 @@ function SideField({
         : undefined;
 
   const inputCls =
-    "w-44 sm:w-48 rounded-2xl border border-transparent bg-surface-2/85 px-3 py-1.5 text-right text-sm font-semibold text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
+    "min-w-0 flex-1 rounded-xl border border-transparent bg-surface-2/85 px-2.5 py-1 text-right text-[15px] font-semibold text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl px-1.5 py-0.5 text-sm">
-      <span className="truncate font-medium text-muted">{col.label}</span>
+    <div className="flex items-center gap-2 rounded-xl px-1 py-0.5 text-[15px]">
+      <span className="shrink-0 text-sm font-medium text-muted">{col.label}</span>
       {col.type === "select" ? (
         <select className={inputCls} style={accentStyle} aria-label={col.label} value={strVal} onChange={(e) => onCommit(e.target.value)}>
           <option value="">—</option>
