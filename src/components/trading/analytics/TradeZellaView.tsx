@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { deleteMedia, uploadImage } from "@/lib/media";
 import { coerce, customId, isComputed, money, numText, pctText, readValue, RESULTS, type ColumnDef } from "@/lib/trading/columns";
 import { tradeImageIds } from "@/lib/trading/mnq";
+import { plainOf } from "@/lib/notes";
 import { ColumnSettings } from "../trades/ColumnSettings";
+import { TradeNotesEditor, TradeNotesPreview } from "./TradeNotesEditor";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 import { fmtDay } from "@/lib/dates";
 
@@ -80,7 +82,9 @@ export function TradeZellaView({
     const needle = q.trim().toLowerCase();
     let list = rows.filter((r) => !resultFilter || r.result === resultFilter);
     if (needle) {
-      list = list.filter((r) => textCols.some((c) => String(readValue(r, c) ?? "").toLowerCase().includes(needle)));
+      list = list.filter((r) =>
+        textCols.some((c) => plainOf(String(readValue(r, c) ?? "")).toLowerCase().includes(needle)),
+      );
     }
     return list;
   }, [rows, resultFilter, q, textCols]);
@@ -239,6 +243,7 @@ export function TradeZellaView({
   const pctChange = trade ? pctById[trade.id] : null;
   const tradeNumber = trade ? rows.findIndex((r) => r.id === trade.id) + 1 : 0;
   const hasFilters = Boolean(q.trim() || resultFilter);
+  const hasExplanation = trade ? plainOf(trade.explanation).length > 0 : false;
 
   return (
     <div className="space-y-3">
@@ -267,14 +272,14 @@ export function TradeZellaView({
 
         {trade ? (
           <div className="flex flex-wrap items-center gap-2 pl-1">
-            <span className="font-display text-lg leading-none">{trade.market || `Trade #${tradeNumber}`}</span>
-            <span className="text-xs text-muted">
+            <span className="font-display text-xl leading-none">{trade.market || `Trade #${tradeNumber}`}</span>
+            <span className="text-sm text-muted">
               {fmtDay(trade.trade_date, { month: "short", day: "numeric", year: "numeric" })}
             </span>
-            {trade.direction && <span className="tag">{trade.direction}</span>}
+            {trade.direction && <span className="tag text-xs">{trade.direction}</span>}
             {trade.result && (
               <span
-                className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                className="rounded-full px-3 py-0.5 text-xs font-semibold"
                 style={{
                   background:
                     trade.result === "Win"
@@ -354,11 +359,11 @@ export function TradeZellaView({
         </div>
       </div>
 
-      {/* Expandable Filter Tray (hidden until requested so header stays airy) */}
+      {/* Expandable Filter Tray */}
       {showFilters && (
         <div className="glass flex flex-wrap items-center gap-2 rounded-[20px] px-3.5 py-2.5">
           <input
-            className="input max-w-56 py-1.5 text-xs"
+            className="input max-w-56 py-1.5 text-sm"
             type="search"
             placeholder="Search market, notes…"
             aria-label="Search trades"
@@ -366,7 +371,7 @@ export function TradeZellaView({
             onChange={(e) => setQ(e.target.value)}
           />
           <select
-            className="input w-auto py-1.5 text-xs"
+            className="input w-auto py-1.5 text-sm"
             aria-label="Filter by result"
             value={resultFilter}
             onChange={(e) => setResultFilter(e.target.value)}
@@ -393,7 +398,7 @@ export function TradeZellaView({
 
       <ErrorNote error={error} />
 
-      {/* Cute soft pill trade selector */}
+      {/* Soft pill trade selector */}
       {shown.length > 1 && (
         <div className="flex gap-1.5 overflow-x-auto pb-1" role="listbox" aria-label="Trades list">
           {shown.map((r) => {
@@ -408,7 +413,7 @@ export function TradeZellaView({
                 role="option"
                 aria-selected={active}
                 onClick={() => onSelectTradeId(r.id)}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${
+                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition ${
                   active ? "border-[var(--rose)] bg-surface shadow-sm" : "border-line bg-surface/65 hover:bg-surface"
                 }`}
               >
@@ -419,7 +424,7 @@ export function TradeZellaView({
                   {r.pl > 0 ? "+" : ""}
                   {money(r.pl, currency)}
                 </span>
-                {photosCount > 0 && <span className="text-[10px] text-muted">· {photosCount}p</span>}
+                {photosCount > 0 && <span className="text-[11px] text-muted">· {photosCount}p</span>}
               </button>
             );
           })}
@@ -441,34 +446,34 @@ export function TradeZellaView({
           )}
         </div>
       ) : (
-        /* TradeZella Split: Clean Info Sidebar Left + HUGE Chart Viewer Right */
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[335px_1fr] xl:grid-cols-[360px_1fr]">
+        /* TradeZella Split: Bigger, Cuter Side Info Left + HUGE Chart Stage Right */
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[365px_1fr] xl:grid-cols-[400px_1fr]">
           {/* LEFT PANEL */}
-          <aside className="glass space-y-4 rounded-[24px] p-4">
-            {/* Soft P&L Hero Card */}
+          <aside className="glass space-y-4 rounded-[26px] p-4 sm:p-5">
+            {/* Soft Pastel Net P&L Hero Card */}
             <div
-              className="rounded-[20px] p-4"
+              className="rounded-[22px] p-4"
               style={{
                 background:
                   trade.pl > 0
-                    ? "color-mix(in srgb, var(--good) 14%, var(--surface))"
+                    ? "color-mix(in srgb, var(--good) 15%, var(--surface))"
                     : trade.pl < 0
-                      ? "color-mix(in srgb, var(--rose) 14%, var(--surface))"
+                      ? "color-mix(in srgb, var(--rose) 15%, var(--surface))"
                       : "var(--surface)",
                 border: `1px solid ${
                   trade.pl > 0
-                    ? "color-mix(in srgb, var(--good) 28%, var(--line))"
+                    ? "color-mix(in srgb, var(--good) 30%, var(--line))"
                     : trade.pl < 0
-                      ? "color-mix(in srgb, var(--rose) 28%, var(--line))"
+                      ? "color-mix(in srgb, var(--rose) 30%, var(--line))"
                       : "var(--line)"
                 }`,
               }}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-muted">Net P&amp;L</span>
+                <span className="text-sm font-semibold text-muted">Net P&amp;L</span>
                 {pctChange !== null && pctChange !== undefined && (
                   <span
-                    className="rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
+                    className="rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums"
                     style={{
                       background: "var(--surface)",
                       color: pctChange >= 0 ? "var(--good)" : "var(--rose)",
@@ -479,14 +484,14 @@ export function TradeZellaView({
                 )}
               </div>
               <div
-                className="font-display mt-1 text-3xl leading-tight tabular-nums"
+                className="font-display mt-1 text-4xl leading-tight tabular-nums"
                 style={{ color: trade.pl > 0 ? "var(--good)" : trade.pl < 0 ? "var(--rose)" : undefined }}
               >
                 {trade.pl > 0 ? "+" : ""}
                 {money(trade.pl, currency)}
               </div>
-              <div className="mt-2.5 flex items-center justify-between gap-2">
-                <span className="tag font-medium">{strategyName}</span>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <span className="tag px-3 py-1 text-xs font-semibold">{strategyName}</span>
                 <div className="flex items-center gap-0.5" role="group" aria-label="Trade rating">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
@@ -494,7 +499,7 @@ export function TradeZellaView({
                       type="button"
                       aria-label={`Rate ${star} out of 5`}
                       onClick={() => patchExtraField("rating", rating === star ? 0 : star)}
-                      className="px-0.5 text-base leading-none transition hover:scale-110"
+                      className="px-0.5 text-xl leading-none transition hover:scale-110"
                       style={{ color: star <= rating ? "var(--butter-deep)" : "var(--line)" }}
                     >
                       ★
@@ -504,7 +509,7 @@ export function TradeZellaView({
               </div>
             </div>
 
-            {/* Sub-tabs */}
+            {/* Pill Sub-tabs */}
             <div className="flex gap-1 rounded-full p-1" style={{ background: "var(--surface-2)" }} role="tablist" aria-label="Trade details">
               {(
                 [
@@ -519,7 +524,7 @@ export function TradeZellaView({
                   role="tab"
                   aria-selected={sideTab === k}
                   onClick={() => setSideTab(k)}
-                  className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition ${
+                  className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
                     sideTab === k ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"
                   }`}
                 >
@@ -529,131 +534,121 @@ export function TradeZellaView({
             </div>
 
             {sideTab === "stats" && (
-              <div className="space-y-3">
-                <div className="space-y-1.5">
+              <div className="space-y-4">
+                {/* Bigger, Cuter Trade Detail Rows */}
+                <div className="space-y-2">
                   {statCols.map((c) => (
                     <SideField key={`${trade.id}-${c.id}`} col={c} value={readValue(trade, c)} onCommit={(v) => patchCol(c, v)} />
                   ))}
                 </div>
 
-                {/* Collapsible Price Levels & Risk (keeps sidebar light and tidy) */}
-                <details
-                  className="rounded-2xl border border-line"
-                  style={{ background: "var(--surface)" }}
-                  open={mnqMeta.entry != null || mnqMeta.stopPrice != null || mnqMeta.tgtPrice != null}
-                >
-                  <summary className="cursor-pointer px-3.5 py-2.5 text-xs font-semibold text-muted">
-                    Price levels &amp; R-multiples
-                  </summary>
-                  <div className="space-y-2.5 px-3.5 pb-3.5">
-                    <div className="grid grid-cols-3 gap-2">
-                      <div>
-                        <label className="text-[11px] text-muted" htmlFor="tz-entry">Entry</label>
-                        <input
-                          id="tz-entry"
-                          key={`${trade.id}-entry-${String(mnqMeta.entry ?? "")}`}
-                          className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
-                          type="number"
-                          step="any"
-                          placeholder="—"
-                          defaultValue={mnqMeta.entry != null ? String(mnqMeta.entry) : ""}
-                          onBlur={(e) => patchMnqField("entry", e.target.value)}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] text-muted" htmlFor="tz-tgt">Target</label>
-                        <input
-                          id="tz-tgt"
-                          key={`${trade.id}-tgt-${String(mnqMeta.tgtPrice ?? "")}`}
-                          className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
-                          type="number"
-                          step="any"
-                          placeholder="—"
-                          defaultValue={mnqMeta.tgtPrice != null ? String(mnqMeta.tgtPrice) : ""}
-                          onBlur={(e) => patchMnqField("tgtPrice", e.target.value)}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] text-muted" htmlFor="tz-stop">Stop</label>
-                        <input
-                          id="tz-stop"
-                          key={`${trade.id}-stop-${String(mnqMeta.stopPrice ?? "")}`}
-                          className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
-                          type="number"
-                          step="any"
-                          placeholder="—"
-                          defaultValue={mnqMeta.stopPrice != null ? String(mnqMeta.stopPrice) : ""}
-                          onBlur={(e) => patchMnqField("stopPrice", e.target.value)}
-                        />
-                      </div>
+                {/* Price Levels — Always Visible by Default in Cute Pastel Cards */}
+                <div className="space-y-2.5 rounded-[22px] border border-line p-3.5" style={{ background: "var(--surface)" }}>
+                  <div className="font-display text-base text-fg">Price levels</div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-2xl p-2" style={{ background: "var(--surface-2)" }}>
+                      <label className="block text-xs font-semibold text-muted" htmlFor="tz-entry">Entry</label>
+                      <input
+                        id="tz-entry"
+                        key={`${trade.id}-entry-${String(mnqMeta.entry ?? "")}`}
+                        className="mt-1 w-full rounded-xl bg-surface px-2 py-1.5 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--rose)]"
+                        type="number"
+                        step="any"
+                        placeholder="—"
+                        defaultValue={mnqMeta.entry != null ? String(mnqMeta.entry) : ""}
+                        onBlur={(e) => patchMnqField("entry", e.target.value)}
+                      />
                     </div>
-                    {(mnqMeta.plannedRisk != null || mnqMeta.plannedReward != null || mnqMeta.plannedRR != null) && (
-                      <div className="space-y-1 border-t border-line pt-2 text-xs tabular-nums">
-                        {mnqMeta.plannedReward != null && (
-                          <div className="flex justify-between">
-                            <span className="text-muted">Initial Target</span>
-                            <span className="font-semibold" style={{ color: "var(--good)" }}>
-                              {money(Number(mnqMeta.plannedReward), currency)}
-                            </span>
-                          </div>
-                        )}
-                        {mnqMeta.plannedRisk != null && (
-                          <div className="flex justify-between">
-                            <span className="text-muted">Trade Risk</span>
-                            <span className="font-semibold" style={{ color: "var(--rose)" }}>
-                              -{money(Math.abs(Number(mnqMeta.plannedRisk)), currency)}
-                            </span>
-                          </div>
-                        )}
-                        {mnqMeta.plannedRR != null && (
-                          <div className="flex justify-between">
-                            <span className="text-muted">Planned R</span>
-                            <span className="font-semibold">{numText(Number(mnqMeta.plannedRR))}R</span>
-                          </div>
-                        )}
-                        {mnqMeta.plannedRisk != null && Number(mnqMeta.plannedRisk) > 0 && (
-                          <div className="flex justify-between">
-                            <span className="text-muted">Realized R</span>
-                            <span className="font-semibold">{numText(trade.pl / Number(mnqMeta.plannedRisk))}R</span>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                    <div className="rounded-2xl p-2" style={{ background: "color-mix(in srgb, var(--good) 15%, var(--surface))" }}>
+                      <label className="block text-xs font-semibold" style={{ color: "var(--good)" }} htmlFor="tz-tgt">Target</label>
+                      <input
+                        id="tz-tgt"
+                        key={`${trade.id}-tgt-${String(mnqMeta.tgtPrice ?? "")}`}
+                        className="mt-1 w-full rounded-xl bg-surface px-2 py-1.5 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--good)]"
+                        type="number"
+                        step="any"
+                        placeholder="—"
+                        defaultValue={mnqMeta.tgtPrice != null ? String(mnqMeta.tgtPrice) : ""}
+                        onBlur={(e) => patchMnqField("tgtPrice", e.target.value)}
+                      />
+                    </div>
+                    <div className="rounded-2xl p-2" style={{ background: "color-mix(in srgb, var(--rose) 15%, var(--surface))" }}>
+                      <label className="block text-xs font-semibold" style={{ color: "var(--rose)" }} htmlFor="tz-stop">Stop</label>
+                      <input
+                        id="tz-stop"
+                        key={`${trade.id}-stop-${String(mnqMeta.stopPrice ?? "")}`}
+                        className="mt-1 w-full rounded-xl bg-surface px-2 py-1.5 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--rose)]"
+                        type="number"
+                        step="any"
+                        placeholder="—"
+                        defaultValue={mnqMeta.stopPrice != null ? String(mnqMeta.stopPrice) : ""}
+                        onBlur={(e) => patchMnqField("stopPrice", e.target.value)}
+                      />
+                    </div>
                   </div>
-                </details>
+
+                  {(mnqMeta.plannedRisk != null || mnqMeta.plannedReward != null || mnqMeta.plannedRR != null) && (
+                    <div className="space-y-1.5 border-t border-line pt-2.5 text-sm tabular-nums">
+                      {mnqMeta.plannedReward != null && (
+                        <div className="flex justify-between">
+                          <span className="text-muted">Initial Target</span>
+                          <span className="font-semibold" style={{ color: "var(--good)" }}>
+                            {money(Number(mnqMeta.plannedReward), currency)}
+                          </span>
+                        </div>
+                      )}
+                      {mnqMeta.plannedRisk != null && (
+                        <div className="flex justify-between">
+                          <span className="text-muted">Trade Risk</span>
+                          <span className="font-semibold" style={{ color: "var(--rose)" }}>
+                            -{money(Math.abs(Number(mnqMeta.plannedRisk)), currency)}
+                          </span>
+                        </div>
+                      )}
+                      {mnqMeta.plannedRR != null && (
+                        <div className="flex justify-between">
+                          <span className="text-muted">Planned R</span>
+                          <span className="font-semibold">{numText(Number(mnqMeta.plannedRR))}R</span>
+                        </div>
+                      )}
+                      {mnqMeta.plannedRisk != null && Number(mnqMeta.plannedRisk) > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-muted">Realized R</span>
+                          <span className="font-semibold">{numText(trade.pl / Number(mnqMeta.plannedRisk))}R</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
             {sideTab === "notes" && (
-              <div className="space-y-3.5">
+              <div className="space-y-4">
                 {noteCols.map((c) => {
                   const val = String(readValue(trade, c) ?? "");
                   return (
-                    <div key={`${trade.id}-${c.id}`}>
-                      <label className="label" htmlFor={`tz-note-${c.id}`}>{c.label}</label>
-                      <textarea
-                        id={`tz-note-${c.id}`}
-                        key={`${trade.id}-${c.id}-${val.length}`}
-                        rows={8}
-                        className="input resize-y text-sm leading-relaxed"
-                        placeholder="Write your setup reasoning, execution review, and lessons…"
-                        defaultValue={val}
-                        onBlur={(e) => {
-                          if (e.target.value !== val) patchCol(c, e.target.value);
+                    <div key={`${trade.id}-${c.id}`} className="space-y-1.5">
+                      <div className="font-display text-base text-fg">{c.label}</div>
+                      <TradeNotesEditor
+                        key={`${trade.id}-${c.id}`}
+                        value={val}
+                        onSave={(html) => {
+                          if (html !== val) patchCol(c, html);
                         }}
                       />
                     </div>
                   );
                 })}
                 {noteCols.length === 0 && (
-                  <p className="py-4 text-center text-xs text-muted">Enable a Long text column in Columns to write notes here.</p>
+                  <p className="py-4 text-center text-sm text-muted">Enable a Long text column in Columns to write notes here.</p>
                 )}
               </div>
             )}
 
             {sideTab === "photos" && (
               <div className="space-y-3">
-                <label className="btn btn-sage btn-sm w-full cursor-pointer">
+                <label className="btn btn-sage btn-sm w-full cursor-pointer py-2 text-sm">
                   {uploading ? "Uploading…" : "+ Add chart photo(s)"}
                   <input
                     type="file"
@@ -668,20 +663,20 @@ export function TradeZellaView({
                   />
                 </label>
                 {imgIds.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted">No screenshots attached yet.</p>
+                  <p className="py-6 text-center text-sm text-muted">No screenshots attached yet.</p>
                 ) : (
                   <ul className="space-y-2">
                     {imgIds.map((id, i) => (
                       <li
                         key={id}
-                        className={`flex items-center gap-2.5 rounded-2xl border p-2 ${
+                        className={`flex items-center gap-3 rounded-2xl border p-2.5 ${
                           i === safePhotoIdx ? "border-[var(--rose)] bg-surface" : "border-line"
                         }`}
                       >
                         <button
                           type="button"
                           onClick={() => setPhotoIdx(i)}
-                          className="h-12 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2"
+                          className="h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2"
                         >
                           {urls[id] && (
                             /* eslint-disable-next-line @next/next/no-img-element */
@@ -689,11 +684,11 @@ export function TradeZellaView({
                           )}
                         </button>
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold">
+                          <div className="text-sm font-semibold">
                             Chart {i + 1} {i === 0 ? "· Main" : ""}
                           </div>
                           {i > 0 && (
-                            <button type="button" className="text-[11px] text-rose hover:underline" onClick={() => void setCoverPhoto(id)}>
+                            <button type="button" className="text-xs font-medium text-rose hover:underline" onClick={() => void setCoverPhoto(id)}>
                               Set as main
                             </button>
                           )}
@@ -709,9 +704,9 @@ export function TradeZellaView({
             )}
           </aside>
 
-          {/* RIGHT PANEL: HUGE Clean Chart Stage */}
+          {/* RIGHT PANEL: HUGE Clean Chart Stage + Rich Trade Notes Card */}
           <section
-            className={`glass flex min-h-[460px] flex-col overflow-hidden rounded-[24px] p-3 sm:min-h-[560px] lg:min-h-[650px] ${
+            className={`glass flex min-h-[460px] flex-col overflow-hidden rounded-[26px] p-3.5 sm:min-h-[560px] lg:min-h-[660px] ${
               dragOver ? "ring-2 ring-[var(--rose)]" : ""
             }`}
             onDragOver={(e) => {
@@ -733,7 +728,7 @@ export function TradeZellaView({
                     Chart {safePhotoIdx + 1} of {imgIds.length}
                   </span>
                 ) : (
-                  <span className="text-xs font-semibold text-muted">Chart Screenshots</span>
+                  <span className="text-sm font-semibold text-muted">Chart Screenshots</span>
                 )}
               </div>
 
@@ -786,7 +781,7 @@ export function TradeZellaView({
             </div>
 
             {/* HUGE Image Canvas */}
-            <div className="relative flex flex-1 items-center justify-center overflow-hidden rounded-[20px] border border-line bg-black/5 dark:bg-black/35">
+            <div className="relative flex flex-1 items-center justify-center overflow-hidden rounded-[22px] border border-line bg-black/5 dark:bg-black/35">
               {activeImgUrl ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -830,7 +825,7 @@ export function TradeZellaView({
                   </div>
                   <div>
                     <p className="font-display text-xl">Drop your chart screenshot here</p>
-                    <p className="mt-1 text-xs text-muted">Upload one or multiple timeframes — flip between them anytime.</p>
+                    <p className="mt-1 text-sm text-muted">Upload one or multiple timeframes — flip between them anytime.</p>
                   </div>
                   <span className="btn btn-sage btn-sm">{uploading ? "Uploading…" : "Choose image(s)"}</span>
                   <input
@@ -873,16 +868,26 @@ export function TradeZellaView({
               </div>
             )}
 
-            {/* Calm Trade Notes Preview under the Chart */}
-            {sideTab === "stats" && trade.explanation && (
-              <div className="mt-3 rounded-2xl border border-line px-4 py-3 text-sm" style={{ background: "var(--surface)" }}>
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-muted">Notes</span>
+            {/* Rich Text Notes Preview / Quick Edit Card below the Chart */}
+            {sideTab === "stats" && (
+              <div className="mt-3 rounded-[20px] border border-line px-4 py-3.5" style={{ background: "var(--surface)" }}>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="font-display text-base text-fg">Trade Notes</span>
                   <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
-                    Edit
+                    {hasExplanation ? "Edit rich notes ✎" : "+ Write notes"}
                   </button>
                 </div>
-                <p className="whitespace-pre-wrap text-xs leading-relaxed text-fg sm:text-sm">{trade.explanation}</p>
+                {hasExplanation ? (
+                  <TradeNotesPreview key={`${trade.id}-preview`} value={trade.explanation} />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSideTab("notes")}
+                    className="w-full rounded-xl border border-dashed border-line px-3 py-3 text-left text-sm text-muted transition hover:border-[var(--rose)] hover:text-fg"
+                  >
+                    Add your setup reasoning, checklist, or lessons…
+                  </button>
+                )}
               </div>
             )}
           </section>
@@ -963,14 +968,29 @@ function SideField({
   onCommit: (v: unknown) => void;
 }) {
   const strVal = value === null || value === undefined ? "" : String(value);
+  const accentStyle =
+    col.key === "result"
+      ? strVal === "Win"
+        ? { color: "var(--good)" }
+        : strVal === "Loss"
+          ? { color: "var(--rose)" }
+          : undefined
+      : col.key === "direction"
+        ? strVal === "Buy"
+          ? { color: "var(--good)" }
+          : strVal === "Sell"
+            ? { color: "var(--rose)" }
+            : undefined
+        : undefined;
+
   const inputCls =
-    "w-36 sm:w-40 rounded-xl border border-transparent bg-surface-2/80 px-2.5 py-1 text-right text-xs font-medium text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
+    "w-44 sm:w-48 rounded-2xl border border-transparent bg-surface-2/85 px-3 py-1.5 text-right text-sm font-semibold text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
 
   return (
-    <div className="flex items-center justify-between gap-2 text-xs">
-      <span className="truncate text-muted">{col.label}</span>
+    <div className="flex items-center justify-between gap-3 rounded-2xl px-1.5 py-0.5 text-sm">
+      <span className="truncate font-medium text-muted">{col.label}</span>
       {col.type === "select" ? (
-        <select className={inputCls} aria-label={col.label} value={strVal} onChange={(e) => onCommit(e.target.value)}>
+        <select className={inputCls} style={accentStyle} aria-label={col.label} value={strVal} onChange={(e) => onCommit(e.target.value)}>
           <option value="">—</option>
           {(col.options ?? []).map((o) => (
             <option key={o}>{o}</option>

@@ -14,6 +14,7 @@ import { MnqCalculatorModal } from "../mnq/MnqCalculatorModal";
 import { money, numText, pctText, resolveColumns, type ColumnDef } from "@/lib/trading/columns";
 import { dailyStats, equitySeries, summarize } from "@/lib/trading/metrics";
 import { tradeImageIds } from "@/lib/trading/mnq";
+import { plainOf } from "@/lib/notes";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 
 type Tab = "trades" | "calendar" | "analytics" | "compare";
@@ -435,8 +436,8 @@ export function AnalyticsHome() {
                                       {t.direction && <span>{t.direction}</span>}
                                       {t.lot_size != null && <span>· {t.lot_size} lots</span>}
                                     </div>
-                                    {t.explanation && (
-                                      <p className="mt-1 line-clamp-2 text-xs text-muted">{t.explanation}</p>
+                                    {plainOf(t.explanation) && (
+                                      <p className="mt-1 line-clamp-2 text-xs text-muted">{plainOf(t.explanation)}</p>
                                     )}
                                     <span className="mt-auto pt-2 text-xs font-semibold text-rose">Open trade →</span>
                                   </div>

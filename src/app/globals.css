@@ -110,6 +110,11 @@ body {
 .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #b3a49c; float: left; height: 0; pointer-events: none; }
 .ProseMirror a { color: var(--rose); text-decoration: underline; }
 .ProseMirror mark { border-radius: 3px; padding: 0 2px; }
+.trade-notes-rich .ProseMirror { min-height: 11rem; padding: 0.85rem 1rem; font-size: 0.9375rem; line-height: 1.6; color: var(--fg); }
+.trade-notes-rich .ProseMirror[contenteditable="false"] { min-height: 0; padding: 0; }
+.trade-notes-rich .ProseMirror blockquote { color: var(--muted); border-left-color: var(--rose); background: color-mix(in srgb, var(--rose) 10%, transparent); }
+.trade-notes-rich .ProseMirror ul[data-type="taskList"] li > label input { accent-color: var(--sage-deep); width: 1rem; height: 1rem; cursor: pointer; }
+.trade-notes-rich .ProseMirror p.is-editor-empty:first-child::before { color: var(--muted); opacity: 0.7; }
 
 /* ---------- Scrapbook accents: tinted frosted cards and washi tape ---------- */
 .glass { position: relative; }
