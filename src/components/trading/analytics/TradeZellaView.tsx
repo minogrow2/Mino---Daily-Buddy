@@ -60,6 +60,8 @@ export function TradeZellaView({
 }: Props) {
   const [q, setQ] = useState("");
   const [resultFilter, setResultFilter] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+  const [moreMenu, setMoreMenu] = useState(false);
   const [sideTab, setSideTab] = useState<SideTab>("stats");
   const [photoView, setPhotoView] = useState<{ tradeId: string | null; idx: number; lightbox: boolean }>({
     tradeId: null,
@@ -83,7 +85,6 @@ export function TradeZellaView({
     return list;
   }, [rows, resultFilter, q, textCols]);
 
-  // Default to the latest trade if none selected or the selected one is filtered out
   const currentIdx = useMemo(() => {
     if (!shown.length) return -1;
     if (selectedTradeId) {
@@ -113,7 +114,6 @@ export function TradeZellaView({
   const activeImgId = imgIds[safePhotoIdx] ?? null;
   const activeImgUrl = activeImgId ? urls[activeImgId] : undefined;
 
-  // Visible columns split by role: side stats vs. long notes
   const visibleCols = useMemo(() => columns.filter((c) => c.visible), [columns]);
   const statCols = useMemo(
     () => visibleCols.filter((c) => c.type !== "image" && c.type !== "long" && !isComputed(c)),
@@ -188,7 +188,6 @@ export function TradeZellaView({
         screenshot_id: remaining[0] ?? null,
         extra: nextExtra,
       });
-      // Best-effort cleanup of the storage file after unlinking from the trade
       try {
         await deleteMedia(idToRemove);
       } catch {
@@ -239,15 +238,16 @@ export function TradeZellaView({
   const rating = typeof trade?.extra?.rating === "number" ? trade.extra.rating : 0;
   const pctChange = trade ? pctById[trade.id] : null;
   const tradeNumber = trade ? rows.findIndex((r) => r.id === trade.id) + 1 : 0;
+  const hasFilters = Boolean(q.trim() || resultFilter);
 
   return (
     <div className="space-y-3">
-      {/* Top TradeZella-style Navigation & Controls Bar */}
-      <div className="glass flex flex-wrap items-center gap-2 p-3">
+      {/* Slim, calm Trade Header */}
+      <div className="glass flex flex-wrap items-center gap-2 rounded-[22px] px-3.5 py-2.5">
         <div className="flex items-center gap-1">
           <button
             type="button"
-            className="btn btn-sm"
+            className="btn btn-sm h-8 w-8 p-0"
             aria-label="Previous trade"
             disabled={currentIdx <= 0}
             onClick={() => currentIdx > 0 && onSelectTradeId(shown[currentIdx - 1].id)}
@@ -256,7 +256,7 @@ export function TradeZellaView({
           </button>
           <button
             type="button"
-            className="btn btn-sm"
+            className="btn btn-sm h-8 w-8 p-0"
             aria-label="Next trade"
             disabled={currentIdx < 0 || currentIdx >= shown.length - 1}
             onClick={() => currentIdx >= 0 && currentIdx < shown.length - 1 && onSelectTradeId(shown[currentIdx + 1].id)}
@@ -266,12 +266,10 @@ export function TradeZellaView({
         </div>
 
         {trade ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-display text-lg">
-              {trade.market || `Trade #${tradeNumber}`}
-            </span>
+          <div className="flex flex-wrap items-center gap-2 pl-1">
+            <span className="font-display text-lg leading-none">{trade.market || `Trade #${tradeNumber}`}</span>
             <span className="text-xs text-muted">
-              {fmtDay(trade.trade_date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
+              {fmtDay(trade.trade_date, { month: "short", day: "numeric", year: "numeric" })}
             </span>
             {trade.direction && <span className="tag">{trade.direction}</span>}
             {trade.result && (
@@ -280,9 +278,9 @@ export function TradeZellaView({
                 style={{
                   background:
                     trade.result === "Win"
-                      ? "color-mix(in srgb, var(--good) 24%, var(--surface))"
+                      ? "color-mix(in srgb, var(--good) 22%, var(--surface))"
                       : trade.result === "Loss"
-                        ? "color-mix(in srgb, var(--rose) 22%, var(--surface))"
+                        ? "color-mix(in srgb, var(--rose) 20%, var(--surface))"
                         : "var(--surface-2)",
                   color: trade.result === "Win" ? "var(--good)" : trade.result === "Loss" ? "var(--rose)" : "var(--muted)",
                 }}
@@ -290,25 +288,85 @@ export function TradeZellaView({
                 {trade.result}
               </span>
             )}
-            <span className="text-xs text-muted">
-              ({currentIdx + 1} / {shown.length})
+            <span className="text-xs text-muted tabular-nums">
+              {currentIdx + 1} / {shown.length}
             </span>
           </div>
         ) : (
-          <span className="text-sm text-muted">No matching trades</span>
+          <span className="text-sm text-muted">No trades</span>
         )}
 
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            className={`btn btn-sm ${hasFilters || showFilters ? "border-[var(--rose)] text-rose" : ""}`}
+            onClick={() => setShowFilters((v) => !v)}
+          >
+            {hasFilters ? "Filtered" : "Filter"}
+          </button>
+          <button type="button" className="btn btn-sage btn-sm" disabled={busy} onClick={() => void addTrade()}>
+            + Add trade
+          </button>
+          <div className="relative">
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-label="Trade options"
+              aria-expanded={moreMenu}
+              onClick={() => setMoreMenu((v) => !v)}
+            >
+              ⋯
+            </button>
+            {moreMenu && (
+              <div
+                role="menu"
+                className="glass absolute right-0 z-30 mt-1.5 w-44 space-y-0.5 p-1.5 shadow-lg"
+                style={{ background: "var(--surface)" }}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-fg hover:bg-surface-2"
+                  onClick={() => {
+                    setMoreMenu(false);
+                    setColSettings(true);
+                  }}
+                >
+                  Customize columns
+                </button>
+                {trade && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={busy}
+                    className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-rose hover:bg-surface-2"
+                    onClick={() => {
+                      setMoreMenu(false);
+                      void removeCurrentTrade();
+                    }}
+                  >
+                    Delete this trade
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Expandable Filter Tray (hidden until requested so header stays airy) */}
+      {showFilters && (
+        <div className="glass flex flex-wrap items-center gap-2 rounded-[20px] px-3.5 py-2.5">
           <input
-            className="input max-w-44 py-1 text-sm"
+            className="input max-w-56 py-1.5 text-xs"
             type="search"
-            placeholder="Search trades…"
+            placeholder="Search market, notes…"
             aria-label="Search trades"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
           <select
-            className="input w-auto py-1 text-sm"
+            className="input w-auto py-1.5 text-xs"
             aria-label="Filter by result"
             value={resultFilter}
             onChange={(e) => setResultFilter(e.target.value)}
@@ -318,29 +376,31 @@ export function TradeZellaView({
               <option key={r}>{r}</option>
             ))}
           </select>
-          <button type="button" className="btn btn-sage btn-sm" disabled={busy} onClick={() => void addTrade()}>
-            + Add trade
-          </button>
-          <button type="button" className="btn btn-sm" onClick={() => setColSettings(true)}>
-            Columns
-          </button>
-          {trade && (
-            <button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={() => void removeCurrentTrade()}>
-              Delete
+          {hasFilters && (
+            <button
+              type="button"
+              className="text-xs font-semibold text-rose hover:underline"
+              onClick={() => {
+                setQ("");
+                setResultFilter("");
+              }}
+            >
+              Clear
             </button>
           )}
         </div>
-      </div>
+      )}
 
       <ErrorNote error={error} />
 
-      {/* Quick horizontal trade selector filmstrip */}
-      {shown.length > 0 && (
+      {/* Cute soft pill trade selector */}
+      {shown.length > 1 && (
         <div className="flex gap-1.5 overflow-x-auto pb-1" role="listbox" aria-label="Trades list">
           {shown.map((r) => {
             const active = r.id === trade?.id;
             const photosCount = tradeImageIds(r).length;
             const num = rows.findIndex((x) => x.id === r.id) + 1;
+            const dotColor = r.pl > 0 ? "var(--good)" : r.pl < 0 ? "var(--rose)" : "var(--muted)";
             return (
               <button
                 key={r.id}
@@ -348,25 +408,18 @@ export function TradeZellaView({
                 role="option"
                 aria-selected={active}
                 onClick={() => onSelectTradeId(r.id)}
-                className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs transition ${
-                  active ? "border-[var(--rose)] bg-surface shadow-sm" : "border-line bg-surface/60 hover:bg-surface"
+                className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${
+                  active ? "border-[var(--rose)] bg-surface shadow-sm" : "border-line bg-surface/65 hover:bg-surface"
                 }`}
               >
-                <span className="font-semibold text-muted">#{num}</span>
-                <span className="font-medium text-fg">{r.market || "Trade"}</span>
-                <span className="text-muted">{r.trade_date.slice(5)}</span>
-                <span
-                  className="font-semibold tabular-nums"
-                  style={{ color: r.pl > 0 ? "var(--good)" : r.pl < 0 ? "var(--rose)" : "var(--muted)" }}
-                >
+                <span className="h-2 w-2 rounded-full" style={{ background: dotColor }} />
+                <span className="text-muted">#{num}</span>
+                <span className="font-semibold text-fg">{r.market || "Trade"}</span>
+                <span className="font-semibold tabular-nums" style={{ color: dotColor }}>
                   {r.pl > 0 ? "+" : ""}
                   {money(r.pl, currency)}
                 </span>
-                {photosCount > 0 && (
-                  <span className="rounded-full px-1.5 py-0.5 text-[10px] text-muted" style={{ background: "var(--surface-2)" }}>
-                    🖼 {photosCount}
-                  </span>
-                )}
+                {photosCount > 0 && <span className="text-[10px] text-muted">· {photosCount}p</span>}
               </button>
             );
           })}
@@ -374,12 +427,12 @@ export function TradeZellaView({
       )}
 
       {!trade ? (
-        <div className="glass p-12 text-center">
-          <p className="font-display text-xl">{rows.length === 0 ? "No trades logged yet" : "No trades match your filter"}</p>
+        <div className="glass rounded-[24px] p-12 text-center">
+          <p className="font-display text-2xl">{rows.length === 0 ? "No trades logged yet" : "No matching trades"}</p>
           <p className="mt-1 text-sm text-muted">
             {rows.length === 0
-              ? "Add your first trade or log one straight from the MNQ Position Sizer."
-              : "Clear your search or result filter to see all trades."}
+              ? "Add your first trade or log one right from the MNQ Sizer."
+              : "Clear your filter to see all trades."}
           </p>
           {rows.length === 0 && (
             <button type="button" className="btn btn-sage mt-4" disabled={busy} onClick={() => void addTrade()}>
@@ -388,12 +441,71 @@ export function TradeZellaView({
           )}
         </div>
       ) : (
-        /* Main TradeZella Split Layout: Info Sidebar Left + HUGE Chart Viewer Right */
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[350px_1fr] xl:grid-cols-[380px_1fr]">
-          {/* LEFT PANEL: Trade Stats, Playbook, Rating, Editable Details & Notes */}
-          <aside className="glass space-y-4 p-4">
-            {/* Sub-tabs like TradeZella (Stats | Notes | Photos) */}
-            <div className="flex gap-1 rounded-full p-1" style={{ background: "var(--surface-2)" }} role="tablist" aria-label="Trade panel">
+        /* TradeZella Split: Clean Info Sidebar Left + HUGE Chart Viewer Right */
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[335px_1fr] xl:grid-cols-[360px_1fr]">
+          {/* LEFT PANEL */}
+          <aside className="glass space-y-4 rounded-[24px] p-4">
+            {/* Soft P&L Hero Card */}
+            <div
+              className="rounded-[20px] p-4"
+              style={{
+                background:
+                  trade.pl > 0
+                    ? "color-mix(in srgb, var(--good) 14%, var(--surface))"
+                    : trade.pl < 0
+                      ? "color-mix(in srgb, var(--rose) 14%, var(--surface))"
+                      : "var(--surface)",
+                border: `1px solid ${
+                  trade.pl > 0
+                    ? "color-mix(in srgb, var(--good) 28%, var(--line))"
+                    : trade.pl < 0
+                      ? "color-mix(in srgb, var(--rose) 28%, var(--line))"
+                      : "var(--line)"
+                }`,
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted">Net P&amp;L</span>
+                {pctChange !== null && pctChange !== undefined && (
+                  <span
+                    className="rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
+                    style={{
+                      background: "var(--surface)",
+                      color: pctChange >= 0 ? "var(--good)" : "var(--rose)",
+                    }}
+                  >
+                    {pctText(pctChange)}
+                  </span>
+                )}
+              </div>
+              <div
+                className="font-display mt-1 text-3xl leading-tight tabular-nums"
+                style={{ color: trade.pl > 0 ? "var(--good)" : trade.pl < 0 ? "var(--rose)" : undefined }}
+              >
+                {trade.pl > 0 ? "+" : ""}
+                {money(trade.pl, currency)}
+              </div>
+              <div className="mt-2.5 flex items-center justify-between gap-2">
+                <span className="tag font-medium">{strategyName}</span>
+                <div className="flex items-center gap-0.5" role="group" aria-label="Trade rating">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      aria-label={`Rate ${star} out of 5`}
+                      onClick={() => patchExtraField("rating", rating === star ? 0 : star)}
+                      className="px-0.5 text-base leading-none transition hover:scale-110"
+                      style={{ color: star <= rating ? "var(--butter-deep)" : "var(--line)" }}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-tabs */}
+            <div className="flex gap-1 rounded-full p-1" style={{ background: "var(--surface-2)" }} role="tablist" aria-label="Trade details">
               {(
                 [
                   ["stats", "Stats"],
@@ -417,162 +529,103 @@ export function TradeZellaView({
             </div>
 
             {sideTab === "stats" && (
-              <div className="space-y-4">
-                {/* Net P&L Hero Block (TradeZella signature left bar) */}
-                <div
-                  className="rounded-2xl border border-line p-4"
-                  style={{ background: "var(--surface)" }}
-                >
-                  <div
-                    className="border-l-4 pl-3"
-                    style={{ borderColor: trade.pl > 0 ? "var(--good)" : trade.pl < 0 ? "var(--rose)" : "var(--muted)" }}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-muted">Net P&amp;L</span>
-                      {pctChange !== null && pctChange !== undefined && (
-                        <span
-                          className="rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums"
-                          style={{
-                            background:
-                              pctChange >= 0
-                                ? "color-mix(in srgb, var(--good) 20%, var(--surface))"
-                                : "color-mix(in srgb, var(--rose) 18%, var(--surface))",
-                            color: pctChange >= 0 ? "var(--good)" : "var(--rose)",
-                          }}
-                        >
-                          {pctText(pctChange)}
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      className="font-display mt-0.5 text-3xl leading-tight tabular-nums"
-                      style={{ color: trade.pl > 0 ? "var(--good)" : trade.pl < 0 ? "var(--rose)" : undefined }}
-                    >
-                      {trade.pl > 0 ? "+" : ""}
-                      {money(trade.pl, currency)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Playbook + Star Rating */}
-                <div className="space-y-2.5 text-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-muted">Playbook</span>
-                    <span className="tag font-medium">{strategyName}</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-muted">Trade Rating</span>
-                    <div className="flex items-center gap-0.5" role="group" aria-label="Trade rating">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          aria-label={`Rate ${star} out of 5`}
-                          onClick={() => patchExtraField("rating", rating === star ? 0 : star)}
-                          className="px-0.5 text-lg leading-none transition hover:scale-110"
-                          style={{ color: star <= rating ? "var(--butter-deep)" : "var(--line)" }}
-                        >
-                          ★
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Editable Built-in & Custom Fields */}
-                <div className="space-y-2 border-t border-line pt-3">
+              <div className="space-y-3">
+                <div className="space-y-1.5">
                   {statCols.map((c) => (
-                    <SideField
-                      key={`${trade.id}-${c.id}`}
-                      col={c}
-                      value={readValue(trade, c)}
-                      onCommit={(v) => patchCol(c, v)}
-                    />
+                    <SideField key={`${trade.id}-${c.id}`} col={c} value={readValue(trade, c)} onCommit={(v) => patchCol(c, v)} />
                   ))}
                 </div>
 
-                {/* Price Levels (Entry / Profit Target / Stop Loss — auto-filled by MNQ Sizer or editable) */}
-                <div className="space-y-2 border-t border-line pt-3">
-                  <div className="text-xs font-semibold text-muted">Price levels &amp; risk</div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="text-[11px] text-muted" htmlFor="tz-entry">Entry</label>
-                      <input
-                        id="tz-entry"
-                        key={`${trade.id}-entry-${String(mnqMeta.entry ?? "")}`}
-                        className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
-                        type="number"
-                        step="any"
-                        placeholder="—"
-                        defaultValue={mnqMeta.entry != null ? String(mnqMeta.entry) : ""}
-                        onBlur={(e) => patchMnqField("entry", e.target.value)}
-                      />
+                {/* Collapsible Price Levels & Risk (keeps sidebar light and tidy) */}
+                <details
+                  className="rounded-2xl border border-line"
+                  style={{ background: "var(--surface)" }}
+                  open={mnqMeta.entry != null || mnqMeta.stopPrice != null || mnqMeta.tgtPrice != null}
+                >
+                  <summary className="cursor-pointer px-3.5 py-2.5 text-xs font-semibold text-muted">
+                    Price levels &amp; R-multiples
+                  </summary>
+                  <div className="space-y-2.5 px-3.5 pb-3.5">
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="text-[11px] text-muted" htmlFor="tz-entry">Entry</label>
+                        <input
+                          id="tz-entry"
+                          key={`${trade.id}-entry-${String(mnqMeta.entry ?? "")}`}
+                          className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
+                          type="number"
+                          step="any"
+                          placeholder="—"
+                          defaultValue={mnqMeta.entry != null ? String(mnqMeta.entry) : ""}
+                          onBlur={(e) => patchMnqField("entry", e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-muted" htmlFor="tz-tgt">Target</label>
+                        <input
+                          id="tz-tgt"
+                          key={`${trade.id}-tgt-${String(mnqMeta.tgtPrice ?? "")}`}
+                          className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
+                          type="number"
+                          step="any"
+                          placeholder="—"
+                          defaultValue={mnqMeta.tgtPrice != null ? String(mnqMeta.tgtPrice) : ""}
+                          onBlur={(e) => patchMnqField("tgtPrice", e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-muted" htmlFor="tz-stop">Stop</label>
+                        <input
+                          id="tz-stop"
+                          key={`${trade.id}-stop-${String(mnqMeta.stopPrice ?? "")}`}
+                          className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
+                          type="number"
+                          step="any"
+                          placeholder="—"
+                          defaultValue={mnqMeta.stopPrice != null ? String(mnqMeta.stopPrice) : ""}
+                          onBlur={(e) => patchMnqField("stopPrice", e.target.value)}
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="text-[11px] text-muted" htmlFor="tz-tgt">Profit Target</label>
-                      <input
-                        id="tz-tgt"
-                        key={`${trade.id}-tgt-${String(mnqMeta.tgtPrice ?? "")}`}
-                        className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
-                        type="number"
-                        step="any"
-                        placeholder="—"
-                        defaultValue={mnqMeta.tgtPrice != null ? String(mnqMeta.tgtPrice) : ""}
-                        onBlur={(e) => patchMnqField("tgtPrice", e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] text-muted" htmlFor="tz-stop">Stop Loss</label>
-                      <input
-                        id="tz-stop"
-                        key={`${trade.id}-stop-${String(mnqMeta.stopPrice ?? "")}`}
-                        className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
-                        type="number"
-                        step="any"
-                        placeholder="—"
-                        defaultValue={mnqMeta.stopPrice != null ? String(mnqMeta.stopPrice) : ""}
-                        onBlur={(e) => patchMnqField("stopPrice", e.target.value)}
-                      />
-                    </div>
+                    {(mnqMeta.plannedRisk != null || mnqMeta.plannedReward != null || mnqMeta.plannedRR != null) && (
+                      <div className="space-y-1 border-t border-line pt-2 text-xs tabular-nums">
+                        {mnqMeta.plannedReward != null && (
+                          <div className="flex justify-between">
+                            <span className="text-muted">Initial Target</span>
+                            <span className="font-semibold" style={{ color: "var(--good)" }}>
+                              {money(Number(mnqMeta.plannedReward), currency)}
+                            </span>
+                          </div>
+                        )}
+                        {mnqMeta.plannedRisk != null && (
+                          <div className="flex justify-between">
+                            <span className="text-muted">Trade Risk</span>
+                            <span className="font-semibold" style={{ color: "var(--rose)" }}>
+                              -{money(Math.abs(Number(mnqMeta.plannedRisk)), currency)}
+                            </span>
+                          </div>
+                        )}
+                        {mnqMeta.plannedRR != null && (
+                          <div className="flex justify-between">
+                            <span className="text-muted">Planned R</span>
+                            <span className="font-semibold">{numText(Number(mnqMeta.plannedRR))}R</span>
+                          </div>
+                        )}
+                        {mnqMeta.plannedRisk != null && Number(mnqMeta.plannedRisk) > 0 && (
+                          <div className="flex justify-between">
+                            <span className="text-muted">Realized R</span>
+                            <span className="font-semibold">{numText(trade.pl / Number(mnqMeta.plannedRisk))}R</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  {(mnqMeta.plannedRisk != null || mnqMeta.plannedReward != null || mnqMeta.plannedRR != null) && (
-                    <div className="space-y-1 pt-1 text-xs tabular-nums">
-                      {mnqMeta.plannedReward != null && (
-                        <div className="flex justify-between">
-                          <span className="text-muted">Initial Target</span>
-                          <span className="font-semibold" style={{ color: "var(--good)" }}>
-                            {money(Number(mnqMeta.plannedReward), currency)}
-                          </span>
-                        </div>
-                      )}
-                      {mnqMeta.plannedRisk != null && (
-                        <div className="flex justify-between">
-                          <span className="text-muted">Trade Risk</span>
-                          <span className="font-semibold" style={{ color: "var(--rose)" }}>
-                            -{money(Math.abs(Number(mnqMeta.plannedRisk)), currency)}
-                          </span>
-                        </div>
-                      )}
-                      {mnqMeta.plannedRR != null && (
-                        <div className="flex justify-between">
-                          <span className="text-muted">Planned R-Multiple</span>
-                          <span className="font-semibold">{numText(Number(mnqMeta.plannedRR))}R</span>
-                        </div>
-                      )}
-                      {mnqMeta.plannedRisk != null && Number(mnqMeta.plannedRisk) > 0 && (
-                        <div className="flex justify-between">
-                          <span className="text-muted">Realized R-Multiple</span>
-                          <span className="font-semibold">{numText(trade.pl / Number(mnqMeta.plannedRisk))}R</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                </details>
               </div>
             )}
 
             {sideTab === "notes" && (
-              <div className="space-y-4">
+              <div className="space-y-3.5">
                 {noteCols.map((c) => {
                   const val = String(readValue(trade, c) ?? "");
                   return (
@@ -593,9 +646,7 @@ export function TradeZellaView({
                   );
                 })}
                 {noteCols.length === 0 && (
-                  <p className="py-4 text-center text-xs text-muted">
-                    Enable the Explanation column (or add a Long text column) in Columns to take notes here.
-                  </p>
+                  <p className="py-4 text-center text-xs text-muted">Enable a Long text column in Columns to write notes here.</p>
                 )}
               </div>
             )}
@@ -603,7 +654,7 @@ export function TradeZellaView({
             {sideTab === "photos" && (
               <div className="space-y-3">
                 <label className="btn btn-sage btn-sm w-full cursor-pointer">
-                  {uploading ? "Uploading…" : "+ Upload chart screenshot(s)"}
+                  {uploading ? "Uploading…" : "+ Add chart photo(s)"}
                   <input
                     type="file"
                     accept="image/*"
@@ -617,20 +668,20 @@ export function TradeZellaView({
                   />
                 </label>
                 {imgIds.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted">No screenshots attached to this trade yet.</p>
+                  <p className="py-6 text-center text-xs text-muted">No screenshots attached yet.</p>
                 ) : (
                   <ul className="space-y-2">
                     {imgIds.map((id, i) => (
                       <li
                         key={id}
-                        className={`flex items-center gap-2.5 rounded-xl border p-2 ${
+                        className={`flex items-center gap-2.5 rounded-2xl border p-2 ${
                           i === safePhotoIdx ? "border-[var(--rose)] bg-surface" : "border-line"
                         }`}
                       >
                         <button
                           type="button"
                           onClick={() => setPhotoIdx(i)}
-                          className="h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-line bg-surface-2"
+                          className="h-12 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2"
                         >
                           {urls[id] && (
                             /* eslint-disable-next-line @next/next/no-img-element */
@@ -647,12 +698,7 @@ export function TradeZellaView({
                             </button>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger"
-                          disabled={uploading}
-                          onClick={() => void removePhoto(id)}
-                        >
+                        <button type="button" className="btn btn-sm btn-danger" disabled={uploading} onClick={() => void removePhoto(id)}>
                           Remove
                         </button>
                       </li>
@@ -663,9 +709,9 @@ export function TradeZellaView({
             )}
           </aside>
 
-          {/* RIGHT PANEL: HUGE Chart Screenshot Stage + Multi-Image Prev/Next Navigation */}
+          {/* RIGHT PANEL: HUGE Clean Chart Stage */}
           <section
-            className={`glass flex min-h-[460px] flex-col overflow-hidden p-3 sm:min-h-[560px] lg:min-h-[660px] ${
+            className={`glass flex min-h-[460px] flex-col overflow-hidden rounded-[24px] p-3 sm:min-h-[560px] lg:min-h-[650px] ${
               dragOver ? "ring-2 ring-[var(--rose)]" : ""
             }`}
             onDragOver={(e) => {
@@ -679,16 +725,18 @@ export function TradeZellaView({
               if (e.dataTransfer.files?.length) void addPhotos(e.dataTransfer.files);
             }}
           >
-            {/* Gallery Toolbar */}
+            {/* Minimal Gallery Header */}
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
               <div className="flex items-center gap-2">
-                <span className="font-display text-base">Chart Screenshots</span>
-                {imgIds.length > 0 && (
-                  <span className="tag tabular-nums">
-                    {safePhotoIdx + 1} / {imgIds.length}
+                {imgIds.length > 0 ? (
+                  <span className="rounded-full px-3 py-1 text-xs font-semibold tabular-nums text-muted" style={{ background: "var(--surface-2)" }}>
+                    Chart {safePhotoIdx + 1} of {imgIds.length}
                   </span>
+                ) : (
+                  <span className="text-xs font-semibold text-muted">Chart Screenshots</span>
                 )}
               </div>
+
               <div className="flex flex-wrap items-center gap-1.5">
                 {imgIds.length > 1 && (
                   <>
@@ -698,7 +746,7 @@ export function TradeZellaView({
                       aria-label="Previous picture"
                       onClick={() => setPhotoIdx((i) => (i - 1 + imgIds.length) % imgIds.length)}
                     >
-                      ‹ Prev pic
+                      ‹ Prev
                     </button>
                     <button
                       type="button"
@@ -706,17 +754,17 @@ export function TradeZellaView({
                       aria-label="Next picture"
                       onClick={() => setPhotoIdx((i) => (i + 1) % imgIds.length)}
                     >
-                      Next pic ›
+                      Next ›
                     </button>
                   </>
                 )}
                 {activeImgUrl && (
                   <button type="button" className="btn btn-sm" onClick={() => setLightbox(true)}>
-                    ⤢ Fullscreen
+                    Expand
                   </button>
                 )}
                 <label className="btn btn-sage btn-sm cursor-pointer">
-                  {uploading ? "Uploading…" : "+ Add photo"}
+                  {uploading ? "Uploading…" : "+ Photo"}
                   <input
                     type="file"
                     accept="image/*"
@@ -730,20 +778,15 @@ export function TradeZellaView({
                   />
                 </label>
                 {activeImgId && (
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-danger"
-                    disabled={uploading}
-                    onClick={() => void removePhoto(activeImgId)}
-                  >
+                  <button type="button" className="btn btn-sm btn-danger" disabled={uploading} onClick={() => void removePhoto(activeImgId)}>
                     Remove
                   </button>
                 )}
               </div>
             </div>
 
-            {/* HUGE Image Display Stage */}
-            <div className="relative flex flex-1 items-center justify-center overflow-hidden rounded-2xl border border-line bg-black/5 dark:bg-black/35">
+            {/* HUGE Image Canvas */}
+            <div className="relative flex flex-1 items-center justify-center overflow-hidden rounded-[20px] border border-line bg-black/5 dark:bg-black/35">
               {activeImgUrl ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -751,7 +794,7 @@ export function TradeZellaView({
                     src={activeImgUrl}
                     alt={`${trade.market || "Trade"} screenshot ${safePhotoIdx + 1} of ${imgIds.length}`}
                     onClick={() => setLightbox(true)}
-                    className="max-h-[68vh] w-full cursor-zoom-in object-contain"
+                    className="max-h-[70vh] w-full cursor-zoom-in object-contain"
                   />
 
                   {imgIds.length > 1 && (
@@ -760,7 +803,7 @@ export function TradeZellaView({
                         type="button"
                         aria-label="Previous picture"
                         onClick={() => setPhotoIdx((i) => (i - 1 + imgIds.length) % imgIds.length)}
-                        className="absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/55 text-xl text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75"
+                        className="absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/50 text-xl text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75"
                       >
                         ‹
                       </button>
@@ -768,7 +811,7 @@ export function TradeZellaView({
                         type="button"
                         aria-label="Next picture"
                         onClick={() => setPhotoIdx((i) => (i + 1) % imgIds.length)}
-                        className="absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/55 text-xl text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75"
+                        className="absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/50 text-xl text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75"
                       >
                         ›
                       </button>
@@ -779,16 +822,17 @@ export function TradeZellaView({
                 <p className="p-8 text-sm text-muted">Loading screenshot…</p>
               ) : (
                 <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-3 p-10 text-center transition hover:bg-black/5">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-line text-3xl" style={{ background: "var(--surface)" }}>
-                    📈
+                  <div
+                    className="flex h-16 w-16 items-center justify-center rounded-[20px] border border-line text-2xl shadow-sm"
+                    style={{ background: "var(--surface)" }}
+                  >
+                    ✦
                   </div>
                   <div>
-                    <p className="font-display text-xl">Attach your chart screenshot</p>
-                    <p className="mt-1 text-sm text-muted">
-                      Click to choose one or multiple images, or drag &amp; drop them right here.
-                    </p>
+                    <p className="font-display text-xl">Drop your chart screenshot here</p>
+                    <p className="mt-1 text-xs text-muted">Upload one or multiple timeframes — flip between them anytime.</p>
                   </div>
-                  <span className="btn btn-sage btn-sm">{uploading ? "Uploading…" : "Upload chart image(s)"}</span>
+                  <span className="btn btn-sage btn-sm">{uploading ? "Uploading…" : "Choose image(s)"}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -804,7 +848,7 @@ export function TradeZellaView({
               )}
             </div>
 
-            {/* Thumbnail Filmstrip for Multiple Photos */}
+            {/* Thumbnail Strip */}
             {imgIds.length > 1 && (
               <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-0.5">
                 {imgIds.map((id, i) => (
@@ -813,8 +857,8 @@ export function TradeZellaView({
                     type="button"
                     onClick={() => setPhotoIdx(i)}
                     aria-label={`View screenshot ${i + 1}`}
-                    className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${
-                      i === safePhotoIdx ? "border-[var(--rose)] shadow-sm" : "border-transparent opacity-70 hover:opacity-100"
+                    className={`relative h-14 w-22 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                      i === safePhotoIdx ? "border-[var(--rose)] shadow-sm" : "border-transparent opacity-65 hover:opacity-100"
                     }`}
                   >
                     {urls[id] && (
@@ -829,16 +873,16 @@ export function TradeZellaView({
               </div>
             )}
 
-            {/* Quick Explanation Preview Strip right under the big chart when viewing Stats */}
+            {/* Calm Trade Notes Preview under the Chart */}
             {sideTab === "stats" && trade.explanation && (
-              <div className="mt-3 rounded-xl border border-line p-3 text-sm" style={{ background: "var(--surface)" }}>
+              <div className="mt-3 rounded-2xl border border-line px-4 py-3 text-sm" style={{ background: "var(--surface)" }}>
                 <div className="mb-1 flex items-center justify-between">
-                  <span className="text-xs font-semibold text-muted">Trade Notes</span>
+                  <span className="text-xs font-semibold text-muted">Notes</span>
                   <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
-                    Edit notes
+                    Edit
                   </button>
                 </div>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg">{trade.explanation}</p>
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-fg sm:text-sm">{trade.explanation}</p>
               </div>
             )}
           </section>
@@ -855,7 +899,7 @@ export function TradeZellaView({
         >
           <div className="mb-3 flex items-center justify-between text-white">
             <span className="font-display text-lg">
-              {trade?.market || "Chart"} · Image {safePhotoIdx + 1} of {imgIds.length}
+              {trade?.market || "Chart"} · {safePhotoIdx + 1} / {imgIds.length}
             </span>
             <div className="flex items-center gap-2">
               {imgIds.length > 1 && (
@@ -920,31 +964,20 @@ function SideField({
 }) {
   const strVal = value === null || value === undefined ? "" : String(value);
   const inputCls =
-    "w-36 sm:w-40 rounded-lg border border-transparent bg-surface-2/80 px-2 py-1 text-right text-xs font-medium text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
+    "w-36 sm:w-40 rounded-xl border border-transparent bg-surface-2/80 px-2.5 py-1 text-right text-xs font-medium text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
 
   return (
     <div className="flex items-center justify-between gap-2 text-xs">
       <span className="truncate text-muted">{col.label}</span>
       {col.type === "select" ? (
-        <select
-          className={inputCls}
-          aria-label={col.label}
-          value={strVal}
-          onChange={(e) => onCommit(e.target.value)}
-        >
+        <select className={inputCls} aria-label={col.label} value={strVal} onChange={(e) => onCommit(e.target.value)}>
           <option value="">—</option>
           {(col.options ?? []).map((o) => (
             <option key={o}>{o}</option>
           ))}
         </select>
       ) : col.type === "date" ? (
-        <input
-          type="date"
-          className={inputCls}
-          aria-label={col.label}
-          value={strVal}
-          onChange={(e) => onCommit(e.target.value)}
-        />
+        <input type="date" className={inputCls} aria-label={col.label} value={strVal} onChange={(e) => onCommit(e.target.value)} />
       ) : col.type === "number" ? (
         <input
           type="number"

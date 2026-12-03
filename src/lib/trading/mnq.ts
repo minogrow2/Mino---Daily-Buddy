@@ -1,40 +1,42 @@
 /**
- * MNQ position sizing engine + strategy trade replay.
+ * MNQ position sizing engine + adjustable prop-firm rules & strategy trade replay.
  *
  * Pure functions only. No React, no DOM, no Supabase, no Date.now() calls inside.
  * Everything that needs "now" takes it as an argument so it is easy to test.
- *
- * Defaults model a FundedNext Futures "Flex" $50K evaluation:
- *   $2,500 profit target, $1,500 end-of-day trailing max loss, no daily loss limit,
- *   40% consistency rule, 30 micros max. Verify against the firm's current rulebook.
  */
 
 export type Tier = "full" | "half" | "quarter" | "stop";
 export type Direction = "long" | "short";
 export type TradeKind = "trade" | "adjustment";
+export type DrawdownType = "eod_trailing" | "intraday_trailing" | "static";
 
 export interface Rules {
   startBalance: number;
-  /** Trailing max loss, measured from the highest END-OF-DAY balance. */
+  /** Maximum overall loss allowance from peak/start, depending on drawdownType. */
   maxLoss: number;
+  drawdownType: DrawdownType;
+  /** Optional daily loss limit ($). 0 means no daily loss limit. */
+  dailyLossLimit: number;
   profitTarget: number;
-  /** Best day may not exceed this share of total profit (0.4 = 40%). */
+  /** Best day may not exceed this share of total profit (0.4 = 40%). 0 disables the rule. */
   consistency: number;
   maxMicros: number;
   /** MNQ is $2 per index point. */
   pointValue: number;
   /** MNQ tick is 0.25 points. */
   tickSize: number;
-  /** Self-imposed discipline rules (not firm rules). */
+  /** Self-imposed discipline rules (not firm rules). 0 disables a rule. */
   maxTradesPerDay: number;
   maxLossesPerDay: number;
-  /** Daily profit cap, in multiples of the current risk budget. */
+  /** Daily profit cap, in multiples of the current risk budget. 0 disables the rule. */
   dailyCapR: number;
 }
 
 export const FLEX_50K: Rules = {
   startBalance: 50000,
   maxLoss: 1500,
+  drawdownType: "eod_trailing",
+  dailyLossLimit: 0,
   profitTarget: 2500,
   consistency: 0.4,
   maxMicros: 30,
@@ -43,6 +45,51 @@ export const FLEX_50K: Rules = {
   maxTradesPerDay: 3,
   maxLossesPerDay: 2,
   dailyCapR: 4,
+};
+
+export interface PropPreset {
+  id: string;
+  label: string;
+  note: string;
+  rules: Rules;
+  baseRisk: number;
+}
+
+export const PROP_PRESETS: PropPreset[] = [
+  {
+    id: "25k",
+    label: "$25K",
+    note: "Target $1.5K · $1K EOD",
+    rules: { ...FLEX_50K, startBalance: 25000, profitTarget: 1500, maxLoss: 1000, maxMicros: 20 },
+    baseRisk: 50,
+  },
+  {
+    id: "50k",
+    label: "$50K Flex",
+    note: "Target $2.5K · $1.5K EOD",
+    rules: { ...FLEX_50K },
+    baseRisk: 75,
+  },
+  {
+    id: "100k",
+    label: "$100K",
+    note: "Target $6K · $3K EOD",
+    rules: { ...FLEX_50K, startBalance: 100000, profitTarget: 6000, maxLoss: 3000, maxMicros: 60 },
+    baseRisk: 150,
+  },
+  {
+    id: "150k",
+    label: "$150K",
+    note: "Target $9K · $4.5K EOD",
+    rules: { ...FLEX_50K, startBalance: 150000, profitTarget: 9000, maxLoss: 4500, maxMicros: 90 },
+    baseRisk: 225,
+  },
+];
+
+export const DRAWDOWN_LABELS: Record<DrawdownType, string> = {
+  eod_trailing: "EOD Trailing",
+  intraday_trailing: "Intraday Trailing",
+  static: "Static",
 };
 
 export const round2 = (x: number): number => Math.round(x * 100) / 100;
@@ -60,12 +107,13 @@ export interface BufferPlan {
   riskMultiplier: Record<Tier, number>;
 }
 
-/** Scales the plan to the account. For maxLoss 1500: down at 1000/600/400, up at 1100/700/500. */
+/** Scales the plan to the account's max loss. For 1500: down at 1000/600/400, up at 1100/700/500. */
 export function bufferPlanFor(maxLoss: number): BufferPlan {
-  const half = Math.round((maxLoss * 2) / 3);
-  const quarter = Math.round(maxLoss * 0.4);
-  const stop = Math.round((maxLoss * 4) / 15);
-  const cushion = Math.round(maxLoss / 15);
+  const safeMax = Math.max(100, maxLoss);
+  const half = Math.round((safeMax * 2) / 3);
+  const quarter = Math.round(safeMax * 0.4);
+  const stop = Math.round((safeMax * 4) / 15);
+  const cushion = Math.max(25, Math.round(safeMax / 15));
   return {
     stepDownBelow: { half, quarter, stop },
     stepUpAt: { full: half + cushion, half: quarter + cushion, quarter: stop + cushion },
@@ -107,9 +155,13 @@ export interface AccountSnapshot {
 }
 
 export function accountSnapshot(balance: number, high: number, best: number, rules: Rules = FLEX_50K): AccountSnapshot {
-  const floor = Math.min(rules.startBalance, high - rules.maxLoss);
+  const floor =
+    rules.drawdownType === "static"
+      ? rules.startBalance - rules.maxLoss
+      : Math.min(rules.startBalance, high - rules.maxLoss);
   const profit = round2(balance - rules.startBalance);
-  const need = Math.max(rules.profitTarget, best > 0 ? best / rules.consistency : 0);
+  const consistencyNeed = rules.consistency > 0 && best > 0 ? best / rules.consistency : 0;
+  const need = Math.max(rules.profitTarget, consistencyNeed);
   return {
     floor: round2(floor),
     buffer: round2(balance - floor),
@@ -213,7 +265,7 @@ export interface ReplaySummary {
 /**
  * Replays a strategy's logged backtest trades chronologically to derive:
  * - Current balance
- * - Highest end-of-day closing balance (for days strictly before `today`)
+ * - Highest closing/intraday peak balance (respecting drawdownType)
  * - Best day profit (for closed days strictly before `today`)
  * - Current tier with hysteresis memory
  * - Per-trade balance / floor / target curve for the MNQ balance chart
@@ -239,7 +291,6 @@ export function replayStrategyTrades(
   let tier: Tier = "full";
   const out: ReplayedTrade[] = [];
 
-  // Process grouped by date so EOD high & best day close cleanly after each prior day finishes.
   let i = 0;
   while (i < ordered.length) {
     const day = ordered[i].trade_date;
@@ -250,6 +301,9 @@ export function replayStrategyTrades(
       const before = accountSnapshot(bal, high, best, rules);
       bal = round2(bal + pnl);
       dayPnl = round2(dayPnl + pnl);
+      if (rules.drawdownType === "intraday_trailing") {
+        high = Math.max(high, bal);
+      }
       const after = accountSnapshot(bal, high, best, rules);
       tier = after.buffer <= 0 ? "stop" : tierWithMemory(after.buffer, tier, plan);
       const mnqMeta = r.extra && typeof r.extra === "object" ? (r.extra.mnq as Record<string, unknown> | undefined) : undefined;
@@ -267,7 +321,9 @@ export function replayStrategyTrades(
       i += 1;
     }
     if (day < today) {
-      high = Math.max(high, bal);
+      if (rules.drawdownType === "eod_trailing") {
+        high = Math.max(high, bal);
+      }
       if (dayPnl > 0) best = Math.max(best, dayPnl);
       const eod = accountSnapshot(bal, high, best, rules);
       tier = eod.buffer <= 0 ? "stop" : tierWithMemory(eod.buffer, tier, plan);
@@ -277,7 +333,7 @@ export function replayStrategyTrades(
   return { trades: out, balance: bal, high: round2(high), best: round2(best), tier, today };
 }
 
-/* ---------- Formatting helpers matching the MNQ Position Sizer ---------- */
+/* ---------- Formatting helpers ---------- */
 
 export function fmtUsd(x: number): string {
   const neg = x < 0;
@@ -287,6 +343,16 @@ export function fmtUsd(x: number): string {
     maximumFractionDigits: 2,
   });
   return (neg ? "-$" : "$") + s;
+}
+
+export function fmtCompactUsd(x: number): string {
+  const a = Math.abs(x);
+  const sign = x < 0 ? "-" : "";
+  if (a >= 1000) {
+    const k = a / 1000;
+    return `${sign}$${Number.isInteger(k) ? k : round2(k)}K`;
+  }
+  return fmtUsd(x);
 }
 
 export function fmtSignedUsd(x: number): string {

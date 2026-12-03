@@ -39,6 +39,7 @@ export function DocEditor({
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "word" | null>(null);
+  const [exportMenu, setExportMenu] = useState(false);
   const [mnqOpen, setMnqOpen] = useState(false);
   const pending = useRef<Map<string, JSONContent>>(new Map());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -260,41 +261,97 @@ export function DocEditor({
   return (
     <div className="ft-bg min-h-screen">
       <div className="mx-auto max-w-4xl px-3 py-5 sm:px-6">
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <Link href={backHref} onClick={() => flush()} className="btn btn-sm">← {backLabel}</Link>
+        {/* Slim top utility bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <Link href={backHref} onClick={() => flush()} className="btn btn-sm">
+            ← {backLabel}
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {status && (
+              <span
+                role="status"
+                aria-live="polite"
+                className={`rounded-full px-2.5 py-1 text-xs ${save === "error" ? "bg-[var(--pink-soft)] text-rose" : "text-muted"}`}
+              >
+                {status}
+              </span>
+            )}
+            {showMnqCalculator && (
+              <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
+                MNQ Sizer
+              </button>
+            )}
+            <div className="relative">
+              <button
+                type="button"
+                className="btn btn-sm"
+                aria-expanded={exportMenu}
+                aria-haspopup="menu"
+                disabled={!!exporting}
+                onClick={() => setExportMenu((v) => !v)}
+              >
+                {exporting ? "Preparing…" : "Export ▾"}
+              </button>
+              {exportMenu && (
+                <div
+                  role="menu"
+                  className="glass absolute right-0 z-30 mt-1.5 w-44 p-1.5 shadow-lg"
+                  style={{ background: "var(--surface)" }}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-fg transition hover:bg-surface-2"
+                    onClick={() => {
+                      setExportMenu(false);
+                      void exportDoc("pdf");
+                    }}
+                  >
+                    <span>Download PDF</span>
+                    <span className="text-muted">0.5&quot;</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium text-fg transition hover:bg-surface-2"
+                    onClick={() => {
+                      setExportMenu(false);
+                      void exportDoc("word");
+                    }}
+                  >
+                    <span>Download Word</span>
+                    <span className="text-muted">.doc</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Dedicated full-width document title */}
+        <div className="mb-4">
           <input
             aria-label="Document title"
-            className="font-display min-w-0 flex-1 rounded-lg bg-transparent px-2 py-1 text-2xl outline-none focus:bg-surface"
+            placeholder="Untitled document"
+            className="font-display w-full rounded-2xl bg-transparent px-2 py-1.5 text-3xl leading-tight outline-none transition focus:bg-surface sm:text-4xl"
             value={title}
             maxLength={200}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={(e) => renameTitle(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (e.currentTarget.blur())}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           />
-          <span role="status" aria-live="polite" className={`text-xs ${save === "error" ? "text-rose" : "text-muted"}`}>{status}</span>
-          {showMnqCalculator && (
-            <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
-              🧮 MNQ Calculator
-            </button>
-          )}
-          <span className="flex items-center gap-1" role="group" aria-label="Download this document">
-            <button className="btn btn-sm" disabled={!!exporting} onClick={() => exportDoc("pdf")} title="Opens the print dialog; choose “Save as PDF”">
-              {exporting === "pdf" ? "Preparing…" : "⬇ PDF"}
-            </button>
-            <button className="btn btn-sm" disabled={!!exporting} onClick={() => exportDoc("word")} title="Downloads a Word file (also opens in Google Docs)">
-              {exporting === "word" ? "Preparing…" : "⬇ Word"}
-            </button>
-          </span>
         </div>
+
         <div className="mb-3"><ErrorNote error={error} /></div>
         <div className="mb-3 flex flex-wrap items-center gap-1" role="tablist" aria-label="Pages">
           {pages.map((p, i) => (
             <span key={p.id} className="flex items-center">
-              <button role="tab" aria-selected={p.id === active} onClick={() => switchPage(p.id)} className={`rounded-l-lg px-3 py-1 text-sm ${p.id === active ? "bg-surface font-medium shadow-sm" : "text-muted hover:bg-surface-2"} ${pages.length > 1 ? "" : "rounded-r-lg"}`}>
+              <button role="tab" aria-selected={p.id === active} onClick={() => switchPage(p.id)} className={`rounded-l-full px-3.5 py-1 text-xs font-medium transition ${p.id === active ? "bg-surface text-fg shadow-sm" : "text-muted hover:bg-surface-2"} ${pages.length > 1 ? "" : "rounded-r-full"}`}>
                 Page {i + 1}
               </button>
               {pages.length > 1 && (
-                <button aria-label={`Delete page ${i + 1}`} title="Delete page" onClick={() => deletePage(p, i + 1)} className={`rounded-r-lg px-1.5 py-1 text-xs text-muted hover:text-rose ${p.id === active ? "bg-surface shadow-sm" : "hover:bg-surface-2"}`}>✕</button>
+                <button aria-label={`Delete page ${i + 1}`} title="Delete page" onClick={() => deletePage(p, i + 1)} className={`rounded-r-full px-2 py-1 text-xs text-muted hover:text-rose ${p.id === active ? "bg-surface shadow-sm" : "hover:bg-surface-2"}`}>✕</button>
               )}
             </span>
           ))}

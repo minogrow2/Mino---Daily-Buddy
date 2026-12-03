@@ -1,9 +1,39 @@
-// Per-strategy MNQ Position Sizer settings persisted in user_settings.extra (zero DB migration)
-// with instant localStorage fallback so inputs stay responsive across pages and devices.
+// Per-strategy MNQ Position Sizer settings & custom prop-firm rules persisted in user_settings.extra
+// (zero DB migration) with instant localStorage fallback across pages and devices.
 
 import { createClient } from "@/lib/supabase/client";
 import { invalidateSettings } from "@/lib/willow/settings";
-import type { Direction } from "./mnq";
+import { FLEX_50K, type Direction, type DrawdownType } from "./mnq";
+
+export interface MnqRuleOverrides {
+  /** Null means inherit from strategy's starting_balance (or $50,000 if unset). */
+  startBalance: number | null;
+  /** Null means inherit from strategy's target_pl (or $2,500 if unset). */
+  profitTarget: number | null;
+  maxLoss: number;
+  drawdownType: DrawdownType;
+  /** 0 disables daily loss limit. */
+  dailyLossLimit: number;
+  /** Stored as percentage 0..100 (e.g. 40 = 40%, 0 = disabled). */
+  consistencyPct: number;
+  maxMicros: number;
+  maxTradesPerDay: number;
+  maxLossesPerDay: number;
+  dailyCapR: number;
+}
+
+export const DEFAULT_RULE_OVERRIDES: MnqRuleOverrides = {
+  startBalance: null,
+  profitTarget: null,
+  maxLoss: FLEX_50K.maxLoss,
+  drawdownType: FLEX_50K.drawdownType,
+  dailyLossLimit: FLEX_50K.dailyLossLimit,
+  consistencyPct: Math.round(FLEX_50K.consistency * 100),
+  maxMicros: FLEX_50K.maxMicros,
+  maxTradesPerDay: FLEX_50K.maxTradesPerDay,
+  maxLossesPerDay: FLEX_50K.maxLossesPerDay,
+  dailyCapR: FLEX_50K.dailyCapR,
+};
 
 export interface MnqStrategyPrefs {
   dir: Direction;
@@ -17,7 +47,8 @@ export interface MnqStrategyPrefs {
   tgtPrice: string;
   baseRisk: string;
   fee: string;
-  /** Optional manual overrides when the user edits balance / high / best directly in Account settings. */
+  rules: MnqRuleOverrides;
+  /** Optional manual overrides when editing balance / high / best directly. */
   balanceOffset: number;
   highOverride: number | null;
   bestOverride: number | null;
@@ -37,6 +68,7 @@ export const DEFAULT_MNQ_PREFS: MnqStrategyPrefs = {
   tgtPrice: "27330.00",
   baseRisk: "75",
   fee: "0",
+  rules: { ...DEFAULT_RULE_OVERRIDES },
   balanceOffset: 0,
   highOverride: null,
   bestOverride: null,
@@ -51,10 +83,36 @@ export interface MnqStoreState {
 
 const LOCAL_KEY = "willow.mnq.sizer.v1";
 
-function sanitizePrefs(raw: unknown): MnqStrategyPrefs {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...DEFAULT_MNQ_PREFS };
+function sanitizeRules(raw: unknown): MnqRuleOverrides {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...DEFAULT_RULE_OVERRIDES };
   const o = raw as Record<string, unknown>;
-  const str = (k: keyof MnqStrategyPrefs) => (typeof o[k] === "string" ? (o[k] as string) : (DEFAULT_MNQ_PREFS[k] as string));
+  const posNum = (k: keyof MnqRuleOverrides, fallback: number, min = 0) =>
+    typeof o[k] === "number" && Number.isFinite(o[k]) && (o[k] as number) >= min ? (o[k] as number) : fallback;
+  const optPosNum = (k: "startBalance" | "profitTarget") =>
+    typeof o[k] === "number" && Number.isFinite(o[k]) && (o[k] as number) > 0 ? (o[k] as number) : null;
+  const dd: DrawdownType =
+    o.drawdownType === "intraday_trailing" || o.drawdownType === "static" ? o.drawdownType : "eod_trailing";
+  return {
+    startBalance: optPosNum("startBalance"),
+    profitTarget: optPosNum("profitTarget"),
+    maxLoss: posNum("maxLoss", DEFAULT_RULE_OVERRIDES.maxLoss, 50),
+    drawdownType: dd,
+    dailyLossLimit: posNum("dailyLossLimit", DEFAULT_RULE_OVERRIDES.dailyLossLimit, 0),
+    consistencyPct: Math.min(100, posNum("consistencyPct", DEFAULT_RULE_OVERRIDES.consistencyPct, 0)),
+    maxMicros: Math.max(1, Math.round(posNum("maxMicros", DEFAULT_RULE_OVERRIDES.maxMicros, 1))),
+    maxTradesPerDay: Math.round(posNum("maxTradesPerDay", DEFAULT_RULE_OVERRIDES.maxTradesPerDay, 0)),
+    maxLossesPerDay: Math.round(posNum("maxLossesPerDay", DEFAULT_RULE_OVERRIDES.maxLossesPerDay, 0)),
+    dailyCapR: posNum("dailyCapR", DEFAULT_RULE_OVERRIDES.dailyCapR, 0),
+  };
+}
+
+function sanitizePrefs(raw: unknown): MnqStrategyPrefs {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ...DEFAULT_MNQ_PREFS, rules: { ...DEFAULT_RULE_OVERRIDES } };
+  }
+  const o = raw as Record<string, unknown>;
+  const str = (k: keyof MnqStrategyPrefs) =>
+    typeof o[k] === "string" ? (o[k] as string) : (DEFAULT_MNQ_PREFS[k] as string);
   return {
     dir: o.dir === "short" ? "short" : "long",
     rr: o.rr === 1.5 ? 1.5 : 2,
@@ -67,6 +125,7 @@ function sanitizePrefs(raw: unknown): MnqStrategyPrefs {
     tgtPrice: str("tgtPrice"),
     baseRisk: str("baseRisk"),
     fee: str("fee"),
+    rules: sanitizeRules(o.rules),
     balanceOffset: typeof o.balanceOffset === "number" && Number.isFinite(o.balanceOffset) ? o.balanceOffset : 0,
     highOverride: typeof o.highOverride === "number" && Number.isFinite(o.highOverride) ? o.highOverride : null,
     bestOverride: typeof o.bestOverride === "number" && Number.isFinite(o.bestOverride) ? o.bestOverride : null,

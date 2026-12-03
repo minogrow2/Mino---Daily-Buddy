@@ -30,6 +30,7 @@ export function AnalyticsHome() {
   const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
   const [calDay, setCalDay] = useState<string | null>(null);
   const [mnqOpen, setMnqOpen] = useState(false);
+  const [stratMenu, setStratMenu] = useState(false);
   const [editing, setEditing] = useState<Strategy | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { ask, dialog } = useConfirm();
@@ -106,36 +107,25 @@ export function AnalyticsHome() {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-8">
-        <header className="glass overflow-hidden">
-          <div className="relative h-32 sm:h-40">
+      <main className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
+        {/* Clean, compact scenic header */}
+        <header className="glass overflow-hidden rounded-[24px]">
+          <div className="relative h-28 sm:h-32">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/ft/analytics.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/10" />
-            <div className="relative flex h-full flex-col justify-end p-5 text-white">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <Link href="/goals/finance-trading" className="w-fit rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-md hover:bg-white/30">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
+            <div className="relative flex h-full flex-col justify-end p-4 sm:p-5 text-white">
+              <div className="mb-1.5 flex items-center gap-2">
+                <Link href="/goals/finance-trading" className="rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-md transition hover:bg-white/30">
                   ← Finance Trading
                 </Link>
-                <Link href="/goals/finance-trading/backtesting" className="w-fit rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-md hover:bg-white/30">
-                  Backtesting Logger →
+                <Link href="/goals/finance-trading/backtesting" className="rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-md transition hover:bg-white/30">
+                  Logger →
                 </Link>
               </div>
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <h1 className="font-display text-3xl sm:text-4xl">Backtesting Analytics</h1>
-                <button
-                  type="button"
-                  onClick={() => setMnqOpen(true)}
-                  className="rounded-full border border-white/30 bg-white/20 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/30"
-                >
-                  🧮 MNQ Position Sizer
-                </button>
-              </div>
+              <h1 className="font-display text-2xl sm:text-3xl">Backtesting Analytics</h1>
             </div>
           </div>
-          <p className="p-4 text-sm text-muted">
-            Each strategy keeps its own trades, chart screenshots, calendar, and statistics. Inspect trades with big chart visuals or switch to the table anytime.
-          </p>
         </header>
 
         <ErrorNote error={loadError ?? error} />
@@ -144,79 +134,141 @@ export function AnalyticsHome() {
           <p className="py-10 text-center text-sm text-muted">Loading…</p>
         ) : (
           <>
-            <section className="glass flex flex-wrap items-center gap-2 p-3" aria-label="Strategies">
-              {list.map((s) => (
+            {/* Unified calm Strategy Bar */}
+            <section className="glass flex flex-wrap items-center gap-2 rounded-[22px] px-3.5 py-2.5" aria-label="Strategies">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {list.map((s) => {
+                  const active = sel?.id === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setSelId(s.id);
+                        setSelectedTradeId(null);
+                        setCalDay(null);
+                        setStratMenu(false);
+                      }}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                        active ? "text-white shadow-sm" : "text-muted hover:text-fg"
+                      }`}
+                      style={active ? { background: "var(--sage-deep)" } : { background: "var(--surface-2)" }}
+                    >
+                      {s.name}
+                      {s.status === "archived" ? " · archived" : ""}
+                    </button>
+                  );
+                })}
                 <button
-                  key={s.id}
-                  aria-pressed={sel?.id === s.id}
-                  onClick={() => {
-                    setSelId(s.id);
-                    setSelectedTradeId(null);
-                    setCalDay(null);
-                  }}
-                  className={`rounded-full px-3 py-1.5 text-sm transition ${sel?.id === s.id ? "text-white" : "text-muted hover:text-fg"}`}
-                  style={sel?.id === s.id ? { background: "var(--sage-deep)" } : { background: "var(--sage-fill)" }}
+                  type="button"
+                  onClick={() => setEditing("new")}
+                  className="rounded-full border border-dashed border-line px-3 py-1.5 text-xs font-semibold text-muted transition hover:border-[var(--sage-deep)] hover:text-fg"
                 >
-                  {s.name}
-                  {s.status === "archived" ? " · archived" : ""}
+                  + New strategy
                 </button>
-              ))}
-              {list.length === 0 && (
-                <span className="text-sm text-muted">
-                  {showArchived ? "No strategies yet." : "No active strategies. Create one to start."}
-                </span>
-              )}
-              <label className="ml-auto flex items-center gap-1.5 text-sm">
-                <input
-                  type="checkbox"
-                  checked={showArchived}
-                  onChange={(e) => setShowArchived(e.target.checked)}
-                  className="accent-[var(--sage-deep)]"
-                />{" "}
-                Show archived
-              </label>
-              <button className="btn btn-sage btn-sm" onClick={() => setEditing("new")}>
-                + New strategy
-              </button>
+              </div>
+
+              <div className="ml-auto flex items-center gap-2">
+                {sel && (
+                  <span className="hidden text-xs text-muted md:inline">
+                    Start {money(sel.starting_balance, sel.currency)}
+                    {sel.target_pl ? ` · Goal ${money(sel.target_pl, sel.currency)}` : ""}
+                  </span>
+                )}
+                <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
+                  MNQ Sizer
+                </button>
+                <div className="relative">
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    aria-label="Strategy options"
+                    aria-expanded={stratMenu}
+                    onClick={() => setStratMenu((v) => !v)}
+                  >
+                    ⋯
+                  </button>
+                  {stratMenu && (
+                    <div
+                      role="menu"
+                      className="glass absolute right-0 z-30 mt-1.5 w-48 space-y-0.5 p-1.5 shadow-lg"
+                      style={{ background: "var(--surface)" }}
+                    >
+                      {sel && (
+                        <>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-fg hover:bg-surface-2"
+                            onClick={() => {
+                              setStratMenu(false);
+                              setEditing(sel);
+                            }}
+                          >
+                            Edit strategy
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-fg hover:bg-surface-2"
+                            onClick={() => {
+                              setStratMenu(false);
+                              void setStatus(sel, sel.status === "active" ? "archived" : "active");
+                            }}
+                          >
+                            {sel.status === "active" ? "Archive strategy" : "Restore strategy"}
+                          </button>
+                        </>
+                      )}
+                      <label className="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-fg hover:bg-surface-2">
+                        <span>Show archived</span>
+                        <input
+                          type="checkbox"
+                          checked={showArchived}
+                          onChange={(e) => setShowArchived(e.target.checked)}
+                          className="accent-[var(--sage-deep)]"
+                        />
+                      </label>
+                      {sel && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-rose hover:bg-surface-2"
+                          onClick={() => {
+                            setStratMenu(false);
+                            void removeStrategy(sel);
+                          }}
+                        >
+                          Delete strategy
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
             </section>
 
             {!sel ? (
-              <div className="glass p-10 text-center">
-                <p className="font-display text-xl">Create your first strategy</p>
-                <p className="mt-1 text-sm text-muted">Each strategy gets its own trade journal, screenshots, monthly calendar, and MNQ sizer memory.</p>
+              <div className="glass rounded-[24px] p-12 text-center">
+                <p className="font-display text-2xl">Create your first strategy</p>
+                <p className="mt-1.5 text-sm text-muted">
+                  Each strategy keeps its own TradeZella journal, chart screenshots, monthly calendar, and MNQ sizer rules.
+                </p>
+                <button type="button" className="btn btn-sage mt-4" onClick={() => setEditing("new")}>
+                  + New strategy
+                </button>
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-display text-2xl">{sel.name}</h2>
-                  {sel.category && <span className="tag">{sel.category}</span>}
-                  <span className="text-sm text-muted">Starting balance {money(sel.starting_balance, sel.currency)}</span>
-                  <div className="ml-auto flex flex-wrap gap-2">
-                    <button className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
-                      🧮 MNQ Calculator
-                    </button>
-                    <button className="btn btn-sm" onClick={() => setEditing(sel)}>
-                      Edit
-                    </button>
-                    <button className="btn btn-sm" onClick={() => setStatus(sel, sel.status === "active" ? "archived" : "active")}>
-                      {sel.status === "active" ? "Archive" : "Restore"}
-                    </button>
-                    <button className="btn btn-sm btn-danger" onClick={() => removeStrategy(sel)}>
-                      Delete
-                    </button>
-                  </div>
-                </div>
-                {sel.description && <p className="text-sm text-muted">{sel.description}</p>}
-
-                {/* Section Tabs + View Mode Switcher */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="glass inline-flex flex-wrap p-1" role="tablist" aria-label="Analytics sections">
+                {/* Navigation Tabs + View Toggle */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="glass inline-flex flex-wrap rounded-full p-1" role="tablist" aria-label="Analytics sections">
                     {(
                       [
                         ["trades", "Trades"],
                         ["calendar", "Calendar"],
                         ["analytics", "Statistics"],
-                        ["compare", "Compare strategies"],
+                        ["compare", "Compare"],
                       ] as const
                     ).map(([k, l]) => (
                       <button
@@ -224,7 +276,9 @@ export function AnalyticsHome() {
                         role="tab"
                         aria-selected={tab === k}
                         onClick={() => setTab(k)}
-                        className={`rounded-full px-4 py-1.5 text-sm transition ${tab === k ? "text-white" : "text-muted hover:text-fg"}`}
+                        className={`rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                          tab === k ? "text-white shadow-sm" : "text-muted hover:text-fg"
+                        }`}
                         style={tab === k ? { background: "var(--sage-deep)" } : undefined}
                       >
                         {l}
@@ -233,11 +287,11 @@ export function AnalyticsHome() {
                   </div>
 
                   {tab === "trades" && (
-                    <div className="glass inline-flex p-1" role="group" aria-label="Trade layout">
+                    <div className="glass inline-flex rounded-full p-1" role="group" aria-label="Trade layout">
                       {(
                         [
-                          ["tradezella", "TradeZella view"],
-                          ["table", "Table view"],
+                          ["tradezella", "TradeZella"],
+                          ["table", "Table"],
                         ] as const
                       ).map(([mode, label]) => (
                         <button
@@ -245,7 +299,7 @@ export function AnalyticsHome() {
                           type="button"
                           aria-pressed={tradesMode === mode}
                           onClick={() => setTradesMode(mode)}
-                          className={`rounded-full px-3.5 py-1 text-xs font-medium transition ${
+                          className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
                             tradesMode === mode ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"
                           }`}
                         >
@@ -294,16 +348,14 @@ export function AnalyticsHome() {
 
                 {tab === "calendar" && trades.rows !== null && (
                   <div className="space-y-4">
-                    <div className="glass p-5">
+                    <div className="glass rounded-[24px] p-5">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h3 className="font-display text-2xl">Monthly Trade Calendar</h3>
-                          <p className="text-xs text-muted">
-                            Green is a profitable day, rose is a losing day. Tap any day to inspect its trades and screenshots.
-                          </p>
+                          <p className="text-xs text-muted">Tap any day to preview its trades and open them in TradeZella.</p>
                         </div>
                         <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
-                          🧮 Log via MNQ Sizer
+                          Log via MNQ Sizer
                         </button>
                       </div>
                       <MonthCalendar
@@ -317,7 +369,7 @@ export function AnalyticsHome() {
                     </div>
 
                     {calDay && (
-                      <div className="glass p-5">
+                      <div className="glass rounded-[24px] p-5">
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                           <h4 className="font-display text-xl">
                             {fmtDay(calDay, { weekday: "long", month: "short", day: "numeric", year: "numeric" })}
@@ -351,7 +403,7 @@ export function AnalyticsHome() {
                                   key={t.id}
                                   type="button"
                                   onClick={() => openTradeInViewer(t.id)}
-                                  className="group flex flex-col overflow-hidden rounded-2xl border border-line text-left transition hover:border-[var(--rose)] hover:shadow-md"
+                                  className="group flex flex-col overflow-hidden rounded-[22px] border border-line text-left transition hover:border-[var(--rose)] hover:shadow-md"
                                   style={{ background: "var(--surface)" }}
                                 >
                                   <div className="relative h-36 w-full overflow-hidden bg-black/5 dark:bg-black/30">
@@ -367,7 +419,7 @@ export function AnalyticsHome() {
                                       </span>
                                     )}
                                   </div>
-                                  <div className="flex flex-1 flex-col gap-1 p-3">
+                                  <div className="flex flex-1 flex-col gap-1 p-3.5">
                                     <div className="flex items-center justify-between gap-2">
                                       <span className="font-display text-base">{t.market || "Trade"}</span>
                                       <span
@@ -386,7 +438,7 @@ export function AnalyticsHome() {
                                     {t.explanation && (
                                       <p className="mt-1 line-clamp-2 text-xs text-muted">{t.explanation}</p>
                                     )}
-                                    <span className="mt-auto pt-2 text-xs font-semibold text-rose">Open in TradeZella →</span>
+                                    <span className="mt-auto pt-2 text-xs font-semibold text-rose">Open trade →</span>
                                   </div>
                                 </button>
                               );
@@ -411,7 +463,7 @@ export function AnalyticsHome() {
                 )}
 
                 {tab === "compare" && (
-                  <div className="glass overflow-x-auto p-4">
+                  <div className="glass overflow-x-auto rounded-[24px] p-5">
                     <p className="mb-3 text-sm text-muted">Each row uses only that strategy’s trades and starting balance.</p>
                     <table className="w-full min-w-max text-sm">
                       <thead>
