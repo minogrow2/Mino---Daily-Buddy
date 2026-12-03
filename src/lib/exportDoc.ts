@@ -34,14 +34,17 @@ async function build(title: string, pages: JSONContent[]): Promise<string> {
     .join("\n");
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
 <style>
-body{font-family:Georgia,'Times New Roman',serif;color:#222;line-height:1.5;font-size:12pt}
+@page{size:auto;margin:0.5in}
+@page WordSection1{margin:0.5in 0.5in 0.5in 0.5in;mso-header-margin:0.5in;mso-footer-margin:0.5in}
+div.WordSection1{page:WordSection1}
+body{margin:0;font-family:Georgia,'Times New Roman',serif;color:#222;line-height:1.5;font-size:12pt}
 h1.doc-title{font-size:24pt;margin:0 0 16pt}
 img{max-width:100%;height:auto}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4pt;vertical-align:top}
 ul[data-type="taskList"]{list-style:none;padding-left:0}ul[data-type="taskList"] li{display:flex;gap:6pt}
 pre,code{font-family:'Courier New',monospace}blockquote{border-left:3px solid #bbb;margin-left:0;padding-left:10pt;color:#555}
 mark{background:#fbefb8}
-</style></head><body><h1 class="doc-title">${esc(title)}</h1>${body}</body></html>`;
+</style></head><body><div class="WordSection1"><h1 class="doc-title">${esc(title)}</h1>${body}</div></body></html>`;
   return inlineImages(html);
 }
 
