@@ -27,6 +27,7 @@ export function DocEditor({ documentId, backHref, backLabel }: { documentId: str
   const [save, setSave] = useState<Save>("idle");
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
+  const [exporting, setExporting] = useState<"pdf" | "word" | null>(null);
   const pending = useRef<Map<string, JSONContent>>(new Map());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<Map<string, JSONContent>>(new Map());
@@ -216,6 +217,21 @@ export function DocEditor({ documentId, backHref, backLabel }: { documentId: str
     if (active === p.id) setActive(rest[0].id);
   }
 
+  async function exportDoc(kind: "pdf" | "word") {
+    if (!pages) return;
+    setExporting(kind);
+    try {
+      await flush();
+      const contents = [...pages].sort((a, b) => a.position - b.position).map((p) => latest.current.get(p.id) ?? p.content);
+      const { downloadPdf, downloadWord } = await import("@/lib/exportDoc");
+      await (kind === "pdf" ? downloadPdf : downloadWord)(title || "Document", contents);
+    } catch (e) {
+      setError(e instanceof Error ? `Could not prepare the download: ${e.message}` : "Could not prepare the download.");
+    } finally {
+      setExporting(null);
+    }
+  }
+
   if (missing)
     return (
       <div className="mx-auto max-w-xl p-10 text-center">
@@ -244,6 +260,14 @@ export function DocEditor({ documentId, backHref, backLabel }: { documentId: str
             onKeyDown={(e) => e.key === "Enter" && (e.currentTarget.blur())}
           />
           <span role="status" aria-live="polite" className={`text-xs ${save === "error" ? "text-rose" : "text-muted"}`}>{status}</span>
+          <span className="flex items-center gap-1" role="group" aria-label="Download this document">
+            <button className="btn btn-sm" disabled={!!exporting} onClick={() => exportDoc("pdf")} title="Opens the print dialog; choose “Save as PDF”">
+              {exporting === "pdf" ? "Preparing…" : "⬇ PDF"}
+            </button>
+            <button className="btn btn-sm" disabled={!!exporting} onClick={() => exportDoc("word")} title="Downloads a Word file (also opens in Google Docs)">
+              {exporting === "word" ? "Preparing…" : "⬇ Word"}
+            </button>
+          </span>
         </div>
         <div className="mb-3"><ErrorNote error={error} /></div>
         <div className="mb-3 flex flex-wrap items-center gap-1" role="tablist" aria-label="Pages">
