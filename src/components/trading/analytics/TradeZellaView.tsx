@@ -1,0 +1,973 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { deleteMedia, uploadImage } from "@/lib/media";
+import { coerce, customId, isComputed, money, numText, pctText, readValue, RESULTS, type ColumnDef } from "@/lib/trading/columns";
+import { tradeImageIds } from "@/lib/trading/mnq";
+import { ColumnSettings } from "../trades/ColumnSettings";
+import { ErrorNote, useConfirm } from "@/components/ui/Modal";
+import { fmtDay } from "@/lib/dates";
+
+export type BacktestTradeRow = {
+  id: string;
+  strategy_id: string;
+  trade_date: string;
+  position: number;
+  created_at: string;
+  screenshot_id: string | null;
+  market: string;
+  session: string;
+  direction: string;
+  lot_size: number | null;
+  rr: number | null;
+  result: string;
+  pl: number;
+  emotion: string;
+  explanation: string;
+  extra: Record<string, unknown>;
+};
+
+type Props = {
+  strategyName: string;
+  columns: ColumnDef[];
+  rows: BacktestTradeRow[];
+  urls: Record<string, string>;
+  pctById: Record<string, number | null>;
+  currency: string;
+  selectedTradeId: string | null;
+  onSelectTradeId: (id: string | null) => void;
+  onColumnsChange: (cols: ColumnDef[]) => Promise<void> | void;
+  onCreate: () => Promise<string | void>;
+  onPatch: (id: string, patch: Record<string, unknown>) => Promise<void>;
+  onDelete: (ids: string[]) => Promise<void>;
+};
+
+type SideTab = "stats" | "notes" | "photos";
+
+export function TradeZellaView({
+  strategyName,
+  columns,
+  rows,
+  urls,
+  pctById,
+  currency,
+  selectedTradeId,
+  onSelectTradeId,
+  onColumnsChange,
+  onCreate,
+  onPatch,
+  onDelete,
+}: Props) {
+  const [q, setQ] = useState("");
+  const [resultFilter, setResultFilter] = useState("");
+  const [sideTab, setSideTab] = useState<SideTab>("stats");
+  const [photoView, setPhotoView] = useState<{ tradeId: string | null; idx: number; lightbox: boolean }>({
+    tradeId: null,
+    idx: 0,
+    lightbox: false,
+  });
+  const [colSettings, setColSettings] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { ask, dialog } = useConfirm();
+
+  const textCols = useMemo(() => columns.filter((c) => c.type === "text" || c.type === "long"), [columns]);
+  const shown = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    let list = rows.filter((r) => !resultFilter || r.result === resultFilter);
+    if (needle) {
+      list = list.filter((r) => textCols.some((c) => String(readValue(r, c) ?? "").toLowerCase().includes(needle)));
+    }
+    return list;
+  }, [rows, resultFilter, q, textCols]);
+
+  // Default to the latest trade if none selected or the selected one is filtered out
+  const currentIdx = useMemo(() => {
+    if (!shown.length) return -1;
+    if (selectedTradeId) {
+      const i = shown.findIndex((r) => r.id === selectedTradeId);
+      if (i >= 0) return i;
+    }
+    return shown.length - 1;
+  }, [shown, selectedTradeId]);
+
+  const trade = currentIdx >= 0 ? shown[currentIdx] : null;
+  const imgIds = useMemo(() => (trade ? tradeImageIds(trade) : []), [trade]);
+  const photoIdx = photoView.tradeId === (trade?.id ?? null) ? photoView.idx : 0;
+  const lightbox = photoView.tradeId === (trade?.id ?? null) && photoView.lightbox;
+  const setPhotoIdx = (next: number | ((prev: number) => number)) => {
+    const tid = trade?.id ?? null;
+    setPhotoView((v) => {
+      const cur = v.tradeId === tid ? v.idx : 0;
+      const idx = typeof next === "function" ? next(cur) : next;
+      return { tradeId: tid, idx, lightbox: v.tradeId === tid ? v.lightbox : false };
+    });
+  };
+  const setLightbox = (open: boolean) => {
+    const tid = trade?.id ?? null;
+    setPhotoView((v) => ({ tradeId: tid, idx: v.tradeId === tid ? v.idx : 0, lightbox: open }));
+  };
+  const safePhotoIdx = imgIds.length ? Math.min(photoIdx, imgIds.length - 1) : 0;
+  const activeImgId = imgIds[safePhotoIdx] ?? null;
+  const activeImgUrl = activeImgId ? urls[activeImgId] : undefined;
+
+  // Visible columns split by role: side stats vs. long notes
+  const visibleCols = useMemo(() => columns.filter((c) => c.visible), [columns]);
+  const statCols = useMemo(
+    () => visibleCols.filter((c) => c.type !== "image" && c.type !== "long" && !isComputed(c)),
+    [visibleCols],
+  );
+  const noteCols = useMemo(() => visibleCols.filter((c) => c.type === "long"), [visibleCols]);
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addTrade() {
+    await run(async () => {
+      const newId = await onCreate();
+      if (typeof newId === "string" && newId) onSelectTradeId(newId);
+    });
+  }
+
+  async function removeCurrentTrade() {
+    if (!trade) return;
+    if (!(await ask("Delete this trade and its record? This can’t be undone."))) return;
+    const nextTarget = shown[currentIdx - 1]?.id ?? shown[currentIdx + 1]?.id ?? null;
+    await run(async () => {
+      await onDelete([trade.id]);
+      onSelectTradeId(nextTarget);
+    });
+  }
+
+  async function addPhotos(files: FileList | File[]) {
+    if (!trade) return;
+    const list = Array.from(files);
+    if (!list.length) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const uploaded: string[] = [];
+      for (const f of list) {
+        const id = await uploadImage(f);
+        uploaded.push(id);
+      }
+      const nextIds = [...imgIds, ...uploaded];
+      const nextExtra = { ...(trade.extra ?? {}), screenshot_ids: nextIds };
+      await onPatch(trade.id, {
+        screenshot_id: trade.screenshot_id ?? nextIds[0] ?? null,
+        extra: nextExtra,
+      });
+      setPhotoIdx(nextIds.length - 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not upload image.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function removePhoto(idToRemove: string) {
+    if (!trade) return;
+    if (!(await ask("Remove this screenshot from the trade?"))) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const remaining = imgIds.filter((id) => id !== idToRemove);
+      const nextExtra = { ...(trade.extra ?? {}), screenshot_ids: remaining };
+      await onPatch(trade.id, {
+        screenshot_id: remaining[0] ?? null,
+        extra: nextExtra,
+      });
+      // Best-effort cleanup of the storage file after unlinking from the trade
+      try {
+        await deleteMedia(idToRemove);
+      } catch {
+        // Ignore if referenced elsewhere
+      }
+      setPhotoIdx((i) => Math.max(0, Math.min(i, remaining.length - 1)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not remove image.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function setCoverPhoto(id: string) {
+    if (!trade) return;
+    const reordered = [id, ...imgIds.filter((x) => x !== id)];
+    await run(async () => {
+      await onPatch(trade.id, {
+        screenshot_id: id,
+        extra: { ...(trade.extra ?? {}), screenshot_ids: reordered },
+      });
+      setPhotoIdx(0);
+    });
+  }
+
+  function patchCol(col: ColumnDef, rawVal: unknown) {
+    if (!trade) return;
+    const v = coerce(col, rawVal);
+    const x = customId(col);
+    const patch = x ? { extra: { ...(trade.extra ?? {}), [x]: v } } : { [col.key]: v };
+    void run(() => onPatch(trade.id, patch));
+  }
+
+  function patchExtraField(key: string, val: unknown) {
+    if (!trade) return;
+    void run(() => onPatch(trade.id, { extra: { ...(trade.extra ?? {}), [key]: val } }));
+  }
+
+  function patchMnqField(field: "entry" | "stopPrice" | "tgtPrice", rawVal: string) {
+    if (!trade) return;
+    const curMnq = (trade.extra?.mnq as Record<string, unknown> | undefined) ?? {};
+    const numVal = rawVal.trim() === "" ? null : Number(rawVal);
+    const nextMnq = { ...curMnq, [field]: numVal !== null && Number.isFinite(numVal) ? numVal : null };
+    void run(() => onPatch(trade.id, { extra: { ...(trade.extra ?? {}), mnq: nextMnq } }));
+  }
+
+  const mnqMeta = (trade?.extra?.mnq as Record<string, unknown> | undefined) ?? {};
+  const rating = typeof trade?.extra?.rating === "number" ? trade.extra.rating : 0;
+  const pctChange = trade ? pctById[trade.id] : null;
+  const tradeNumber = trade ? rows.findIndex((r) => r.id === trade.id) + 1 : 0;
+
+  return (
+    <div className="space-y-3">
+      {/* Top TradeZella-style Navigation & Controls Bar */}
+      <div className="glass flex flex-wrap items-center gap-2 p-3">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-label="Previous trade"
+            disabled={currentIdx <= 0}
+            onClick={() => currentIdx > 0 && onSelectTradeId(shown[currentIdx - 1].id)}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-label="Next trade"
+            disabled={currentIdx < 0 || currentIdx >= shown.length - 1}
+            onClick={() => currentIdx >= 0 && currentIdx < shown.length - 1 && onSelectTradeId(shown[currentIdx + 1].id)}
+          >
+            ›
+          </button>
+        </div>
+
+        {trade ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-display text-lg">
+              {trade.market || `Trade #${tradeNumber}`}
+            </span>
+            <span className="text-xs text-muted">
+              {fmtDay(trade.trade_date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
+            </span>
+            {trade.direction && <span className="tag">{trade.direction}</span>}
+            {trade.result && (
+              <span
+                className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                style={{
+                  background:
+                    trade.result === "Win"
+                      ? "color-mix(in srgb, var(--good) 24%, var(--surface))"
+                      : trade.result === "Loss"
+                        ? "color-mix(in srgb, var(--rose) 22%, var(--surface))"
+                        : "var(--surface-2)",
+                  color: trade.result === "Win" ? "var(--good)" : trade.result === "Loss" ? "var(--rose)" : "var(--muted)",
+                }}
+              >
+                {trade.result}
+              </span>
+            )}
+            <span className="text-xs text-muted">
+              ({currentIdx + 1} / {shown.length})
+            </span>
+          </div>
+        ) : (
+          <span className="text-sm text-muted">No matching trades</span>
+        )}
+
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <input
+            className="input max-w-44 py-1 text-sm"
+            type="search"
+            placeholder="Search trades…"
+            aria-label="Search trades"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          <select
+            className="input w-auto py-1 text-sm"
+            aria-label="Filter by result"
+            value={resultFilter}
+            onChange={(e) => setResultFilter(e.target.value)}
+          >
+            <option value="">All results</option>
+            {RESULTS.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+          <button type="button" className="btn btn-sage btn-sm" disabled={busy} onClick={() => void addTrade()}>
+            + Add trade
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => setColSettings(true)}>
+            Columns
+          </button>
+          {trade && (
+            <button type="button" className="btn btn-sm btn-danger" disabled={busy} onClick={() => void removeCurrentTrade()}>
+              Delete
+            </button>
+          )}
+        </div>
+      </div>
+
+      <ErrorNote error={error} />
+
+      {/* Quick horizontal trade selector filmstrip */}
+      {shown.length > 0 && (
+        <div className="flex gap-1.5 overflow-x-auto pb-1" role="listbox" aria-label="Trades list">
+          {shown.map((r) => {
+            const active = r.id === trade?.id;
+            const photosCount = tradeImageIds(r).length;
+            const num = rows.findIndex((x) => x.id === r.id) + 1;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => onSelectTradeId(r.id)}
+                className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs transition ${
+                  active ? "border-[var(--rose)] bg-surface shadow-sm" : "border-line bg-surface/60 hover:bg-surface"
+                }`}
+              >
+                <span className="font-semibold text-muted">#{num}</span>
+                <span className="font-medium text-fg">{r.market || "Trade"}</span>
+                <span className="text-muted">{r.trade_date.slice(5)}</span>
+                <span
+                  className="font-semibold tabular-nums"
+                  style={{ color: r.pl > 0 ? "var(--good)" : r.pl < 0 ? "var(--rose)" : "var(--muted)" }}
+                >
+                  {r.pl > 0 ? "+" : ""}
+                  {money(r.pl, currency)}
+                </span>
+                {photosCount > 0 && (
+                  <span className="rounded-full px-1.5 py-0.5 text-[10px] text-muted" style={{ background: "var(--surface-2)" }}>
+                    🖼 {photosCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {!trade ? (
+        <div className="glass p-12 text-center">
+          <p className="font-display text-xl">{rows.length === 0 ? "No trades logged yet" : "No trades match your filter"}</p>
+          <p className="mt-1 text-sm text-muted">
+            {rows.length === 0
+              ? "Add your first trade or log one straight from the MNQ Position Sizer."
+              : "Clear your search or result filter to see all trades."}
+          </p>
+          {rows.length === 0 && (
+            <button type="button" className="btn btn-sage mt-4" disabled={busy} onClick={() => void addTrade()}>
+              + Add first trade
+            </button>
+          )}
+        </div>
+      ) : (
+        /* Main TradeZella Split Layout: Info Sidebar Left + HUGE Chart Viewer Right */
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[350px_1fr] xl:grid-cols-[380px_1fr]">
+          {/* LEFT PANEL: Trade Stats, Playbook, Rating, Editable Details & Notes */}
+          <aside className="glass space-y-4 p-4">
+            {/* Sub-tabs like TradeZella (Stats | Notes | Photos) */}
+            <div className="flex gap-1 rounded-full p-1" style={{ background: "var(--surface-2)" }} role="tablist" aria-label="Trade panel">
+              {(
+                [
+                  ["stats", "Stats"],
+                  ["notes", "Notes"],
+                  ["photos", `Photos (${imgIds.length})`],
+                ] as const
+              ).map(([k, l]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={sideTab === k}
+                  onClick={() => setSideTab(k)}
+                  className={`flex-1 rounded-full py-1.5 text-xs font-semibold transition ${
+                    sideTab === k ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"
+                  }`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+
+            {sideTab === "stats" && (
+              <div className="space-y-4">
+                {/* Net P&L Hero Block (TradeZella signature left bar) */}
+                <div
+                  className="rounded-2xl border border-line p-4"
+                  style={{ background: "var(--surface)" }}
+                >
+                  <div
+                    className="border-l-4 pl-3"
+                    style={{ borderColor: trade.pl > 0 ? "var(--good)" : trade.pl < 0 ? "var(--rose)" : "var(--muted)" }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-muted">Net P&amp;L</span>
+                      {pctChange !== null && pctChange !== undefined && (
+                        <span
+                          className="rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums"
+                          style={{
+                            background:
+                              pctChange >= 0
+                                ? "color-mix(in srgb, var(--good) 20%, var(--surface))"
+                                : "color-mix(in srgb, var(--rose) 18%, var(--surface))",
+                            color: pctChange >= 0 ? "var(--good)" : "var(--rose)",
+                          }}
+                        >
+                          {pctText(pctChange)}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className="font-display mt-0.5 text-3xl leading-tight tabular-nums"
+                      style={{ color: trade.pl > 0 ? "var(--good)" : trade.pl < 0 ? "var(--rose)" : undefined }}
+                    >
+                      {trade.pl > 0 ? "+" : ""}
+                      {money(trade.pl, currency)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Playbook + Star Rating */}
+                <div className="space-y-2.5 text-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs text-muted">Playbook</span>
+                    <span className="tag font-medium">{strategyName}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs text-muted">Trade Rating</span>
+                    <div className="flex items-center gap-0.5" role="group" aria-label="Trade rating">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          aria-label={`Rate ${star} out of 5`}
+                          onClick={() => patchExtraField("rating", rating === star ? 0 : star)}
+                          className="px-0.5 text-lg leading-none transition hover:scale-110"
+                          style={{ color: star <= rating ? "var(--butter-deep)" : "var(--line)" }}
+                        >
+                          ★
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Editable Built-in & Custom Fields */}
+                <div className="space-y-2 border-t border-line pt-3">
+                  {statCols.map((c) => (
+                    <SideField
+                      key={`${trade.id}-${c.id}`}
+                      col={c}
+                      value={readValue(trade, c)}
+                      onCommit={(v) => patchCol(c, v)}
+                    />
+                  ))}
+                </div>
+
+                {/* Price Levels (Entry / Profit Target / Stop Loss — auto-filled by MNQ Sizer or editable) */}
+                <div className="space-y-2 border-t border-line pt-3">
+                  <div className="text-xs font-semibold text-muted">Price levels &amp; risk</div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-[11px] text-muted" htmlFor="tz-entry">Entry</label>
+                      <input
+                        id="tz-entry"
+                        key={`${trade.id}-entry-${String(mnqMeta.entry ?? "")}`}
+                        className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
+                        type="number"
+                        step="any"
+                        placeholder="—"
+                        defaultValue={mnqMeta.entry != null ? String(mnqMeta.entry) : ""}
+                        onBlur={(e) => patchMnqField("entry", e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-muted" htmlFor="tz-tgt">Profit Target</label>
+                      <input
+                        id="tz-tgt"
+                        key={`${trade.id}-tgt-${String(mnqMeta.tgtPrice ?? "")}`}
+                        className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
+                        type="number"
+                        step="any"
+                        placeholder="—"
+                        defaultValue={mnqMeta.tgtPrice != null ? String(mnqMeta.tgtPrice) : ""}
+                        onBlur={(e) => patchMnqField("tgtPrice", e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-muted" htmlFor="tz-stop">Stop Loss</label>
+                      <input
+                        id="tz-stop"
+                        key={`${trade.id}-stop-${String(mnqMeta.stopPrice ?? "")}`}
+                        className="input mt-0.5 px-2 py-1 text-xs tabular-nums"
+                        type="number"
+                        step="any"
+                        placeholder="—"
+                        defaultValue={mnqMeta.stopPrice != null ? String(mnqMeta.stopPrice) : ""}
+                        onBlur={(e) => patchMnqField("stopPrice", e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  {(mnqMeta.plannedRisk != null || mnqMeta.plannedReward != null || mnqMeta.plannedRR != null) && (
+                    <div className="space-y-1 pt-1 text-xs tabular-nums">
+                      {mnqMeta.plannedReward != null && (
+                        <div className="flex justify-between">
+                          <span className="text-muted">Initial Target</span>
+                          <span className="font-semibold" style={{ color: "var(--good)" }}>
+                            {money(Number(mnqMeta.plannedReward), currency)}
+                          </span>
+                        </div>
+                      )}
+                      {mnqMeta.plannedRisk != null && (
+                        <div className="flex justify-between">
+                          <span className="text-muted">Trade Risk</span>
+                          <span className="font-semibold" style={{ color: "var(--rose)" }}>
+                            -{money(Math.abs(Number(mnqMeta.plannedRisk)), currency)}
+                          </span>
+                        </div>
+                      )}
+                      {mnqMeta.plannedRR != null && (
+                        <div className="flex justify-between">
+                          <span className="text-muted">Planned R-Multiple</span>
+                          <span className="font-semibold">{numText(Number(mnqMeta.plannedRR))}R</span>
+                        </div>
+                      )}
+                      {mnqMeta.plannedRisk != null && Number(mnqMeta.plannedRisk) > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-muted">Realized R-Multiple</span>
+                          <span className="font-semibold">{numText(trade.pl / Number(mnqMeta.plannedRisk))}R</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {sideTab === "notes" && (
+              <div className="space-y-4">
+                {noteCols.map((c) => {
+                  const val = String(readValue(trade, c) ?? "");
+                  return (
+                    <div key={`${trade.id}-${c.id}`}>
+                      <label className="label" htmlFor={`tz-note-${c.id}`}>{c.label}</label>
+                      <textarea
+                        id={`tz-note-${c.id}`}
+                        key={`${trade.id}-${c.id}-${val.length}`}
+                        rows={8}
+                        className="input resize-y text-sm leading-relaxed"
+                        placeholder="Write your setup reasoning, execution review, and lessons…"
+                        defaultValue={val}
+                        onBlur={(e) => {
+                          if (e.target.value !== val) patchCol(c, e.target.value);
+                        }}
+                      />
+                    </div>
+                  );
+                })}
+                {noteCols.length === 0 && (
+                  <p className="py-4 text-center text-xs text-muted">
+                    Enable the Explanation column (or add a Long text column) in Columns to take notes here.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {sideTab === "photos" && (
+              <div className="space-y-3">
+                <label className="btn btn-sage btn-sm w-full cursor-pointer">
+                  {uploading ? "Uploading…" : "+ Upload chart screenshot(s)"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    disabled={uploading}
+                    onChange={(e) => {
+                      if (e.target.files) void addPhotos(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {imgIds.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-muted">No screenshots attached to this trade yet.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {imgIds.map((id, i) => (
+                      <li
+                        key={id}
+                        className={`flex items-center gap-2.5 rounded-xl border p-2 ${
+                          i === safePhotoIdx ? "border-[var(--rose)] bg-surface" : "border-line"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setPhotoIdx(i)}
+                          className="h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-line bg-surface-2"
+                        >
+                          {urls[id] && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={urls[id]} alt={`Chart ${i + 1}`} className="h-full w-full object-cover" />
+                          )}
+                        </button>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-semibold">
+                            Chart {i + 1} {i === 0 ? "· Main" : ""}
+                          </div>
+                          {i > 0 && (
+                            <button type="button" className="text-[11px] text-rose hover:underline" onClick={() => void setCoverPhoto(id)}>
+                              Set as main
+                            </button>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-danger"
+                          disabled={uploading}
+                          onClick={() => void removePhoto(id)}
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </aside>
+
+          {/* RIGHT PANEL: HUGE Chart Screenshot Stage + Multi-Image Prev/Next Navigation */}
+          <section
+            className={`glass flex min-h-[460px] flex-col overflow-hidden p-3 sm:min-h-[560px] lg:min-h-[660px] ${
+              dragOver ? "ring-2 ring-[var(--rose)]" : ""
+            }`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              if (e.dataTransfer.files?.length) void addPhotos(e.dataTransfer.files);
+            }}
+          >
+            {/* Gallery Toolbar */}
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-2">
+                <span className="font-display text-base">Chart Screenshots</span>
+                {imgIds.length > 0 && (
+                  <span className="tag tabular-nums">
+                    {safePhotoIdx + 1} / {imgIds.length}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {imgIds.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      aria-label="Previous picture"
+                      onClick={() => setPhotoIdx((i) => (i - 1 + imgIds.length) % imgIds.length)}
+                    >
+                      ‹ Prev pic
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      aria-label="Next picture"
+                      onClick={() => setPhotoIdx((i) => (i + 1) % imgIds.length)}
+                    >
+                      Next pic ›
+                    </button>
+                  </>
+                )}
+                {activeImgUrl && (
+                  <button type="button" className="btn btn-sm" onClick={() => setLightbox(true)}>
+                    ⤢ Fullscreen
+                  </button>
+                )}
+                <label className="btn btn-sage btn-sm cursor-pointer">
+                  {uploading ? "Uploading…" : "+ Add photo"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    disabled={uploading}
+                    onChange={(e) => {
+                      if (e.target.files) void addPhotos(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {activeImgId && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger"
+                    disabled={uploading}
+                    onClick={() => void removePhoto(activeImgId)}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* HUGE Image Display Stage */}
+            <div className="relative flex flex-1 items-center justify-center overflow-hidden rounded-2xl border border-line bg-black/5 dark:bg-black/35">
+              {activeImgUrl ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activeImgUrl}
+                    alt={`${trade.market || "Trade"} screenshot ${safePhotoIdx + 1} of ${imgIds.length}`}
+                    onClick={() => setLightbox(true)}
+                    className="max-h-[68vh] w-full cursor-zoom-in object-contain"
+                  />
+
+                  {imgIds.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Previous picture"
+                        onClick={() => setPhotoIdx((i) => (i - 1 + imgIds.length) % imgIds.length)}
+                        className="absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/55 text-xl text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75"
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next picture"
+                        onClick={() => setPhotoIdx((i) => (i + 1) % imgIds.length)}
+                        className="absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/55 text-xl text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75"
+                      >
+                        ›
+                      </button>
+                    </>
+                  )}
+                </>
+              ) : imgIds.length > 0 ? (
+                <p className="p-8 text-sm text-muted">Loading screenshot…</p>
+              ) : (
+                <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-3 p-10 text-center transition hover:bg-black/5">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-line text-3xl" style={{ background: "var(--surface)" }}>
+                    📈
+                  </div>
+                  <div>
+                    <p className="font-display text-xl">Attach your chart screenshot</p>
+                    <p className="mt-1 text-sm text-muted">
+                      Click to choose one or multiple images, or drag &amp; drop them right here.
+                    </p>
+                  </div>
+                  <span className="btn btn-sage btn-sm">{uploading ? "Uploading…" : "Upload chart image(s)"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    disabled={uploading}
+                    onChange={(e) => {
+                      if (e.target.files) void addPhotos(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+
+            {/* Thumbnail Filmstrip for Multiple Photos */}
+            {imgIds.length > 1 && (
+              <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-0.5">
+                {imgIds.map((id, i) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setPhotoIdx(i)}
+                    aria-label={`View screenshot ${i + 1}`}
+                    className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                      i === safePhotoIdx ? "border-[var(--rose)] shadow-sm" : "border-transparent opacity-70 hover:opacity-100"
+                    }`}
+                  >
+                    {urls[id] && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={urls[id]} alt={`Thumbnail ${i + 1}`} className="h-full w-full object-cover" />
+                    )}
+                    <span className="absolute right-1 bottom-1 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      {i + 1}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Quick Explanation Preview Strip right under the big chart when viewing Stats */}
+            {sideTab === "stats" && trade.explanation && (
+              <div className="mt-3 rounded-xl border border-line p-3 text-sm" style={{ background: "var(--surface)" }}>
+                <div className="mb-1 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-muted">Trade Notes</span>
+                  <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
+                    Edit notes
+                  </button>
+                </div>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-fg">{trade.explanation}</p>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* Fullscreen Lightbox */}
+      {lightbox && activeImgUrl && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full screen chart screenshot"
+        >
+          <div className="mb-3 flex items-center justify-between text-white">
+            <span className="font-display text-lg">
+              {trade?.market || "Chart"} · Image {safePhotoIdx + 1} of {imgIds.length}
+            </span>
+            <div className="flex items-center gap-2">
+              {imgIds.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    className="rounded-full bg-white/15 px-3 py-1.5 text-sm hover:bg-white/25"
+                    onClick={() => setPhotoIdx((i) => (i - 1 + imgIds.length) % imgIds.length)}
+                  >
+                    ‹ Prev
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded-full bg-white/15 px-3 py-1.5 text-sm hover:bg-white/25"
+                    onClick={() => setPhotoIdx((i) => (i + 1) % imgIds.length)}
+                  >
+                    Next ›
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                aria-label="Close fullscreen"
+                className="rounded-full bg-white/20 px-3 py-1.5 text-sm font-semibold hover:bg-white/30"
+                onClick={() => setLightbox(false)}
+              >
+                ✕ Close
+              </button>
+            </div>
+          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={activeImgUrl} alt="Full size chart" className="max-h-full max-w-full object-contain" />
+          </div>
+        </div>
+      )}
+
+      {colSettings && (
+        <ColumnSettings
+          scope="backtest"
+          columns={columns}
+          onClose={() => setColSettings(false)}
+          onSave={async (next) => {
+            await onColumnsChange(next);
+            setColSettings(false);
+          }}
+        />
+      )}
+      {dialog}
+    </div>
+  );
+}
+
+function SideField({
+  col,
+  value,
+  onCommit,
+}: {
+  col: ColumnDef;
+  value: unknown;
+  onCommit: (v: unknown) => void;
+}) {
+  const strVal = value === null || value === undefined ? "" : String(value);
+  const inputCls =
+    "w-36 sm:w-40 rounded-lg border border-transparent bg-surface-2/80 px-2 py-1 text-right text-xs font-medium text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
+
+  return (
+    <div className="flex items-center justify-between gap-2 text-xs">
+      <span className="truncate text-muted">{col.label}</span>
+      {col.type === "select" ? (
+        <select
+          className={inputCls}
+          aria-label={col.label}
+          value={strVal}
+          onChange={(e) => onCommit(e.target.value)}
+        >
+          <option value="">—</option>
+          {(col.options ?? []).map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
+      ) : col.type === "date" ? (
+        <input
+          type="date"
+          className={inputCls}
+          aria-label={col.label}
+          value={strVal}
+          onChange={(e) => onCommit(e.target.value)}
+        />
+      ) : col.type === "number" ? (
+        <input
+          type="number"
+          step="any"
+          className={`${inputCls} tabular-nums`}
+          aria-label={col.label}
+          defaultValue={strVal}
+          onBlur={(e) => {
+            if (e.target.value !== strVal) onCommit(e.target.value === "" ? null : e.target.value);
+          }}
+        />
+      ) : (
+        <input
+          type="text"
+          className={inputCls}
+          aria-label={col.label}
+          maxLength={col.key === "market" ? 40 : 200}
+          defaultValue={strVal}
+          onBlur={(e) => {
+            if (e.target.value !== strVal) onCommit(e.target.value);
+          }}
+        />
+      )}
+    </div>
+  );
+}

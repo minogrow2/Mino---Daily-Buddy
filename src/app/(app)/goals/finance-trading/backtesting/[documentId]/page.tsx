@@ -5,7 +5,7 @@ export const metadata = { title: "Backtest session — Willow" };
 
 async function Editor({ params }: { params: PageProps<"/goals/finance-trading/backtesting/[documentId]">["params"] }) {
   const { documentId } = await params;
-  return <DocEditor documentId={documentId} backHref="/goals/finance-trading/backtesting" backLabel="Backtesting Logger" />;
+  return <DocEditor documentId={documentId} backHref="/goals/finance-trading/backtesting" backLabel="Backtesting Logger" showMnqCalculator />;
 }
 
 export default function Page(props: PageProps<"/goals/finance-trading/backtesting/[documentId]">) {

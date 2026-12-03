@@ -9,6 +9,7 @@ import { dehydrate, hydrate, mediaIdsIn, signedUrls } from "@/lib/media";
 import { fmtStamp } from "@/lib/dates";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 import { readDraft, removeDraft, writeDraft } from "@/lib/drafts";
+import { MnqCalculatorModal } from "@/components/trading/mnq/MnqCalculatorModal";
 
 type Page = { id: string; position: number; content: JSONContent; rev: number };
 /** The copy of a page kept on this device until it is saved. `base` is the saved version it was written on top of. */
@@ -18,7 +19,17 @@ const RETRY_MS = 5000;
 type Save = "saved" | "saving" | "error" | "idle";
 const EMPTY: JSONContent = { type: "doc", content: [] };
 
-export function DocEditor({ documentId, backHref, backLabel }: { documentId: string; backHref: string; backLabel: string }) {
+export function DocEditor({
+  documentId,
+  backHref,
+  backLabel,
+  showMnqCalculator = false,
+}: {
+  documentId: string;
+  backHref: string;
+  backLabel: string;
+  showMnqCalculator?: boolean;
+}) {
   const sb = useMemo(() => createClient(), []);
   const [title, setTitle] = useState("");
   const [updated, setUpdated] = useState<string | null>(null);
@@ -28,6 +39,7 @@ export function DocEditor({ documentId, backHref, backLabel }: { documentId: str
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "word" | null>(null);
+  const [mnqOpen, setMnqOpen] = useState(false);
   const pending = useRef<Map<string, JSONContent>>(new Map());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef<Map<string, JSONContent>>(new Map());
@@ -260,6 +272,11 @@ export function DocEditor({ documentId, backHref, backLabel }: { documentId: str
             onKeyDown={(e) => e.key === "Enter" && (e.currentTarget.blur())}
           />
           <span role="status" aria-live="polite" className={`text-xs ${save === "error" ? "text-rose" : "text-muted"}`}>{status}</span>
+          {showMnqCalculator && (
+            <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
+              🧮 MNQ Calculator
+            </button>
+          )}
           <span className="flex items-center gap-1" role="group" aria-label="Download this document">
             <button className="btn btn-sm" disabled={!!exporting} onClick={() => exportDoc("pdf")} title="Opens the print dialog; choose “Save as PDF”">
               {exporting === "pdf" ? "Preparing…" : "⬇ PDF"}
@@ -285,6 +302,7 @@ export function DocEditor({ documentId, backHref, backLabel }: { documentId: str
         </div>
         <RichEditor key={`${page.id}:${page.rev}`} content={page.content} onChange={(j) => onChange(page.id, j)} onError={setError} />
       </div>
+      {mnqOpen && <MnqCalculatorModal onClose={() => setMnqOpen(false)} showAnalyticsLink />}
       {dialog}
     </div>
   );

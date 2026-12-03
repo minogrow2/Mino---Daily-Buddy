@@ -16,6 +16,8 @@ export function AnalyticsView({
   currency,
   today,
   profitTarget,
+  hideCalendar = false,
+  onOpenCalendar,
 }: {
   trades: AnalyticsTrade[];
   startingBalance: number;
@@ -23,6 +25,8 @@ export function AnalyticsView({
   /** Today's trading day (YYYY-MM-DD), passed in by the client once data has loaded. */
   today: string;
   profitTarget: number | null;
+  hideCalendar?: boolean;
+  onOpenCalendar?: () => void;
 }) {
   const [mode, setMode] = useState<"equity" | "cumulative">("equity");
   const [day, setDay] = useState<string | null>(null);
@@ -86,30 +90,44 @@ export function AnalyticsView({
         {months.length ? <MonthlyChart data={months.map((m) => ({ ym: m.ym, net: m.net }))} currency={currency} /> : <Empty text="Monthly totals appear once trades are recorded." />}
       </div>
 
-      <div className="glass p-5">
-        <h3 className="font-display mb-3 text-xl">Monthly calendar</h3>
-        <p className="mb-3 text-xs text-muted">Green is a profitable day, red a losing day, and grey a day with no trades. Tap a day to see its trades.</p>
-        <MonthCalendar daily={daily} today={today} initialYm={today.slice(0, 7)} selected={day} onSelect={(d) => setDay(d === day ? null : d)} currency={currency} />
-        {day && (
-          <div className="mt-4 rounded-xl border border-line p-3" style={{ background: "var(--sage-fill)" }}>
-            <p className="mb-2 text-sm font-medium">{fmtDay(day, { weekday: "long", month: "short", day: "numeric", year: "numeric" })}</p>
-            {onDay.length === 0 ? (
-              <p className="text-sm text-muted">No trades on this day.</p>
-            ) : (
-              <ul className="space-y-1.5 text-sm">
-                {onDay.map((t) => (
-                  <li key={t.id} className="flex flex-wrap items-center gap-2">
-                    <span className="tag">{t.result || "No result"}</span>
-                    <span>{t.market || "No market"}</span>
-                    <span className="text-muted">{t.direction || ""}</span>
-                    <span className="ml-auto font-medium">{money(t.pl, currency)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+      {hideCalendar ? (
+        onOpenCalendar && (
+          <div className="glass flex flex-wrap items-center justify-between gap-3 p-4">
+            <div>
+              <h3 className="font-display text-lg">Monthly calendar</h3>
+              <p className="text-xs text-muted">View daily P/L tiles and click any day to jump into its TradeZella screenshots.</p>
+            </div>
+            <button type="button" className="btn btn-sage btn-sm" onClick={onOpenCalendar}>
+              Open Calendar tab →
+            </button>
           </div>
-        )}
-      </div>
+        )
+      ) : (
+        <div className="glass p-5">
+          <h3 className="font-display mb-3 text-xl">Monthly calendar</h3>
+          <p className="mb-3 text-xs text-muted">Green is a profitable day, red a losing day, and grey a day with no trades. Tap a day to see its trades.</p>
+          <MonthCalendar daily={daily} today={today} initialYm={today.slice(0, 7)} selected={day} onSelect={(d) => setDay(d === day ? null : d)} currency={currency} />
+          {day && (
+            <div className="mt-4 rounded-xl border border-line p-3" style={{ background: "var(--sage-fill)" }}>
+              <p className="mb-2 text-sm font-medium">{fmtDay(day, { weekday: "long", month: "short", day: "numeric", year: "numeric" })}</p>
+              {onDay.length === 0 ? (
+                <p className="text-sm text-muted">No trades on this day.</p>
+              ) : (
+                <ul className="space-y-1.5 text-sm">
+                  {onDay.map((t) => (
+                    <li key={t.id} className="flex flex-wrap items-center gap-2">
+                      <span className="tag">{t.result || "No result"}</span>
+                      <span>{t.market || "No market"}</span>
+                      <span className="text-muted">{t.direction || ""}</span>
+                      <span className="ml-auto font-medium">{money(t.pl, currency)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

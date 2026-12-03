@@ -14,9 +14,9 @@ function shift(ym: string, n: number) {
 }
 
 const TONE: Record<string, { bg: string; border: string }> = {
-  profit: { bg: "rgba(110,156,126,0.38)", border: "#6e9c7e" },
-  loss: { bg: "rgba(169,83,95,0.22)", border: "#a9535f" },
-  flat: { bg: "var(--sage-fill)", border: "#d6cdc4" },
+  profit: { bg: "color-mix(in srgb, var(--good) 24%, var(--surface))", border: "var(--good)" },
+  loss: { bg: "color-mix(in srgb, var(--rose) 20%, var(--surface))", border: "var(--rose)" },
+  flat: { bg: "var(--sage-fill)", border: "var(--line)" },
   none: { bg: "var(--sage-fill)", border: "transparent" },
 };
 
@@ -76,13 +76,16 @@ export function MonthCalendar({
               disabled={future}
               onClick={() => onSelect(day)}
               aria-label={`${day}${s ? `, net ${money(s.net, currency)}, ${s.count} trades` : ", no trades"}`}
-              className={`flex min-h-16 flex-col items-start rounded-xl border p-1.5 text-left transition hover:scale-[1.02] disabled:opacity-40 ${isSel ? "ring-2 ring-[var(--rose)]" : ""}`}
+              className={`flex min-h-18 flex-col items-start rounded-xl border p-1.5 text-left transition hover:scale-[1.02] disabled:opacity-40 ${isSel ? "ring-2 ring-[var(--rose)]" : ""}`}
               style={{ background: tone.bg, borderColor: tone.border }}
             >
-              <span className="text-xs font-medium text-fg">{Number(day.slice(8))}</span>
+              <div className="flex w-full items-center justify-between">
+                <span className="text-xs font-medium text-fg">{Number(day.slice(8))}</span>
+                {s && s.count > 0 && <span className="text-[10px] text-muted">{s.count}t</span>}
+              </div>
               {s && s.count > 0 && (
-                <span className="mt-auto w-full truncate text-[11px] font-medium" style={{ color: s.net < 0 ? "#7d2f3a" : s.net > 0 ? "#2f5a40" : "var(--muted)" }}>
-                  {money(s.net, currency)}
+                <span className="mt-auto w-full truncate text-[11px] font-semibold tabular-nums" style={{ color: s.net < 0 ? "var(--rose)" : s.net > 0 ? "var(--good)" : "var(--muted)" }}>
+                  {s.net > 0 ? "+" : ""}{money(s.net, currency)}
                 </span>
               )}
             </button>

@@ -19,7 +19,7 @@ type Order = { column: string; ascending?: boolean }[];
  * Loads rows from one table (optionally filtered to one parent) and fresh signed URLs for their screenshots.
  * Pass `filter` as null to load everything for the user (used by the strategy comparison).
  */
-export function useRows<T extends { id: string; screenshot_id?: string | null }>(table: string, filter: Filter, order: Order = []) {
+export function useRows<T extends { id: string; screenshot_id?: string | null; extra?: Record<string, unknown> | null }>(table: string, filter: Filter, order: Order = []) {
   const [rows, setRows] = useState<T[] | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +39,14 @@ export function useRows<T extends { id: string; screenshot_id?: string | null }>
     setError(null);
     const list = ((data ?? []) as Record<string, unknown>[]).map(normalizeNumbers) as unknown as T[];
     setRows(list);
-    const ids = list.map((r) => r.screenshot_id).filter((x): x is string => !!x);
+    const ids: string[] = [];
+    for (const r of list) {
+      if (r.screenshot_id) ids.push(r.screenshot_id);
+      const extraIds = r.extra && typeof r.extra === "object" ? r.extra.screenshot_ids : undefined;
+      if (Array.isArray(extraIds)) {
+        for (const id of extraIds) if (typeof id === "string" && id) ids.push(id);
+      }
+    }
     setUrls(ids.length ? await signedUrls(ids) : {});
   }, [key]);
 

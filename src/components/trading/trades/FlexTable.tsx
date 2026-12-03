@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import { uploadImage } from "@/lib/media";
 import { coerce, customId, csvCell, isComputed, money, numText, pctText, readValue, RESULTS, type ColumnDef } from "@/lib/trading/columns";
+import { tradeImageIds } from "@/lib/trading/mnq";
 import { ColumnSettings } from "./ColumnSettings";
 import { ErrorNote } from "@/components/ui/Modal";
 
-export type FlexRow = { id: string; created_at: string; screenshot_id?: string | null } & Record<string, unknown>;
+export type FlexRow = { id: string; created_at: string; screenshot_id?: string | null; extra?: Record<string, unknown> } & Record<string, unknown>;
 
 type Props = {
   scope: "backtest" | "live";
@@ -21,6 +22,7 @@ type Props = {
   onPatch: (id: string, patch: Record<string, unknown>) => Promise<void>;
   onDelete: (ids: string[]) => Promise<void>;
   onOpenScreenshot?: (url: string) => void;
+  onInspectRow?: (id: string) => void;
   csvName: string;
 };
 
@@ -141,6 +143,7 @@ export function FlexTable(p: Props) {
             <thead>
               <tr className="bg-surface-2 text-left text-xs text-muted">
                 <th className="w-10 px-2 py-2"><input type="checkbox" aria-label="Select all shown rows" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(shown.map((r) => r.id)))} /></th>
+                {p.onInspectRow && <th className="w-16 px-2 py-2 font-medium">View</th>}
                 {visible.map((c) => (
                   <th key={c.id} className="relative px-2 py-2 font-medium" style={{ width: wOf(c), minWidth: wOf(c) }}>
                     <button className="flex items-center gap-1 hover:text-fg" onClick={() => setSort((s) => (s?.key === c.id ? (s.dir === 1 ? { key: c.id, dir: -1 } : null) : { key: c.id, dir: 1 }))}>
@@ -170,9 +173,34 @@ export function FlexTable(p: Props) {
               {shown.map((r) => (
                 <tr key={r.id} className="border-t border-line align-top hover:bg-surface-2/60">
                   <td className="px-2 py-1.5"><input type="checkbox" aria-label="Select row" checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>
+                  {p.onInspectRow && (
+                    <td className="px-2 py-1.5">
+                      <button type="button" className="btn btn-sm" onClick={() => p.onInspectRow?.(r.id)}>Open</button>
+                    </td>
+                  )}
                   {visible.map((c) => (
                     <td key={c.id} className="px-2 py-1.5" style={{ width: wOf(c), minWidth: wOf(c) }}>
-                      <Cell row={r} col={c} display={displayValue(r, c)} selectOptions={c.options} urls={p.urls} onPatch={(patch) => run(() => p.onPatch(r.id, patch))} onOpen={p.onOpenScreenshot} onUpload={(file) => run(async () => { const id = await uploadImage(file); await p.onPatch(r.id, { screenshot_id: id }); })} />
+                      <Cell
+                        row={r}
+                        col={c}
+                        display={displayValue(r, c)}
+                        selectOptions={c.options}
+                        urls={p.urls}
+                        onPatch={(patch) => run(() => p.onPatch(r.id, patch))}
+                        onOpen={p.onOpenScreenshot}
+                        onInspect={p.onInspectRow ? () => p.onInspectRow?.(r.id) : undefined}
+                        onUpload={(file) =>
+                          run(async () => {
+                            const id = await uploadImage(file);
+                            const existing = tradeImageIds(r);
+                            const nextIds = [...existing, id];
+                            await p.onPatch(r.id, {
+                              screenshot_id: r.screenshot_id ?? id,
+                              extra: { ...(r.extra ?? {}), screenshot_ids: nextIds },
+                            });
+                          })
+                        }
+                      />
                     </td>
                   ))}
                 </tr>
@@ -189,10 +217,10 @@ export function FlexTable(p: Props) {
 }
 
 function Cell({
-  row, col, display, selectOptions, urls, onPatch, onOpen, onUpload,
+  row, col, display, selectOptions, urls, onPatch, onOpen, onInspect, onUpload,
 }: {
   row: FlexRow; col: ColumnDef; display: string; selectOptions?: string[]; urls: Record<string, string>;
-  onPatch: (patch: Record<string, unknown>) => void; onOpen?: (url: string) => void; onUpload: (f: File) => void;
+  onPatch: (patch: Record<string, unknown>) => void; onOpen?: (url: string) => void; onInspect?: () => void; onUpload: (f: File) => void;
 }) {
   const raw = readValue(row, col);
   const cls = "w-full rounded-lg bg-transparent px-1.5 py-1 outline-none focus:bg-surface focus:ring-2 focus:ring-[var(--sage)]";
@@ -201,18 +229,29 @@ function Cell({
   if (col.id === "no" || col.id === "created" || col.id === "pct" || isComputed(col)) return <span className="px-1.5 text-muted">{display}</span>;
 
   if (col.type === "image") {
-    const id = row.screenshot_id as string | null | undefined;
+    const imgIds = tradeImageIds(row);
+    const id = imgIds[0];
     const url = id ? urls[id] : undefined;
     return (
       <div className="flex items-center gap-2">
         {url ? (
-          <button type="button" aria-label="Open screenshot" onClick={() => (onOpen ? onOpen(url) : window.open(url, "_blank", "noopener"))} className="block h-12 w-16 overflow-hidden rounded-md border border-line">
+          <button
+            type="button"
+            aria-label="Open screenshot"
+            onClick={() => (onInspect ? onInspect() : onOpen ? onOpen(url) : window.open(url, "_blank", "noopener"))}
+            className="relative block h-12 w-16 overflow-hidden rounded-md border border-line"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={url} alt="Trade screenshot" className="h-full w-full object-cover" />
+            {imgIds.length > 1 && (
+              <span className="absolute right-0.5 bottom-0.5 rounded bg-black/70 px-1 text-[10px] font-semibold text-white">
+                +{imgIds.length - 1}
+              </span>
+            )}
           </button>
         ) : <span className="text-xs text-muted">No image</span>}
         <label className="btn btn-sm cursor-pointer">
-          {url ? "Replace" : "Upload"}
+          {url ? "+ Add" : "Upload"}
           <input type="file" accept="image/*" className="sr-only" aria-label="Upload screenshot for row" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onUpload(f); }} />
         </label>
       </div>
