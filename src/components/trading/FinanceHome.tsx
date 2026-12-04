@@ -84,14 +84,11 @@ export function FinanceHome() {
   return (
     <div className="ft-bg">
       <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
-        <header className="glass glass-pink p-6">
+        <header className="glass glass-pink p-5">
           <span className="tape tape-left" aria-hidden />
-          <p className="text-sm text-muted">My Goals → Finance Trading</p>
-          <h1 className="font-display mt-1 text-4xl">Finance Trading</h1>
-          <p className="mt-2 max-w-2xl text-muted">
-            Learn financial markets, build and test strategies, and keep a calm record of the work. Learning, documenting and backtesting all count as progress.
-          </p>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <p className="text-xs text-muted">My Goals → Finance Trading</p>
+          <h1 className="font-display mt-0.5 text-3xl sm:text-4xl">Finance Trading</h1>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Milestone progress" value={ms.length ? `${pct}%` : "—"} sub={ms.length ? `${done} of ${ms.length}` : "No milestones yet"} />
             <Stat label="Completed milestones" value={String(done)} />
             <Stat label="Recorded activities" value={acts ? String(acts.length) : "…"} sub={`${last30Days} active day${last30Days === 1 ? "" : "s"} in the last 30`} />

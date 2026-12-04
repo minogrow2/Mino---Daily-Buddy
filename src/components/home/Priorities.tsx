@@ -79,18 +79,18 @@ export function Priorities({ ctx }: { ctx: HomeCtx }) {
   return (
     <Card id="priorities" title="Today’s priorities" eyebrow={`${priorities.length} of ${MAX_PRIORITIES} priorities`}>
       <ErrorNote error={err} />
-      {priorities.length ? (
-        <ol className="list" style={{ paddingLeft: 18 }}>
-          {priorities.map((t) => (
-            <li key={t.id} className={t.done ? "done" : ""} style={{ padding: "4px 0" }}>
-              {t.title}
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="muted small">Star up to three tasks below to make them today’s priorities.</p>
+      {priorities.length > 0 && (
+        <>
+          <ol className="list" style={{ paddingLeft: 18 }}>
+            {priorities.map((t) => (
+              <li key={t.id} className={t.done ? "done" : ""} style={{ padding: "4px 0" }}>
+                {t.title}
+              </li>
+            ))}
+          </ol>
+          <div style={{ height: 14 }} />
+        </>
       )}
-      <div style={{ height: 14 }} />
 
       <ul className="list">
         {tasks.map((t, i) => (

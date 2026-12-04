@@ -291,7 +291,6 @@ export function GoalNotes({ goal, name }: { goal: GoalKey; name: string }) {
                 }}
               />
             </label>
-            <span className="small muted">Photos are saved to your account.</span>
           </div>
           {view.photoIds.length > 0 && (
             <div className="photo-grid">

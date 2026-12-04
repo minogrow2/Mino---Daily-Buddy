@@ -93,10 +93,7 @@ export function AnalyticsView({
       {hideCalendar ? (
         onOpenCalendar && (
           <div className="glass flex flex-wrap items-center justify-between gap-3 p-4">
-            <div>
-              <h3 className="font-display text-lg">Monthly calendar</h3>
-              <p className="text-xs text-muted">View daily P/L tiles and click any day to jump into its TradeZella screenshots.</p>
-            </div>
+            <h3 className="font-display text-lg">Monthly calendar</h3>
             <button type="button" className="btn btn-sage btn-sm" onClick={onOpenCalendar}>
               Open Calendar tab →
             </button>
@@ -105,7 +102,6 @@ export function AnalyticsView({
       ) : (
         <div className="glass p-5">
           <h3 className="font-display mb-3 text-xl">Monthly calendar</h3>
-          <p className="mb-3 text-xs text-muted">Green is a profitable day, red a losing day, and grey a day with no trades. Tap a day to see its trades.</p>
           <MonthCalendar daily={daily} today={today} initialYm={today.slice(0, 7)} selected={day} onSelect={(d) => setDay(d === day ? null : d)} currency={currency} />
           {day && (
             <div className="mt-4 rounded-xl border border-line p-3" style={{ background: "var(--sage-fill)" }}>

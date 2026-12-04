@@ -19,9 +19,6 @@ export function Suggestions({ ctx }: { ctx: HomeCtx }) {
           </li>
         )}
       </ul>
-      <p className="small muted" style={{ marginTop: 8 }}>
-        Based on your checklist, tasks, mood and recent activity. Suggestions only; nothing is judged.
-      </p>
     </Card>
   );
 }

@@ -351,10 +351,7 @@ export function AnalyticsHome() {
                   <div className="space-y-4">
                     <div className="glass rounded-[24px] p-5">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h3 className="font-display text-2xl">Monthly Trade Calendar</h3>
-                          <p className="text-xs text-muted">Tap any day to preview its trades and open them in TradeZella.</p>
-                        </div>
+                        <h3 className="font-display text-2xl">Monthly Trade Calendar</h3>
                         <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
                           Log via MNQ Sizer
                         </button>
@@ -465,7 +462,6 @@ export function AnalyticsHome() {
 
                 {tab === "compare" && (
                   <div className="glass overflow-x-auto rounded-[24px] p-5">
-                    <p className="mb-3 text-sm text-muted">Each row uses only that strategy’s trades and starting balance.</p>
                     <table className="w-full min-w-max text-sm">
                       <thead>
                         <tr className="text-left text-xs text-muted">

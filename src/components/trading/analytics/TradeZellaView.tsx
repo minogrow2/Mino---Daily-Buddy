@@ -12,7 +12,8 @@ import { fmtDay } from "@/lib/dates";
 
 export type BacktestTradeRow = {
   id: string;
-  strategy_id: string;
+  strategy_id?: string;
+  account_id?: string;
   trade_date: string;
   position: number;
   created_at: string;
@@ -21,6 +22,9 @@ export type BacktestTradeRow = {
   session: string;
   direction: string;
   lot_size: number | null;
+  stop_loss?: number | null;
+  take_profit?: number | null;
+  fee?: number;
   rr: number | null;
   result: string;
   pl: number;
@@ -29,7 +33,10 @@ export type BacktestTradeRow = {
   extra: Record<string, unknown>;
 };
 
+export type TradeViewRow = BacktestTradeRow;
+
 type Props = {
+  scope?: "backtest" | "live";
   strategyName: string;
   columns: ColumnDef[];
   rows: BacktestTradeRow[];
@@ -42,11 +49,14 @@ type Props = {
   onCreate: () => Promise<string | void>;
   onPatch: (id: string, patch: Record<string, unknown>) => Promise<void>;
   onDelete: (ids: string[]) => Promise<void>;
+  /** When provided (Live Trading), connects this trade's Notes directly to its dedicated page in the Docs Logger. */
+  onOpenTradeDoc?: (trade: BacktestTradeRow) => Promise<void> | void;
 };
 
 type SideTab = "stats" | "notes" | "photos";
 
 export function TradeZellaView({
+  scope = "backtest",
   strategyName,
   columns,
   rows,
@@ -59,6 +69,7 @@ export function TradeZellaView({
   onCreate,
   onPatch,
   onDelete,
+  onOpenTradeDoc,
 }: Props) {
   const [q, setQ] = useState("");
   const [resultFilter, setResultFilter] = useState("");
@@ -234,11 +245,17 @@ export function TradeZellaView({
     if (!trade) return;
     const curMnq = (trade.extra?.mnq as Record<string, unknown> | undefined) ?? {};
     const numVal = rawVal.trim() === "" ? null : Number(rawVal);
-    const nextMnq = { ...curMnq, [field]: numVal !== null && Number.isFinite(numVal) ? numVal : null };
-    void run(() => onPatch(trade.id, { extra: { ...(trade.extra ?? {}), mnq: nextMnq } }));
+    const clean = numVal !== null && Number.isFinite(numVal) ? numVal : null;
+    const nextMnq = { ...curMnq, [field]: clean };
+    const patch: Record<string, unknown> = { extra: { ...(trade.extra ?? {}), mnq: nextMnq } };
+    if (scope === "live" && field === "stopPrice") patch.stop_loss = clean && clean > 0 ? clean : null;
+    if (scope === "live" && field === "tgtPrice") patch.take_profit = clean && clean > 0 ? clean : null;
+    void run(() => onPatch(trade.id, patch));
   }
 
   const mnqMeta = (trade?.extra?.mnq as Record<string, unknown> | undefined) ?? {};
+  const displayTarget = scope === "live" ? (trade?.take_profit ?? mnqMeta.tgtPrice) : mnqMeta.tgtPrice;
+  const displayStop = scope === "live" ? (trade?.stop_loss ?? mnqMeta.stopPrice) : mnqMeta.stopPrice;
   const rating = typeof trade?.extra?.rating === "number" ? trade.extra.rating : 0;
   const pctChange = trade ? pctById[trade.id] : null;
   const tradeNumber = trade ? rows.findIndex((r) => r.id === trade.id) + 1 : 0;
@@ -514,7 +531,7 @@ export function TradeZellaView({
               {(
                 [
                   ["stats", "Stats"],
-                  ["notes", "Notes"],
+                  ["notes", onOpenTradeDoc ? "Docs" : "Notes"],
                   ["photos", `Photos (${imgIds.length})`],
                 ] as const
               ).map(([k, l]) => (
@@ -563,12 +580,12 @@ export function TradeZellaView({
                       <label className="block text-[11px] font-bold" style={{ color: "var(--good)" }} htmlFor="tz-tgt">Target</label>
                       <input
                         id="tz-tgt"
-                        key={`${trade.id}-tgt-${String(mnqMeta.tgtPrice ?? "")}`}
+                        key={`${trade.id}-tgt-${String(displayTarget ?? "")}`}
                         className="mt-1 w-full rounded-lg bg-surface px-1.5 py-1 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--good)]"
                         type="number"
                         step="any"
                         placeholder="—"
-                        defaultValue={mnqMeta.tgtPrice != null ? String(mnqMeta.tgtPrice) : ""}
+                        defaultValue={displayTarget != null ? String(displayTarget) : ""}
                         onBlur={(e) => patchMnqField("tgtPrice", e.target.value)}
                       />
                     </div>
@@ -576,12 +593,12 @@ export function TradeZellaView({
                       <label className="block text-[11px] font-bold" style={{ color: "var(--rose)" }} htmlFor="tz-stop">Stop</label>
                       <input
                         id="tz-stop"
-                        key={`${trade.id}-stop-${String(mnqMeta.stopPrice ?? "")}`}
+                        key={`${trade.id}-stop-${String(displayStop ?? "")}`}
                         className="mt-1 w-full rounded-lg bg-surface px-1.5 py-1 text-sm font-semibold text-fg tabular-nums outline-none ring-1 ring-transparent focus:ring-[var(--rose)]"
                         type="number"
                         step="any"
                         placeholder="—"
-                        defaultValue={mnqMeta.stopPrice != null ? String(mnqMeta.stopPrice) : ""}
+                        defaultValue={displayStop != null ? String(displayStop) : ""}
                         onBlur={(e) => patchMnqField("stopPrice", e.target.value)}
                       />
                     </div>
@@ -625,6 +642,22 @@ export function TradeZellaView({
 
             {sideTab === "notes" && (
               <div className="space-y-4">
+                {onOpenTradeDoc && (
+                  <div className="space-y-2.5 rounded-[20px] border border-line p-3.5" style={{ background: "var(--surface)" }}>
+                    <div className="font-display text-base text-fg">Daily Trade Log Page</div>
+                    <p className="text-xs text-muted">
+                      Open this trade’s full page in Docs Logger for images, fonts, sizes, dividers, tables, and PDF/Word export.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void run(async () => { await onOpenTradeDoc(trade); })}
+                      className="btn btn-sage btn-sm w-full"
+                    >
+                      View / Edit Full Docs →
+                    </button>
+                  </div>
+                )}
                 {noteCols.map((c) => {
                   const val = String(readValue(trade, c) ?? "");
                   return (
@@ -640,7 +673,7 @@ export function TradeZellaView({
                     </div>
                   );
                 })}
-                {noteCols.length === 0 && (
+                {noteCols.length === 0 && !onOpenTradeDoc && (
                   <p className="py-4 text-center text-sm text-muted">Enable a Long text column in Columns to write notes here.</p>
                 )}
               </div>
@@ -868,28 +901,45 @@ export function TradeZellaView({
               </div>
             )}
 
-            {/* Rich Text Notes Preview / Quick Edit Card below the Chart */}
-            {sideTab === "stats" && (
-              <div className="mt-3 rounded-[20px] border border-line px-4 py-3.5" style={{ background: "var(--surface)" }}>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <span className="font-display text-base text-fg">Trade Notes</span>
-                  <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
-                    {hasExplanation ? "Edit rich notes ✎" : "+ Write notes"}
-                  </button>
+            {/* Rich Text Notes / Full Docs Preview Card below the Chart */}
+            {sideTab === "stats" && (() => {
+              const linkedPageId = typeof trade.extra?.doc_page_id === "string" ? trade.extra.doc_page_id : null;
+              const showRich = hasExplanation || !!linkedPageId;
+              return (
+                <div className="mt-3 rounded-[20px] border border-line px-4 py-3.5" style={{ background: "var(--surface)" }}>
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-display text-base text-fg">{onOpenTradeDoc ? "Trade Docs Note" : "Trade Notes"}</span>
+                    <div className="flex items-center gap-2">
+                      {onOpenTradeDoc ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void run(async () => { await onOpenTradeDoc(trade); })}
+                          className="btn btn-sage btn-sm"
+                        >
+                          View docs →
+                        </button>
+                      ) : (
+                        <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
+                          {hasExplanation ? "Edit rich notes ✎" : "+ Write notes"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {showRich ? (
+                    <TradeNotesPreview key={`${trade.id}-${linkedPageId ?? "html"}`} value={trade.explanation} docPageId={linkedPageId} />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => (onOpenTradeDoc ? void run(async () => { await onOpenTradeDoc(trade); }) : setSideTab("notes"))}
+                      className="w-full rounded-xl border border-dashed border-line px-3 py-3 text-left text-sm text-muted transition hover:border-[var(--rose)] hover:text-fg"
+                    >
+                      {onOpenTradeDoc ? "+ Open full page in Docs Logger" : "+ Write notes"}
+                    </button>
+                  )}
                 </div>
-                {hasExplanation ? (
-                  <TradeNotesPreview key={`${trade.id}-preview`} value={trade.explanation} />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setSideTab("notes")}
-                    className="w-full rounded-xl border border-dashed border-line px-3 py-3 text-left text-sm text-muted transition hover:border-[var(--rose)] hover:text-fg"
-                  >
-                    Add your setup reasoning, checklist, or lessons…
-                  </button>
-                )}
-              </div>
-            )}
+              );
+            })()}
           </section>
         </div>
       )}
@@ -944,7 +994,7 @@ export function TradeZellaView({
 
       {colSettings && (
         <ColumnSettings
-          scope="backtest"
+          scope={scope}
           columns={columns}
           onClose={() => setColSettings(false)}
           onSave={async (next) => {
@@ -984,15 +1034,15 @@ function SideField({
         : undefined;
 
   const inputCls =
-    "w-full min-w-0 rounded-xl border border-transparent bg-surface-2/85 px-2.5 py-1 text-right text-[15px] font-semibold text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
+    "w-full min-w-0 rounded-xl border border-transparent bg-surface-2/85 px-2 py-1 text-right text-[13px] font-semibold text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface";
 
   if (col.type === "date") {
     return (
-      <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-0.5 text-[15px]">
-        <span className="shrink-0 text-sm font-medium text-muted">{col.label}</span>
+      <div className="flex items-center justify-between gap-2 rounded-xl px-1 py-0.5 text-xs">
+        <span className="shrink-0 text-xs font-medium text-muted">{col.label}</span>
         <input
           type="date"
-          className="w-36 rounded-xl border border-transparent bg-surface-2/85 px-2 py-1 text-right text-sm font-semibold text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface"
+          className="w-32 rounded-xl border border-transparent bg-surface-2/85 px-2 py-1 text-right text-xs font-semibold text-fg outline-none transition hover:border-line focus:border-[var(--rose)] focus:bg-surface"
           aria-label={col.label}
           value={strVal}
           onChange={(e) => onCommit(e.target.value)}
@@ -1002,8 +1052,8 @@ function SideField({
   }
 
   return (
-    <div className="grid grid-cols-[88px_1fr] items-center gap-2 rounded-xl px-1 py-0.5 text-[15px]">
-      <span className="truncate text-sm font-medium text-muted" title={col.label}>{col.label}</span>
+    <div className="grid grid-cols-[84px_1fr] items-center gap-2 rounded-xl px-1 py-0.5 text-[13px]">
+      <span className="truncate text-xs font-medium text-muted" title={col.label}>{col.label}</span>
       {col.type === "select" ? (
         <select className={inputCls} style={accentStyle} aria-label={col.label} value={strVal} onChange={(e) => onCommit(e.target.value)}>
           <option value="">—</option>

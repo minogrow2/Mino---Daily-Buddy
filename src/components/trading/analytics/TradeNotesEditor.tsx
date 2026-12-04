@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extension-placeholder";
+import { buildExtensions } from "@/components/editor/extensions";
+import { createClient } from "@/lib/supabase/client";
+import { hydrate, mediaIdsIn, signedUrls } from "@/lib/media";
 
 /** Converts legacy plain-text notes into basic HTML paragraphs so TipTap displays them cleanly. */
 export function toEditorHtml(raw: string): string {
@@ -18,7 +21,7 @@ export function toEditorHtml(raw: string): string {
     .join("");
 }
 
-function makeExtensions(placeholder: string) {
+function makeCompactExtensions(placeholder: string) {
   return [
     StarterKit.configure({
       heading: false,
@@ -105,7 +108,7 @@ export function TradeNotesEditor({
   }, []);
 
   const editor = useEditor({
-    extensions: makeExtensions(placeholder),
+    extensions: makeCompactExtensions(placeholder),
     content: toEditorHtml(value),
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
@@ -179,11 +182,41 @@ export function TradeNotesEditor({
   );
 }
 
-/** Read-only rich-text preview using TipTap so HTML is rendered safely and matches editor styling. */
-export function TradeNotesPreview({ value }: { value: string }) {
+/**
+ * Full-fidelity read-only rich text preview using the exact same TipTap extensions as Docs Logger
+ * (bold, italic, underline, checklist, images, font family, font size, alignment, color, highlight, tables).
+ * When `docPageId` is provided, loads and hydrates the full TipTap JSON page directly from `trading_document_pages`.
+ */
+export function TradeNotesPreview({ value, docPageId }: { value: string; docPageId?: string | null }) {
+  const [docContent, setDocContent] = useState<{ id: string; json: JSONContent } | null>(null);
+
+  useEffect(() => {
+    if (!docPageId) return;
+    let alive = true;
+    (async () => {
+      const { data } = await createClient()
+        .from("trading_document_pages")
+        .select("content")
+        .eq("id", docPageId)
+        .maybeSingle();
+      if (!alive || !data?.content) return;
+      const raw = data.content as JSONContent;
+      const ids = mediaIdsIn(raw);
+      const urls = ids.length ? await signedUrls(ids) : {};
+      if (!alive) return;
+      setDocContent({ id: docPageId, json: hydrate(raw, urls) });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [docPageId]);
+
+  const resolvedContent: JSONContent | string =
+    docPageId && docContent?.id === docPageId ? docContent.json : toEditorHtml(value);
+
   const editor = useEditor({
-    extensions: makeExtensions(""),
-    content: toEditorHtml(value),
+    extensions: buildExtensions("full", ""),
+    content: resolvedContent,
     editable: false,
     immediatelyRender: false,
     editorProps: {
@@ -195,11 +228,8 @@ export function TradeNotesPreview({ value }: { value: string }) {
 
   useEffect(() => {
     if (!editor) return;
-    const next = toEditorHtml(value);
-    if (editor.getHTML() !== next) {
-      editor.commands.setContent(next, { emitUpdate: false });
-    }
-  }, [editor, value]);
+    editor.commands.setContent(resolvedContent, { emitUpdate: false });
+  }, [editor, resolvedContent]);
 
   if (!editor) return null;
   return (

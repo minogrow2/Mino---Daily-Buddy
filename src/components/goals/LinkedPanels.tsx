@@ -44,7 +44,7 @@ export function ReadingPanel() {
   return (
     <Card eyebrow="Library" title="Watch and read" right={<Link className="wbtn soft small" href="/library">Open library</Link>}>
       <p className="small muted">
-        {items.length} items saved. {completed} completed. Track meaningful content, not hours.
+        {items.length} items saved · {completed} completed
       </p>
     </Card>
   );

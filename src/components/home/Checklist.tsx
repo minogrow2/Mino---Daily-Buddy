@@ -88,8 +88,7 @@ export function Checklist({ ctx }: { ctx: HomeCtx }) {
           );
         })}
       </ul>
-      <div className="row-inline" style={{ marginTop: 12, justifyContent: "space-between" }}>
-        <span className="small muted">Resets each day. Past days stay in your calendar.</span>
+      <div className="row-inline" style={{ marginTop: 12, justifyContent: "flex-end" }}>
         <button type="button" className="wbtn soft small" onClick={() => setAdding(true)}>
           + Add habit
         </button>

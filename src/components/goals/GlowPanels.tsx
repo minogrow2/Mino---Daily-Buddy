@@ -119,9 +119,6 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
           })}
           {d.habits.length === 0 && <li className="empty">No habits yet. Add the small things that help you feel good.</li>}
         </ul>
-        <p className="small muted" style={{ marginTop: 10 }}>
-          Consistency over extremes. Nothing here is about appearance-based guilt.
-        </p>
       </Card>
 
       <Card

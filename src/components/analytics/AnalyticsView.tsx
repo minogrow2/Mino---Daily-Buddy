@@ -112,7 +112,6 @@ export function AnalyticsView() {
             </Card>
             <Card eyebrow="Daily" title="Habits maintained">
               <LineChart label="Habits maintained" labels={f.labels} values={f.habitShare} />
-              <p className="small muted ana-note">Share of your daily core habits checked each day.</p>
             </Card>
             <Card eyebrow="Daily" title="Learning minutes">
               <BarChart

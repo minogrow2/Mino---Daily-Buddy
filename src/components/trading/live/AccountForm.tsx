@@ -5,23 +5,23 @@ import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Modal, ErrorNote } from "@/components/ui/Modal";
-import type { Account } from "./useLiveData";
+import type { Account, AccountType } from "./useLiveData";
 
 type Values = {
-  firm: string; label: string; currency: string; size: string; start: string; target: string; maxTrades: string;
+  firm: string; label: string; accountType: AccountType; currency: string; size: string; start: string; target: string; maxTrades: string;
   dailyAmt: string; dailyPct: string; overallAmt: string; overallPct: string; drawdown: "static" | "trailing";
   basis: "account_size" | "balance";
   floating: boolean; fees: boolean; tz: string; resetTime: string; warnLow: string; warnHigh: string; notes: string;
 };
 
 const blank: Values = {
-  firm: "", label: "", currency: "USD", size: "", start: "", target: "", maxTrades: "",
+  firm: "", label: "", accountType: "prop_firm", currency: "USD", size: "", start: "", target: "", maxTrades: "",
   dailyAmt: "", dailyPct: "5", overallAmt: "", overallPct: "10", drawdown: "static", basis: "account_size",
   floating: false, fees: false, tz: "America/New_York", resetTime: "17:00", warnLow: "70", warnHigh: "85", notes: "",
 };
 
 const fromAccount = (a: Account): Values => ({
-  firm: a.firm_name, label: a.account_label, currency: a.currency, size: String(a.account_size), start: String(a.starting_balance),
+  firm: a.firm_name, label: a.account_label, accountType: a.account_type ?? "prop_firm", currency: a.currency, size: String(a.account_size), start: String(a.starting_balance),
   target: a.profit_target == null ? "" : String(a.profit_target), maxTrades: a.max_trades_per_day == null ? "" : String(a.max_trades_per_day),
   dailyAmt: a.max_daily_loss == null ? "" : String(a.max_daily_loss), dailyPct: a.max_daily_loss_pct == null ? "" : String(a.max_daily_loss_pct),
   overallAmt: a.max_overall_loss == null ? "" : String(a.max_overall_loss), overallPct: a.max_overall_loss_pct == null ? "" : String(a.max_overall_loss_pct),
@@ -99,7 +99,7 @@ export function AccountForm({ account, onClose, onSaved }: { account: Account | 
     setBusy(true);
     setError(null);
     const row = {
-      firm_name: v.firm.trim(), account_label: v.label.trim(), currency: v.currency,
+      firm_name: v.firm.trim(), account_label: v.label.trim(), account_type: v.accountType, currency: v.currency,
       account_size: Number(v.size), starting_balance: Number(v.start.trim() === "" ? v.size : v.start),
       max_daily_loss: opt(v.dailyAmt), max_daily_loss_pct: opt(v.dailyPct),
       max_overall_loss: opt(v.overallAmt), max_overall_loss_pct: opt(v.overallPct),
@@ -138,7 +138,7 @@ export function AccountForm({ account, onClose, onSaved }: { account: Account | 
   );
 
   return (
-    <Modal title={account ? "Edit account and risk rules" : "New prop firm account"} onClose={onClose} wide>
+    <Modal title={account ? "Edit account and risk rules" : "New trading account"} onClose={onClose} wide>
       <form onSubmit={onSubmit} className="space-y-5">
         <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <ol className="flex flex-wrap gap-3" aria-label="Setup steps">
@@ -152,8 +152,33 @@ export function AccountForm({ account, onClose, onSaved }: { account: Account | 
 
         {step === 0 && (
           <fieldset className="grid gap-3 sm:grid-cols-2">
-            {field("a-firm", "Prop firm", { value: v.firm, maxLength: 120, onChange: (e) => set("firm", e.target.value), autoFocus: !account })}
-            {field("a-label", "Account label (optional)", { value: v.label, maxLength: 120, placeholder: "e.g. Challenge #2", onChange: (e) => set("label", e.target.value) })}
+            <div className="sm:col-span-2">
+              <div className="label">Account type</div>
+              <div className="grid grid-cols-3 gap-1.5 rounded-2xl p-1" style={{ background: "var(--surface-2)" }}>
+                {(
+                  [
+                    ["prop_firm", "Prop Firm"],
+                    ["demo", "Demo · Forward"],
+                    ["personal_live", "Personal Live"],
+                  ] as const
+                ).map(([val, lbl]) => {
+                  const active = v.accountType === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => set("accountType", val)}
+                      className={`rounded-xl py-1.5 text-xs font-semibold transition ${active ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"}`}
+                    >
+                      {lbl}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {field("a-firm", v.accountType === "prop_firm" ? "Prop firm" : "Broker / Account name", { value: v.firm, maxLength: 120, onChange: (e) => set("firm", e.target.value), autoFocus: !account })}
+            {field("a-label", "Account label (optional)", { value: v.label, maxLength: 120, placeholder: "e.g. Flex 25K #1", onChange: (e) => set("label", e.target.value) })}
             <div>
               <label className="label" htmlFor="a-cur">Currency</label>
               <select id="a-cur" className="input" value={v.currency} onChange={(e) => set("currency", e.target.value)}>

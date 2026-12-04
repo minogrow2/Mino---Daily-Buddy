@@ -112,9 +112,6 @@ export function ScreenTimeView() {
               <div className="v">{s.logged}/7</div>
             </div>
           </div>
-          <p className="small muted">
-            Averages use only the days you logged. Change compares this week’s average with the week before.
-          </p>
 
           <div className="grid two">
             <Card title="This week against last week" eyebrow="Minutes per day">

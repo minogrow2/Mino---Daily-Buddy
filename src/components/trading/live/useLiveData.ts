@@ -3,10 +3,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
+export type AccountType = "prop_firm" | "demo" | "personal_live";
+
+export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
+  prop_firm: "Prop Firm",
+  demo: "Demo · Forward",
+  personal_live: "Personal Live",
+};
+
 export type Account = {
   id: string;
   firm_name: string;
   account_label: string;
+  account_type?: AccountType;
   currency: string;
   account_size: number;
   starting_balance: number;
@@ -38,6 +47,7 @@ const NUMERIC = ["account_size", "starting_balance", "max_daily_loss", "max_dail
 function toAccount(row: Record<string, unknown>): Account {
   const out = { ...row } as Record<string, unknown>;
   for (const k of NUMERIC) if (out[k] !== null && out[k] !== undefined) out[k] = Number(out[k]);
+  if (out.account_type !== "demo" && out.account_type !== "personal_live") out.account_type = "prop_firm";
   return out as unknown as Account;
 }
 

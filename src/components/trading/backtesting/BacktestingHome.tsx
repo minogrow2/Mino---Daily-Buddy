@@ -30,9 +30,6 @@ export function BacktestingHome() {
               <h1 className="font-display text-3xl sm:text-4xl">Backtesting Logger</h1>
             </div>
           </div>
-          <p className="px-5 py-3.5 text-sm text-muted">
-            Write up each backtesting session with screenshots and lessons, and pop open the MNQ Sizer anytime to log trades straight into Analytics.
-          </p>
         </header>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5">

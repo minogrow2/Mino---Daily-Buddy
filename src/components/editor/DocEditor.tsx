@@ -24,11 +24,17 @@ export function DocEditor({
   backHref,
   backLabel,
   showMnqCalculator = false,
+  onBack,
+  onOpenCalculator,
 }: {
   documentId: string;
-  backHref: string;
+  backHref?: string;
   backLabel: string;
   showMnqCalculator?: boolean;
+  /** When set, renders inline inside a parent tab and calls onBack instead of navigating. */
+  onBack?: () => void;
+  /** Optional custom handler for the MNQ Sizer button (e.g. Live Trading account sizer). */
+  onOpenCalculator?: () => void;
 }) {
   const sb = useMemo(() => createClient(), []);
   const [title, setTitle] = useState("");
@@ -245,11 +251,28 @@ export function DocEditor({
     }
   }
 
+  const backButton = onBack ? (
+    <button
+      type="button"
+      className="btn btn-sm"
+      onClick={() => {
+        void flush();
+        onBack();
+      }}
+    >
+      ← {backLabel}
+    </button>
+  ) : (
+    <Link href={backHref ?? "/goals/finance-trading"} onClick={() => flush()} className="btn btn-sm">
+      ← {backLabel}
+    </Link>
+  );
+
   if (missing)
     return (
       <div className="mx-auto max-w-xl p-10 text-center">
         <p className="mb-4">This document doesn’t exist or isn’t yours.</p>
-        <Link className="btn" href={backHref}>← {backLabel}</Link>
+        {backButton}
       </div>
     );
   if (!pages || !active)
@@ -259,13 +282,11 @@ export function DocEditor({
   const status = save === "saving" ? "Saving…" : save === "error" ? "Not saved" : save === "saved" ? "All changes saved" : updated ? `Last saved ${fmtStamp(updated)}` : "";
 
   return (
-    <div className="ft-bg min-h-screen">
-      <div className="mx-auto max-w-4xl px-3 py-5 sm:px-6">
+    <div className={onBack ? "" : "ft-bg min-h-screen"}>
+      <div className={onBack ? "space-y-1" : "mx-auto max-w-4xl px-3 py-5 sm:px-6"}>
         {/* Slim top utility bar */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <Link href={backHref} onClick={() => flush()} className="btn btn-sm">
-            ← {backLabel}
-          </Link>
+          {backButton}
 
           <div className="flex flex-wrap items-center gap-2">
             {status && (
@@ -277,8 +298,12 @@ export function DocEditor({
                 {status}
               </span>
             )}
-            {showMnqCalculator && (
-              <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
+            {(showMnqCalculator || onOpenCalculator) && (
+              <button
+                type="button"
+                className="btn btn-sage btn-sm"
+                onClick={() => (onOpenCalculator ? onOpenCalculator() : setMnqOpen(true))}
+              >
                 MNQ Sizer
               </button>
             )}
@@ -359,7 +384,7 @@ export function DocEditor({
         </div>
         <RichEditor key={`${page.id}:${page.rev}`} content={page.content} onChange={(j) => onChange(page.id, j)} onError={setError} />
       </div>
-      {mnqOpen && <MnqCalculatorModal onClose={() => setMnqOpen(false)} showAnalyticsLink />}
+      {mnqOpen && !onOpenCalculator && <MnqCalculatorModal onClose={() => setMnqOpen(false)} showAnalyticsLink />}
       {dialog}
     </div>
   );

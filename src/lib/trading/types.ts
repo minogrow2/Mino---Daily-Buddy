@@ -1,10 +1,11 @@
 export type Activity = { id: string; day: string; category: string; title: string; minutes: number; note: string };
 export type Milestone = { id: string; title: string; horizon: string; due_day: string | null; done: boolean; created_at: string };
 export type Resource = { id: string; title: string; url: string; created_at: string };
-export type DocKind = "concept" | "backtest" | "template";
+export type DocKind = "concept" | "backtest" | "template" | "live_log" | "live_note";
 export type TradingDoc = {
   id: string;
   kind: DocKind;
+  account_id?: string | null;
   title: string;
   description: string;
   category: string;

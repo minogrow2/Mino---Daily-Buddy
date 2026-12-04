@@ -262,7 +262,8 @@ textarea.winput { resize: vertical; min-height: 96px; }
     padding: 24px 12px; border-right: 1px solid var(--line);
   }
   .bottom-nav { display: none; }
-  .main { padding-top: 28px; padding-right: 8px; }
+  .topbar { display: none; }
+  .main { padding-top: 10px; padding-right: 8px; }
   .grid.two { grid-template-columns: 1fr 1fr; }
   .grid.three { grid-template-columns: repeat(3, 1fr); }
   .moods { grid-template-columns: repeat(8, 1fr); }

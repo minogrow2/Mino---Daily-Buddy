@@ -45,7 +45,6 @@ export function GoalPage({ goal, panels }: { goal: GoalKey; panels?: ReactNode }
           {g.no} · {status}
         </div>
         <h1 style={{ margin: "6px 0 8px" }}>{g.name}</h1>
-        <p className="muted">{g.blurb}</p>
         <div className="stats" style={{ marginTop: 14 }}>
           <div className="stat">
             <div className="small muted">Milestones</div>

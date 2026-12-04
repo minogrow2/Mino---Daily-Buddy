@@ -95,14 +95,13 @@ export function WillowChat({ ctx }: { ctx: HomeCtx }) {
         <input type="checkbox" checked={data.chatJournal} onChange={(e) => toggleJournal(e.target.checked)} />
         Let Willow read my journal entries, mood notes, trading documents and trade notes. Off by default.
       </label>
-      <div className="row-inline" style={{ justifyContent: "space-between", marginTop: 8 }}>
-        <span className="small muted">Willow sees goals, today’s checklist, tasks and mood. Journal text only if you turn it on above.</span>
-        {data.chat.length > 0 && (
+      {data.chat.length > 0 && (
+        <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 8 }}>
           <button type="button" className="wbtn danger small" onClick={clear}>
             Delete conversation
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {dialog}
     </Card>
   );

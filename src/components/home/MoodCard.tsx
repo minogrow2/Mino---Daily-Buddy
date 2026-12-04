@@ -118,7 +118,7 @@ export function MoodCard({ ctx }: { ctx: HomeCtx }) {
         />
       </div>
 
-      <div className="row-inline" style={{ marginTop: 12, justifyContent: "space-between" }}>
+      <div className="row-inline" style={{ marginTop: 12 }}>
         <label className="wbtn soft small photo-add">
           + Add photo
           <input
@@ -134,7 +134,6 @@ export function MoodCard({ ctx }: { ctx: HomeCtx }) {
             }}
           />
         </label>
-        <span className="small muted">Photos are saved to your account.</span>
       </div>
       {photos.length > 0 && (
         <div className="photo-grid">
@@ -178,9 +177,6 @@ export function MoodCard({ ctx }: { ctx: HomeCtx }) {
           })}
         </div>
       </div>
-      <p className="small muted" style={{ marginTop: 10 }}>
-        Never assumed. Nothing here decides what your mood means. You interpret your own patterns.
-      </p>
       {dialog}
     </Card>
   );

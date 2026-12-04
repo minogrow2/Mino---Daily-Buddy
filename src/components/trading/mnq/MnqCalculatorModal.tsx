@@ -41,6 +41,9 @@ import {
   type MnqStrategyPrefs,
 } from "@/lib/trading/mnq-store";
 
+import type { Account } from "../live/useLiveData";
+import { buildLiveAccountRules } from "../live/LiveStatsAndRisk";
+
 export type MnqStrategyOption = {
   id: string;
   name: string;
@@ -49,15 +52,22 @@ export type MnqStrategyOption = {
   currency: string;
 };
 
+type LiveTradeLite = ReplayTradeInput & { account_id: string; fee?: number | null };
+
 type Props = {
+  mode?: "backtest" | "live";
   onClose: () => void;
   strategies?: MnqStrategyOption[];
-  trades?: (ReplayTradeInput & { strategy_id: string })[];
+  trades?: (ReplayTradeInput & { strategy_id?: string; account_id?: string; fee?: number | null })[];
   activeStrategyId?: string | null;
   onSelectStrategy?: (id: string) => void;
+  liveAccounts?: Account[];
+  activeAccountId?: string | null;
+  onSelectAccount?: (id: string) => void;
   onTradesChanged?: () => Promise<void> | void;
   showAnalyticsLink?: boolean;
   onOpenCalendar?: () => void;
+  onOpenRules?: () => void;
 };
 
 type CalcTab = "size" | "log" | "stats" | "rules";
@@ -70,21 +80,48 @@ function parseNum(v: string): number {
   return Number.isFinite(n) ? n : NaN;
 }
 
+function defaultsForAccount(a: Account): MnqRuleOverrides {
+  const maxLoss =
+    a.max_overall_loss ??
+    (a.max_overall_loss_pct != null ? Math.round((a.max_overall_loss_pct / 100) * a.account_size) : FLEX_50K.maxLoss);
+  const dailyLoss =
+    a.max_daily_loss ??
+    (a.max_daily_loss_pct != null ? Math.round((a.max_daily_loss_pct / 100) * a.account_size) : 0);
+  return {
+    ...DEFAULT_RULE_OVERRIDES,
+    startBalance: a.starting_balance > 0 ? a.starting_balance : a.account_size,
+    profitTarget: a.profit_target ?? FLEX_50K.profitTarget,
+    maxLoss: Math.max(50, maxLoss),
+    drawdownType: a.drawdown_type === "static" ? "static" : "eod_trailing",
+    dailyLossLimit: Math.max(0, dailyLoss),
+    maxTradesPerDay: a.max_trades_per_day ?? FLEX_50K.maxTradesPerDay,
+  };
+}
+
 export function MnqCalculatorModal({
+  mode = "backtest",
   onClose,
   strategies: propStrategies,
   trades: propTrades,
   activeStrategyId,
   onSelectStrategy,
+  liveAccounts: propLiveAccounts,
+  activeAccountId,
+  onSelectAccount,
   onTradesChanged,
   showAnalyticsLink = false,
   onOpenCalendar,
+  onOpenRules,
 }: Props) {
+  const isLive = mode === "live";
   const sb = useMemo(() => createClient(), []);
   const [loadedStrategies, setLoadedStrategies] = useState<MnqStrategyOption[] | null>(propStrategies ?? null);
-  const [loadedTrades, setLoadedTrades] = useState<(ReplayTradeInput & { strategy_id: string })[] | null>(propTrades ?? null);
+  const [loadedAccounts, setLoadedAccounts] = useState<Account[] | null>(propLiveAccounts ?? null);
+  const [loadedTrades, setLoadedTrades] = useState<
+    (ReplayTradeInput & { strategy_id?: string; account_id?: string; fee?: number | null })[] | null
+  >(propTrades ?? null);
   const [store, setStore] = useState<MnqStoreState>(() => readLocalMnqStore());
-  const [chosenId, setChosenId] = useState<string | null>(activeStrategyId ?? null);
+  const [chosenId, setChosenId] = useState<string | null>((isLive ? activeAccountId : activeStrategyId) ?? null);
   const [tab, setTab] = useState<CalcTab>("size");
   const [customPnl, setCustomPnl] = useState("");
   const [copied, setCopied] = useState<"idle" | "ok" | "fail">("idle");
@@ -96,9 +133,55 @@ export function MnqCalculatorModal({
   const armTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const strategies = useMemo(() => propStrategies ?? loadedStrategies ?? [], [propStrategies, loadedStrategies]);
+  const liveAccounts = useMemo(() => propLiveAccounts ?? loadedAccounts ?? [], [propLiveAccounts, loadedAccounts]);
   const allTrades = useMemo(() => propTrades ?? loadedTrades ?? [], [propTrades, loadedTrades]);
 
   const fetchStandalone = useCallback(async () => {
+    if (isLive) {
+      if (propLiveAccounts && propTrades) return;
+      const [aRes, tRes] = await Promise.all([
+        sb.from("prop_accounts").select("*").neq("status", "archived").order("created_at"),
+        sb.from("live_trades").select("id,account_id,trade_date,position,created_at,pl,fee,extra").order("trade_date").order("position"),
+      ]);
+      if (aRes.error) setError(aRes.error.message);
+      else {
+        setLoadedAccounts(
+          (aRes.data ?? []).map((raw) => {
+            const r = raw as Record<string, unknown>;
+            return {
+              ...(r as unknown as Account),
+              account_size: Number(r.account_size ?? 0),
+              starting_balance: Number(r.starting_balance ?? 0),
+              max_daily_loss: r.max_daily_loss != null ? Number(r.max_daily_loss) : null,
+              max_daily_loss_pct: r.max_daily_loss_pct != null ? Number(r.max_daily_loss_pct) : null,
+              max_overall_loss: r.max_overall_loss != null ? Number(r.max_overall_loss) : null,
+              max_overall_loss_pct: r.max_overall_loss_pct != null ? Number(r.max_overall_loss_pct) : null,
+              profit_target: r.profit_target != null ? Number(r.profit_target) : null,
+              unrealized_pl: Number(r.unrealized_pl ?? 0),
+            };
+          }),
+        );
+      }
+      if (tRes.error) setError(tRes.error.message);
+      else {
+        setLoadedTrades(
+          (tRes.data ?? []).map(
+            (r): LiveTradeLite => ({
+              id: String(r.id),
+              account_id: String(r.account_id),
+              trade_date: String(r.trade_date),
+              position: Number(r.position ?? 0),
+              created_at: String(r.created_at ?? ""),
+              pl: Number(r.pl ?? 0),
+              fee: r.fee != null ? Number(r.fee) : 0,
+              extra: (r.extra as Record<string, unknown> | null) ?? null,
+            }),
+          ),
+        );
+      }
+      return;
+    }
+
     if (propStrategies && propTrades) return;
     const [sRes, tRes] = await Promise.all([
       sb.from("strategies").select("id,name,starting_balance,target_pl,currency,status").eq("status", "active").order("created_at"),
@@ -130,7 +213,7 @@ export function MnqCalculatorModal({
         })),
       );
     }
-  }, [propStrategies, propTrades, sb]);
+  }, [isLive, propLiveAccounts, propStrategies, propTrades, sb]);
 
   useEffect(() => {
     let alive = true;
@@ -140,7 +223,7 @@ export function MnqCalculatorModal({
     void loadRemoteMnqStore().then((remote) => {
       if (!alive) return;
       setStore(remote);
-      setChosenId((cur) => cur ?? activeStrategyId ?? remote.lastStrategyId);
+      setChosenId((cur) => cur ?? (isLive ? activeAccountId : activeStrategyId) ?? (!isLive ? remote.lastStrategyId : null));
     });
     const onFocus = () => setNowTs(nowMs());
     window.addEventListener("focus", onFocus);
@@ -150,16 +233,35 @@ export function MnqCalculatorModal({
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (armTimer.current) clearTimeout(armTimer.current);
     };
-  }, [activeStrategyId, fetchStandalone]);
+  }, [activeAccountId, activeStrategyId, fetchStandalone, isLive]);
 
   const strategy = useMemo(() => {
+    if (isLive) return null;
     const id = chosenId ?? activeStrategyId ?? store.lastStrategyId;
     return strategies.find((s) => s.id === id) ?? strategies[0] ?? null;
-  }, [strategies, chosenId, activeStrategyId, store.lastStrategyId]);
+  }, [isLive, strategies, chosenId, activeStrategyId, store.lastStrategyId]);
 
-  const prefKey = strategy?.id ?? "__default__";
-  const prefs: MnqStrategyPrefs = store.byStrategy[prefKey] ?? DEFAULT_MNQ_PREFS;
-  const rulePrefs: MnqRuleOverrides = prefs.rules ?? DEFAULT_RULE_OVERRIDES;
+  const liveAccount = useMemo(() => {
+    if (!isLive) return null;
+    const id = chosenId ?? activeAccountId;
+    return liveAccounts.find((a) => a.id === id) ?? liveAccounts[0] ?? null;
+  }, [isLive, liveAccounts, chosenId, activeAccountId]);
+
+  const hasTarget = isLive ? !!liveAccount : !!strategy;
+  const prefKey = isLive ? (liveAccount ? `live:${liveAccount.id}` : "__live_default__") : (strategy?.id ?? "__default__");
+  const savedPrefs = store.byStrategy[prefKey];
+  const defaultPrefsForTarget = useMemo<MnqStrategyPrefs>(() => {
+    if (isLive && liveAccount) {
+      return {
+        ...DEFAULT_MNQ_PREFS,
+        rules: defaultsForAccount(liveAccount),
+      };
+    }
+    return DEFAULT_MNQ_PREFS;
+  }, [isLive, liveAccount]);
+
+  const prefs: MnqStrategyPrefs = savedPrefs ?? defaultPrefsForTarget;
+  const rulePrefs: MnqRuleOverrides = savedPrefs?.rules ?? defaultPrefsForTarget.rules;
 
   const persistStore = useCallback((next: MnqStoreState) => {
     setStore(next);
@@ -171,9 +273,9 @@ export function MnqCalculatorModal({
 
   const updatePrefs = useCallback(
     (patch: Partial<MnqStrategyPrefs>) => {
-      const cur = store.byStrategy[prefKey] ?? DEFAULT_MNQ_PREFS;
+      const cur = store.byStrategy[prefKey] ?? defaultPrefsForTarget;
       const next: MnqStoreState = {
-        lastStrategyId: strategy?.id ?? store.lastStrategyId,
+        lastStrategyId: !isLive ? (strategy?.id ?? store.lastStrategyId) : store.lastStrategyId,
         byStrategy: {
           ...store.byStrategy,
           [prefKey]: { ...cur, ...patch },
@@ -181,7 +283,7 @@ export function MnqCalculatorModal({
       };
       persistStore(next);
     },
-    [persistStore, prefKey, store, strategy],
+    [defaultPrefsForTarget, isLive, persistStore, prefKey, store, strategy],
   );
 
   const updateRules = useCallback(
@@ -212,12 +314,22 @@ export function MnqCalculatorModal({
     });
   }
 
-  const strategyTrades = useMemo(
-    () => (strategy ? allTrades.filter((t) => t.strategy_id === strategy.id) : []),
-    [allTrades, strategy],
-  );
+  const strategyTrades = useMemo(() => {
+    if (isLive) {
+      if (!liveAccount) return [];
+      const includeFees = liveAccount.include_fees;
+      return allTrades
+        .filter((t) => t.account_id === liveAccount.id)
+        .map((t) => ({
+          ...t,
+          pl: round2(Number(t.pl ?? 0) - (includeFees ? Number(t.fee ?? 0) : 0)),
+        }));
+    }
+    return strategy ? allTrades.filter((t) => t.strategy_id === strategy.id) : [];
+  }, [allTrades, isLive, liveAccount, strategy]);
 
   const rules: Rules = useMemo(() => {
+    if (isLive && liveAccount) return buildLiveAccountRules(liveAccount, prefs);
     const startBalance =
       rulePrefs.startBalance ??
       (strategy && strategy.starting_balance > 0 ? strategy.starting_balance : FLEX_50K.startBalance);
@@ -237,7 +349,7 @@ export function MnqCalculatorModal({
       maxLossesPerDay: Math.max(0, rulePrefs.maxLossesPerDay),
       dailyCapR: Math.max(0, rulePrefs.dailyCapR),
     };
-  }, [rulePrefs, strategy]);
+  }, [isLive, liveAccount, prefs, rulePrefs, strategy]);
 
   const plan = useMemo(() => bufferPlanFor(rules.maxLoss), [rules.maxLoss]);
 
@@ -369,8 +481,12 @@ export function MnqCalculatorModal({
   }
 
   async function logTradeToStrategy(pnl: number, fromSetup: boolean) {
-    if (!strategy) {
-      setError("Create a strategy in Backtesting Analytics first so trades can be saved.");
+    if (!hasTarget) {
+      setError(
+        isLive
+          ? "Create a Live Trading account first so trades can be saved."
+          : "Create a strategy in Backtesting Analytics first so trades can be saved.",
+      );
       return;
     }
     if (!Number.isFinite(pnl)) return;
@@ -393,19 +509,44 @@ export function MnqCalculatorModal({
         mnqMeta.plannedReward = sOn.reward;
         mnqMeta.plannedRR = prefs.rr;
       }
-      const { error: err } = await sb.from("backtest_trades").insert({
-        strategy_id: strategy.id,
-        trade_date: tradeDate,
-        position: strategyTrades.length,
-        market: "MNQ",
-        direction: fromSetup ? (prefs.dir === "long" ? "Buy" : "Sell") : "",
-        lot_size: fromSetup && ok && sOn ? sOn.n : null,
-        rr: fromSetup && ok ? prefs.rr : null,
-        result,
-        pl: cleanPnl,
-        extra: { mnq: mnqMeta },
-      });
-      if (err) throw new Error(err.message);
+
+      if (isLive && liveAccount) {
+        const totalFee = fromSetup && ok && sOn && fee > 0 ? round2(sOn.n * fee) : 0;
+        // If the account subtracts fees in countedPL, store gross pl + totalFee so net matches the calculator exactly.
+        const storedPl = liveAccount.include_fees && totalFee > 0 ? round2(cleanPnl + totalFee) : cleanPnl;
+        const stopVal = stopPriceStr ? Number(stopPriceStr) : null;
+        const tgtVal = tgtPriceStr ? Number(tgtPriceStr) : null;
+        const { error: err } = await sb.from("live_trades").insert({
+          account_id: liveAccount.id,
+          trade_date: tradeDate,
+          position: strategyTrades.length,
+          market: "MNQ",
+          direction: fromSetup ? (prefs.dir === "long" ? "Buy" : "Sell") : "",
+          lot_size: fromSetup && ok && sOn ? sOn.n : null,
+          stop_loss: fromSetup && stopVal && stopVal > 0 ? stopVal : null,
+          take_profit: fromSetup && tgtVal && tgtVal > 0 ? tgtVal : null,
+          rr: fromSetup && ok ? prefs.rr : null,
+          result,
+          pl: storedPl,
+          fee: totalFee,
+          extra: { mnq: mnqMeta },
+        });
+        if (err) throw new Error(err.message);
+      } else if (strategy) {
+        const { error: err } = await sb.from("backtest_trades").insert({
+          strategy_id: strategy.id,
+          trade_date: tradeDate,
+          position: strategyTrades.length,
+          market: "MNQ",
+          direction: fromSetup ? (prefs.dir === "long" ? "Buy" : "Sell") : "",
+          lot_size: fromSetup && ok && sOn ? sOn.n : null,
+          rr: fromSetup && ok ? prefs.rr : null,
+          result,
+          pl: cleanPnl,
+          extra: { mnq: mnqMeta },
+        });
+        if (err) throw new Error(err.message);
+      }
       if (onTradesChanged) await onTradesChanged();
       else await fetchStandalone();
     } catch (e) {
@@ -423,7 +564,8 @@ export function MnqCalculatorModal({
     setBusy(true);
     setError(null);
     try {
-      const { error: err } = await sb.from("backtest_trades").delete().eq("id", lastTrade.id);
+      const table = isLive ? "live_trades" : "backtest_trades";
+      const { error: err } = await sb.from(table).delete().eq("id", lastTrade.id);
       if (err) throw new Error(err.message);
       if (onTradesChanged) await onTradesChanged();
       else await fetchStandalone();
@@ -454,7 +596,7 @@ export function MnqCalculatorModal({
     if (resetArmed) {
       if (armTimer.current) clearTimeout(armTimer.current);
       setResetArmed(false);
-      updatePrefs({ ...DEFAULT_MNQ_PREFS, rules: { ...DEFAULT_RULE_OVERRIDES } });
+      updatePrefs({ ...defaultPrefsForTarget, rules: { ...defaultPrefsForTarget.rules } });
       return;
     }
     setResetArmed(true);
@@ -524,9 +666,30 @@ export function MnqCalculatorModal({
   return (
     <Modal title="MNQ Position Sizer" eyebrow="MNQ · $2 / point" onClose={onClose} wide>
       <div className="space-y-3.5">
-        {/* Slim Strategy + Account Rule Pill Bar */}
+        {/* Slim Strategy / Account + Rule Pill Bar */}
         <div className="flex flex-wrap items-center gap-2">
-          {strategies.length > 0 ? (
+          {isLive ? (
+            liveAccounts.length > 0 ? (
+              <select
+                aria-label="Live account"
+                className="w-auto min-w-36 flex-1 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-fg outline-none focus:border-[var(--rose)]"
+                value={liveAccount?.id ?? ""}
+                onChange={(e) => {
+                  setChosenId(e.target.value);
+                  onSelectAccount?.(e.target.value);
+                }}
+              >
+                {liveAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.firm_name}
+                    {a.account_label ? ` · ${a.account_label}` : ""}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="flex-1 text-xs text-muted">No live account yet</span>
+            )
+          ) : strategies.length > 0 ? (
             <select
               aria-label="Strategy"
               className="w-auto min-w-36 flex-1 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-fg outline-none focus:border-[var(--rose)]"
@@ -547,11 +710,18 @@ export function MnqCalculatorModal({
 
           <button
             type="button"
-            onClick={() => setTab("rules")}
-            title="Edit account size, target, max loss, and firm rules"
+            onClick={() => {
+              if (isLive && onOpenRules) {
+                onOpenRules();
+                onClose();
+              } else if (!isLive) {
+                setTab("rules");
+              }
+            }}
+            title={isLive ? "Edit rules in Account Risk & Rules" : "Edit account size, target, max loss, and firm rules"}
             className="rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted transition hover:border-[var(--rose)] hover:text-fg"
           >
-            {summaryPill} ✎
+            {summaryPill} {isLive && !onOpenRules ? "" : "✎"}
           </button>
 
           {showAnalyticsLink && (
@@ -568,15 +738,19 @@ export function MnqCalculatorModal({
 
         <ErrorNote error={error} />
 
-        {/* 4 Pill Tabs */}
+        {/* Tabs: Live mode keeps only Size & Log (Stats & Rules live on the Account page); Backtest keeps all 4 */}
         <nav className="flex gap-1 rounded-full p-1" style={{ background: "var(--surface-2)" }} role="tablist" aria-label="Calculator sections">
-          {(
-            [
-              ["size", "Size"],
-              ["log", "Log"],
-              ["stats", "Stats"],
-              ["rules", "Account"],
-            ] as const
+          {(isLive
+            ? ([
+                ["size", "Size"],
+                ["log", "Log"],
+              ] as const)
+            : ([
+                ["size", "Size"],
+                ["log", "Log"],
+                ["stats", "Stats"],
+                ["rules", "Account"],
+              ] as const)
           ).map(([id, label]) => (
             <button
               key={id}
@@ -894,7 +1068,7 @@ export function MnqCalculatorModal({
               <div className="mt-3 grid grid-cols-2 gap-3 tabular-nums">
                 <button
                   type="button"
-                  disabled={!ok || busy || !strategy}
+                  disabled={!ok || busy || !hasTarget}
                   onClick={() => sOn && void logTradeToStrategy(sOn.reward, true)}
                   className="flex flex-col items-center gap-0.5 rounded-2xl px-3 py-4 font-display text-xl transition hover:scale-[1.01] disabled:opacity-40"
                   style={{ background: "color-mix(in srgb, var(--good) 20%, var(--surface))", color: "var(--good)" }}
@@ -904,7 +1078,7 @@ export function MnqCalculatorModal({
                 </button>
                 <button
                   type="button"
-                  disabled={!ok || busy || !strategy}
+                  disabled={!ok || busy || !hasTarget}
                   onClick={() => sOn && void logTradeToStrategy(-sOn.risk, true)}
                   className="flex flex-col items-center gap-0.5 rounded-2xl px-3 py-4 font-display text-xl transition hover:scale-[1.01] disabled:opacity-40"
                   style={{ background: "color-mix(in srgb, var(--rose) 18%, var(--surface))", color: "var(--rose)" }}
@@ -936,7 +1110,7 @@ export function MnqCalculatorModal({
                 <button
                   type="button"
                   className="btn btn-sage"
-                  disabled={busy || !strategy || !Number.isFinite(parseNum(customPnl))}
+                  disabled={busy || !hasTarget || !Number.isFinite(parseNum(customPnl))}
                   onClick={() => {
                     const v = parseNum(customPnl);
                     if (!Number.isFinite(v)) return;

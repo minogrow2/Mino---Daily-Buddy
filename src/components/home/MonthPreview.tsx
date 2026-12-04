@@ -96,8 +96,7 @@ export function MonthPreview({ ctx, month, setMonth }: { ctx: HomeCtx; month: st
           Logged
         </span>
       </div>
-      <div className="row-inline" style={{ justifyContent: "space-between", marginTop: 10 }}>
-        <span className="small muted">Tap a day to add a task or event.</span>
+      <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 10 }}>
         <Link className="wbtn ghost small" href="/calendar">
           Open calendar
         </Link>

@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { NavLinks, NavList } from "./NavLinks";
 import { MobileNav, MobileNavRoute } from "./MobileNav";
 
-/** The legacy shell: a sidebar on wide screens, a top bar and a bottom bar on phones, one scrolling column of cards. */
+/** The shell: a sidebar on wide screens, a compact brand bar and bottom nav on phones. */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
@@ -27,14 +27,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href="/" className="brand">
             Willow
           </Link>
-          <span className="status-dot" role="status" aria-live="polite">
-            Saved to your account
-          </span>
         </div>
         {children}
-        <p className="small muted" style={{ marginTop: 28, textAlign: "center" }}>
-          Willow is a companion, not a boss. Put the phone down and go outside for a while.
-        </p>
       </main>
       <Suspense fallback={<MobileNav path={null} />}>
         <MobileNavRoute />
