@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { DocLibrary } from "../DocLibrary";
-import { MnqCalculatorModal } from "../mnq/MnqCalculatorModal";
+import { MnqCalculatorModal } from "../mnq/MnqModalLazy";
 
 const TABS = [
   { key: "sessions", label: "Sessions" },

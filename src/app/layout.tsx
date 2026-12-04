@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import "@fontsource-variable/fredoka";
 import "@fontsource-variable/outfit";
 import "@fontsource-variable/dm-sans";
-import "@fontsource-variable/nunito";
-import "@fontsource-variable/montserrat";
 import "./willow.css";
 import "./globals.css";
 import "./willow-settings.css";

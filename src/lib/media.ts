@@ -7,8 +7,9 @@ const MAX_BYTES = 10 * 1024 * 1024;
 /** Shrinks very large screenshots before upload (GIFs are left alone). */
 async function prepare(file: File): Promise<Blob> {
   if (file.type === "image/gif") return file;
+  let bmp: ImageBitmap | null = null;
   try {
-    const bmp = await createImageBitmap(file);
+    bmp = await createImageBitmap(file);
     const scale = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
     if (scale === 1 && file.size < 2 * 1024 * 1024) return file;
     const c = document.createElement("canvas");
@@ -20,6 +21,8 @@ async function prepare(file: File): Promise<Blob> {
     return blob && blob.size < file.size ? blob : file;
   } catch {
     return file;
+  } finally {
+    bmp?.close();
   }
 }
 
@@ -50,32 +53,75 @@ export async function uploadImage(file: File): Promise<string> {
 const URL_LIFE_S = 60 * 60 * 6;
 /** A signed URL is reused while it has at least an hour left, so the browser does not download the same photo again. */
 const URL_REUSE_MS = (URL_LIFE_S - 60 * 60) * 1000;
+const SIGN_BATCH_SIZE = 100;
 const signed = new Map<string, { url: string; until: number }>();
+const inflight = new Map<string, Promise<string | null>>();
 
-/** Short-lived URLs for private images, keyed by media id. */
+/** Short-lived URLs for private images, keyed by media id. Deduplicates concurrent requests for the same ids. */
 export async function signedUrls(ids: string[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
+  const waiting: { id: string; promise: Promise<string | null> }[] = [];
   const missing: string[] = [];
+  const now = Date.now();
+
   for (const id of new Set(ids)) {
+    if (!id) continue;
     const hit = signed.get(id);
-    if (hit && hit.until > Date.now()) out[id] = hit.url;
-    else missing.push(id);
+    if (hit && hit.until > now) {
+      out[id] = hit.url;
+    } else {
+      const pending = inflight.get(id);
+      if (pending) waiting.push({ id, promise: pending });
+      else missing.push(id);
+    }
   }
-  if (!missing.length) return out;
-  const sb = createClient();
-  const { data: rows } = await sb.from("media").select("id,storage_path").in("id", missing);
-  if (!rows?.length) return out;
-  const until = Date.now() + URL_REUSE_MS;
-  const { data } = await sb.storage.from("media").createSignedUrls(
-    rows.map((r) => r.storage_path),
-    URL_LIFE_S,
-  );
-  rows.forEach((r) => {
-    const hit = data?.find((d) => d.path === r.storage_path);
-    if (!hit?.signedUrl) return;
-    out[r.id] = hit.signedUrl;
-    signed.set(r.id, { url: hit.signedUrl, until });
-  });
+
+  if (missing.length) {
+    const sb = createClient();
+    const batchPromise = (async (): Promise<Record<string, string>> => {
+      const resolved: Record<string, string> = {};
+      for (let i = 0; i < missing.length; i += SIGN_BATCH_SIZE) {
+        const chunk = missing.slice(i, i + SIGN_BATCH_SIZE);
+        const { data: rows } = await sb.from("media").select("id,storage_path").in("id", chunk);
+        if (!rows?.length) continue;
+        const until = Date.now() + URL_REUSE_MS;
+        const { data } = await sb.storage.from("media").createSignedUrls(
+          rows.map((r) => r.storage_path),
+          URL_LIFE_S,
+        );
+        const byPath = new Map<string, string>();
+        data?.forEach((d) => {
+          if (d.path && d.signedUrl) byPath.set(d.path, d.signedUrl);
+        });
+        rows.forEach((r) => {
+          const url = byPath.get(r.storage_path);
+          if (!url) return;
+          resolved[r.id] = url;
+          signed.set(r.id, { url, until });
+        });
+      }
+      return resolved;
+    })();
+
+    for (const id of missing) {
+      const itemPromise = batchPromise
+        .then((res) => res[id] ?? null)
+        .catch(() => null)
+        .finally(() => {
+          if (inflight.get(id) === itemPromise) inflight.delete(id);
+        });
+      inflight.set(id, itemPromise);
+      waiting.push({ id, promise: itemPromise });
+    }
+  }
+
+  if (waiting.length) {
+    const settled = await Promise.all(waiting.map((w) => w.promise));
+    waiting.forEach((w, i) => {
+      if (settled[i]) out[w.id] = settled[i]!;
+    });
+  }
+
   return out;
 }
 

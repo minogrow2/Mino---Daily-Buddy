@@ -1,21 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { fmtDay, todayYMD } from "@/lib/dates";
 import { useRows } from "../useRows";
-import { FlexTable } from "../trades/FlexTable";
-import { AnalyticsView } from "./AnalyticsView";
-import { MonthCalendar } from "./MonthCalendar";
 import { TradeZellaView, type BacktestTradeRow } from "./TradeZellaView";
-import { StrategyForm, type Strategy } from "./StrategyForm";
-import { MnqCalculatorModal } from "../mnq/MnqCalculatorModal";
+import type { Strategy } from "./StrategyForm";
+import { MnqCalculatorModal } from "../mnq/MnqModalLazy";
 import { money, numText, pctText, resolveColumns, type ColumnDef } from "@/lib/trading/columns";
 import { dailyStats, equitySeries, summarize } from "@/lib/trading/metrics";
 import { tradeImageIds } from "@/lib/trading/mnq";
 import { plainOf } from "@/lib/notes";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
+
+const TabLoader = () => <div className="glass rounded-[24px] p-10 text-center text-sm text-muted">Loading…</div>;
+const FlexTable = dynamic(() => import("../trades/FlexTable").then((m) => m.FlexTable), { ssr: false, loading: TabLoader });
+const AnalyticsView = dynamic(() => import("./AnalyticsView").then((m) => m.AnalyticsView), { ssr: false, loading: TabLoader });
+const MonthCalendar = dynamic(() => import("./MonthCalendar").then((m) => m.MonthCalendar), { ssr: false, loading: TabLoader });
+const StrategyForm = dynamic(() => import("./StrategyForm").then((m) => m.StrategyForm), { ssr: false });
 
 type Tab = "trades" | "calendar" | "analytics" | "compare";
 type TradesMode = "tradezella" | "table";

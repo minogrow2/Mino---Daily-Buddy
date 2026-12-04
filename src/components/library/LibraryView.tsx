@@ -21,7 +21,10 @@ import {
   updateLibraryItem,
   type LibraryFields,
 } from "@/lib/willow/library-actions";
-import { LibraryItemDialog, WishlistDialog } from "./LibraryDialog";
+import dynamic from "next/dynamic";
+
+const LibraryItemDialog = dynamic(() => import("./LibraryDialog").then((m) => m.LibraryItemDialog), { ssr: false });
+const WishlistDialog = dynamic(() => import("./LibraryDialog").then((m) => m.WishlistDialog), { ssr: false });
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 

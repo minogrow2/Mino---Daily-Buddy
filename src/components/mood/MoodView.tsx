@@ -12,7 +12,9 @@ import { setDayPin } from "@/lib/willow/mood-actions";
 import type { MoodPhoto } from "@/lib/willow/types";
 import { usePhotoUrls } from "@/lib/usePhotoUrls";
 import { MoodDayCard } from "./MoodDayCard";
-import { MoodDayDialog } from "./MoodDayDialog";
+import dynamic from "next/dynamic";
+
+const MoodDayDialog = dynamic(() => import("./MoodDayDialog").then((m) => m.MoodDayDialog), { ssr: false });
 import { ScrapBook, ScrapPage } from "./ScrapPage";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");

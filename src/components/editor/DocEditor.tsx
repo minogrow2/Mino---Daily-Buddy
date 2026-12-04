@@ -9,7 +9,7 @@ import { dehydrate, hydrate, mediaIdsIn, signedUrls } from "@/lib/media";
 import { fmtStamp } from "@/lib/dates";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 import { readDraft, removeDraft, writeDraft } from "@/lib/drafts";
-import { MnqCalculatorModal } from "@/components/trading/mnq/MnqCalculatorModal";
+import { MnqCalculatorModal } from "@/components/trading/mnq/MnqModalLazy";
 
 type Page = { id: string; position: number; content: JSONContent; rev: number };
 /** The copy of a page kept on this device until it is saved. `base` is the saved version it was written on top of. */

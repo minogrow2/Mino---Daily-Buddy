@@ -10,7 +10,9 @@ import { plainOf } from "@/lib/notes";
 import { deleteJournalEntry, setJournalFavorite } from "@/lib/willow/actions";
 import { loadJournal } from "@/lib/willow/data";
 import type { JournalEntry } from "@/lib/willow/types";
-import { EntryDialog } from "./EntryDialog";
+import dynamic from "next/dynamic";
+
+const EntryDialog = dynamic(() => import("./EntryDialog").then((m) => m.EntryDialog), { ssr: false });
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 

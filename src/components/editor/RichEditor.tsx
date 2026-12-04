@@ -1,5 +1,7 @@
 "use client";
 
+import "@fontsource-variable/nunito";
+import "@fontsource-variable/montserrat";
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap/react";
 import { buildExtensions } from "./extensions";
