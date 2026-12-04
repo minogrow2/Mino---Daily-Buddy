@@ -44,21 +44,21 @@ const BACKTEST_COLUMNS: ColumnDef[] = [
 const LIVE_COLUMNS: ColumnDef[] = [
   core("no", "No.", "computed", "no", 64),
   core("created", "Current Date", "computed", "created", 130),
-  core("trade_date", "Trade Date", "date", "trade_date", 150),
+  core("trade_date", "Date", "date", "trade_date", 150),
   core("market", "Market", "text", "market", 120),
   core("session", "Session", "select", "session", 120, { options: SESSIONS }),
   core("direction", "Direction", "select", "direction", 100, { options: DIRECTIONS }),
-  core("lot_size", "Lot Size", "number", "lot_size", 100),
-  core("stop_loss", "Stop Loss", "number", "stop_loss", 110),
-  core("take_profit", "Take Profit", "number", "take_profit", 110),
+  core("lot_size", "Quantity", "number", "lot_size", 100),
+  core("stop_loss", "Stop Loss", "number", "stop_loss", 110, { visible: false }),
+  core("take_profit", "Take Profit", "number", "take_profit", 110, { visible: false }),
   core("rr", "R:R", "number", "rr", 90),
   core("result", "Result", "select", "result", 120, { options: RESULTS }),
   core("pl", "P/L", "number", "pl", 120),
-  core("fee", "Fees", "number", "fee", 100),
+  core("fee", "Fees", "number", "fee", 100, { visible: false }),
   core("pct", "% Change", "computed", "pct", 110),
   core("screenshot", "Screenshot", "image", "screenshot_id", 130),
   core("emotion", "Emotion", "select", "emotion", 170, { options: EMOTIONS }),
-  core("explanation", "Explanation", "long", "explanation", 340),
+  core("explanation", "Docs Note", "long", "explanation", 340),
 ];
 
 export function defaultColumns(scope: "backtest" | "live"): ColumnDef[] {

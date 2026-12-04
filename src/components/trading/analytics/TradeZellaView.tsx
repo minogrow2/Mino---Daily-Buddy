@@ -49,6 +49,8 @@ type Props = {
   onCreate: () => Promise<string | void>;
   onPatch: (id: string, patch: Record<string, unknown>) => Promise<void>;
   onDelete: (ids: string[]) => Promise<void>;
+  /** When provided (Live Trading), connects this trade's Notes directly to its dedicated page in the Docs Logger. */
+  onOpenTradeDoc?: (trade: BacktestTradeRow) => Promise<void> | void;
 };
 
 type SideTab = "stats" | "notes" | "photos";
@@ -67,6 +69,7 @@ export function TradeZellaView({
   onCreate,
   onPatch,
   onDelete,
+  onOpenTradeDoc,
 }: Props) {
   const [q, setQ] = useState("");
   const [resultFilter, setResultFilter] = useState("");
@@ -528,7 +531,7 @@ export function TradeZellaView({
               {(
                 [
                   ["stats", "Stats"],
-                  ["notes", "Notes"],
+                  ["notes", onOpenTradeDoc ? "Docs" : "Notes"],
                   ["photos", `Photos (${imgIds.length})`],
                 ] as const
               ).map(([k, l]) => (
@@ -639,6 +642,22 @@ export function TradeZellaView({
 
             {sideTab === "notes" && (
               <div className="space-y-4">
+                {onOpenTradeDoc && (
+                  <div className="space-y-2.5 rounded-[20px] border border-line p-3.5" style={{ background: "var(--surface)" }}>
+                    <div className="font-display text-base text-fg">Daily Trade Log Page</div>
+                    <p className="text-xs text-muted">
+                      Open this trade’s full page in Docs Logger for images, fonts, sizes, dividers, tables, and PDF/Word export.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void run(async () => { await onOpenTradeDoc(trade); })}
+                      className="btn btn-sage btn-sm w-full"
+                    >
+                      View / Edit Full Docs →
+                    </button>
+                  </div>
+                )}
                 {noteCols.map((c) => {
                   const val = String(readValue(trade, c) ?? "");
                   return (
@@ -654,7 +673,7 @@ export function TradeZellaView({
                     </div>
                   );
                 })}
-                {noteCols.length === 0 && (
+                {noteCols.length === 0 && !onOpenTradeDoc && (
                   <p className="py-4 text-center text-sm text-muted">Enable a Long text column in Columns to write notes here.</p>
                 )}
               </div>
@@ -882,24 +901,39 @@ export function TradeZellaView({
               </div>
             )}
 
-            {/* Rich Text Notes Preview / Quick Edit Card below the Chart */}
+            {/* Rich Text Notes / Docs Preview Card below the Chart */}
             {sideTab === "stats" && (
               <div className="mt-3 rounded-[20px] border border-line px-4 py-3.5" style={{ background: "var(--surface)" }}>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <span className="font-display text-base text-fg">Trade Notes</span>
-                  <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
-                    {hasExplanation ? "Edit rich notes ✎" : "+ Write notes"}
-                  </button>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-display text-base text-fg">{onOpenTradeDoc ? "Trade Docs Note" : "Trade Notes"}</span>
+                  <div className="flex items-center gap-2">
+                    {onOpenTradeDoc ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void run(async () => { await onOpenTradeDoc(trade); })}
+                        className="btn btn-sage btn-sm"
+                      >
+                        View docs →
+                      </button>
+                    ) : (
+                      <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
+                        {hasExplanation ? "Edit rich notes ✎" : "+ Write notes"}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {hasExplanation ? (
                   <TradeNotesPreview key={`${trade.id}-preview`} value={trade.explanation} />
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setSideTab("notes")}
+                    onClick={() => (onOpenTradeDoc ? void run(async () => { await onOpenTradeDoc(trade); }) : setSideTab("notes"))}
                     className="w-full rounded-xl border border-dashed border-line px-3 py-3 text-left text-sm text-muted transition hover:border-[var(--rose)] hover:text-fg"
                   >
-                    Add your setup reasoning, checklist, or lessons…
+                    {onOpenTradeDoc
+                      ? "Open this trade’s full page in Docs Logger (images, fonts, tables, checklists)…"
+                      : "Add your setup reasoning, checklist, or lessons…"}
                   </button>
                 )}
               </div>

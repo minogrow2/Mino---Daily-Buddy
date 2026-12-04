@@ -42,6 +42,7 @@ import {
 } from "@/lib/trading/mnq-store";
 
 import type { Account } from "../live/useLiveData";
+import { buildLiveAccountRules } from "../live/LiveStatsAndRisk";
 
 export type MnqStrategyOption = {
   id: string;
@@ -66,6 +67,7 @@ type Props = {
   onTradesChanged?: () => Promise<void> | void;
   showAnalyticsLink?: boolean;
   onOpenCalendar?: () => void;
+  onOpenRules?: () => void;
 };
 
 type CalcTab = "size" | "log" | "stats" | "rules";
@@ -109,6 +111,7 @@ export function MnqCalculatorModal({
   onTradesChanged,
   showAnalyticsLink = false,
   onOpenCalendar,
+  onOpenRules,
 }: Props) {
   const isLive = mode === "live";
   const sb = useMemo(() => createClient(), []);
@@ -326,22 +329,13 @@ export function MnqCalculatorModal({
   }, [allTrades, isLive, liveAccount, strategy]);
 
   const rules: Rules = useMemo(() => {
+    if (isLive && liveAccount) return buildLiveAccountRules(liveAccount, prefs);
     const startBalance =
       rulePrefs.startBalance ??
-      (isLive && liveAccount
-        ? liveAccount.starting_balance > 0
-          ? liveAccount.starting_balance
-          : liveAccount.account_size
-        : strategy && strategy.starting_balance > 0
-          ? strategy.starting_balance
-          : FLEX_50K.startBalance);
+      (strategy && strategy.starting_balance > 0 ? strategy.starting_balance : FLEX_50K.startBalance);
     const profitTarget =
       rulePrefs.profitTarget ??
-      (isLive && liveAccount
-        ? liveAccount.profit_target ?? FLEX_50K.profitTarget
-        : strategy && strategy.target_pl && strategy.target_pl > 0
-          ? strategy.target_pl
-          : FLEX_50K.profitTarget);
+      (strategy && strategy.target_pl && strategy.target_pl > 0 ? strategy.target_pl : FLEX_50K.profitTarget);
     return {
       ...FLEX_50K,
       startBalance,
@@ -355,7 +349,7 @@ export function MnqCalculatorModal({
       maxLossesPerDay: Math.max(0, rulePrefs.maxLossesPerDay),
       dailyCapR: Math.max(0, rulePrefs.dailyCapR),
     };
-  }, [isLive, liveAccount, rulePrefs, strategy]);
+  }, [isLive, liveAccount, prefs, rulePrefs, strategy]);
 
   const plan = useMemo(() => bufferPlanFor(rules.maxLoss), [rules.maxLoss]);
 
@@ -716,11 +710,18 @@ export function MnqCalculatorModal({
 
           <button
             type="button"
-            onClick={() => setTab("rules")}
-            title="Edit account size, target, max loss, and firm rules"
+            onClick={() => {
+              if (isLive && onOpenRules) {
+                onOpenRules();
+                onClose();
+              } else if (!isLive) {
+                setTab("rules");
+              }
+            }}
+            title={isLive ? "Edit rules in Account Risk & Rules" : "Edit account size, target, max loss, and firm rules"}
             className="rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted transition hover:border-[var(--rose)] hover:text-fg"
           >
-            {summaryPill} ✎
+            {summaryPill} {isLive && !onOpenRules ? "" : "✎"}
           </button>
 
           {showAnalyticsLink && (
@@ -737,15 +738,19 @@ export function MnqCalculatorModal({
 
         <ErrorNote error={error} />
 
-        {/* 4 Pill Tabs */}
+        {/* Tabs: Live mode keeps only Size & Log (Stats & Rules live on the Account page); Backtest keeps all 4 */}
         <nav className="flex gap-1 rounded-full p-1" style={{ background: "var(--surface-2)" }} role="tablist" aria-label="Calculator sections">
-          {(
-            [
-              ["size", "Size"],
-              ["log", "Log"],
-              ["stats", "Stats"],
-              ["rules", "Account"],
-            ] as const
+          {(isLive
+            ? ([
+                ["size", "Size"],
+                ["log", "Log"],
+              ] as const)
+            : ([
+                ["size", "Size"],
+                ["log", "Log"],
+                ["stats", "Stats"],
+                ["rules", "Account"],
+              ] as const)
           ).map(([id, label]) => (
             <button
               key={id}

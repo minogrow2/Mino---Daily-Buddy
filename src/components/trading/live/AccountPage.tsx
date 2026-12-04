@@ -2,23 +2,32 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { fmtDay, fmtStamp, todayYMD } from "@/lib/dates";
+import { fmtDay, todayYMD } from "@/lib/dates";
 import { useRows } from "../useRows";
 import { ACCOUNT_TYPE_LABEL, useAccount, type Account } from "./useLiveData";
-import { RiskPanel } from "./RiskPanel";
 import { AccountForm } from "./AccountForm";
+import { AccountDailyDoc } from "./AccountDailyDoc";
+import { LiveRiskRulesView, LiveStatsView } from "./LiveStatsAndRisk";
 import { FlexTable, type FlexRow } from "../trades/FlexTable";
 import { TradeZellaView, type TradeViewRow } from "../analytics/TradeZellaView";
-import { AnalyticsView } from "../analytics/AnalyticsView";
 import { MonthCalendar } from "../analytics/MonthCalendar";
 import { MnqCalculatorModal } from "../mnq/MnqCalculatorModal";
 import { DocLibrary } from "../DocLibrary";
 import { DocEditor } from "@/components/editor/DocEditor";
-import { countedPL, dailyStats, equitySeries, riskReport, tradingDay, type RiskSettings, type TradeRow } from "@/lib/trading/metrics";
+import { countedPL, dailyStats, equitySeries, tradingDay, type TradeRow } from "@/lib/trading/metrics";
 import { money, resolveColumns, type ColumnDef } from "@/lib/trading/columns";
 import { tradeImageIds } from "@/lib/trading/mnq";
+import {
+  DEFAULT_MNQ_PREFS,
+  loadRemoteMnqStore,
+  readLocalMnqStore,
+  saveRemoteMnqStore,
+  type MnqStoreState,
+  type MnqStrategyPrefs,
+} from "@/lib/trading/mnq-store";
+import { ensureTradeDocPage } from "@/lib/trading/live-docs";
 import { plainOf } from "@/lib/notes";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 
@@ -37,32 +46,7 @@ type AnalyticsTab = "trades" | "calendar" | "statistics" | "risk";
 type TradesLayout = "tradezella" | "table";
 type DocsSubTab = "daily" | "general";
 
-const EVENT_LABEL: Record<RiskEvent["kind"], string> = {
-  breach_confirmed: "Breach confirmed",
-  status_change: "Status change",
-  note: "Note",
-};
-
-function settingsFor(a: Account, today: string): RiskSettings {
-  return {
-    startingBalance: a.starting_balance,
-    accountSize: a.account_size,
-    dailyLossAmount: a.max_daily_loss,
-    dailyLossPct: a.max_daily_loss_pct,
-    overallLossAmount: a.max_overall_loss,
-    overallLossPct: a.max_overall_loss_pct,
-    drawdownType: a.drawdown_type,
-    includeFloating: a.include_floating,
-    includeFees: a.include_fees,
-    unrealized: a.unrealized_pl,
-    warnLow: a.warn_low,
-    warnHigh: a.warn_high,
-    today,
-    maxTradesPerDay: a.max_trades_per_day,
-    profitTarget: a.profit_target,
-    dailyBasis: a.daily_loss_basis,
-  };
-}
+const nowMs = () => Date.now();
 
 export function AccountPage({ id }: { id: string }) {
   const router = useRouter();
@@ -77,13 +61,54 @@ export function AccountPage({ id }: { id: string }) {
   const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
   const [calDay, setCalDay] = useState<string | null>(null);
   const [docsSub, setDocsSub] = useState<DocsSubTab>("daily");
-  const [openDocId, setOpenDocId] = useState<string | null>(null);
+  const [targetDailyPageId, setTargetDailyPageId] = useState<string | null>(null);
+  const [openGeneralDocId, setOpenGeneralDocId] = useState<string | null>(null);
   const [mnqOpen, setMnqOpen] = useState(false);
   const [accMenu, setAccMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+  const [mnqStore, setMnqStore] = useState<MnqStoreState>(() => readLocalMnqStore());
+  const [nowTs, setNowTs] = useState(() => nowMs());
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { ask, dialog } = useConfirm();
+
+  useEffect(() => {
+    let alive = true;
+    void loadRemoteMnqStore().then((remote) => {
+      if (alive) setMnqStore(remote);
+    });
+    const onFocus = () => setNowTs(nowMs());
+    window.addEventListener("focus", onFocus);
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", onFocus);
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, []);
+
+  const prefKey = `live:${id}`;
+  const mnqPrefs: MnqStrategyPrefs = mnqStore.byStrategy[prefKey] ?? DEFAULT_MNQ_PREFS;
+
+  const updateMnqPrefs = useCallback(
+    (patch: Partial<MnqStrategyPrefs>) => {
+      setMnqStore((prev) => {
+        const cur = prev.byStrategy[prefKey] ?? DEFAULT_MNQ_PREFS;
+        const next: MnqStoreState = {
+          ...prev,
+          byStrategy: {
+            ...prev.byStrategy,
+            [prefKey]: { ...cur, ...patch },
+          },
+        };
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        saveTimer.current = setTimeout(() => {
+          void saveRemoteMnqStore(next);
+        }, 350);
+        return next;
+      });
+    },
+    [prefKey],
+  );
 
   const rows = useMemo(() => trades.rows ?? [], [trades.rows]);
   const netRows = useMemo(
@@ -91,7 +116,6 @@ export function AccountPage({ id }: { id: string }) {
     [account, rows],
   );
   const today = account && trades.rows ? tradingDay(new Date(), account.reset_timezone, account.reset_time) : "";
-  const report = account && today ? riskReport(rows, settingsFor(account, today), account.include_fees) : null;
   const columns = useMemo<ColumnDef[]>(() => (account ? resolveColumns(account.columns, "live") : []), [account]);
   const pctById = useMemo(() => {
     if (!account) return {};
@@ -157,12 +181,9 @@ export function AccountPage({ id }: { id: string }) {
       setError(e instanceof Error ? e.message : "Could not record the breach.");
     }
   }
-  async function addNote() {
-    const text = note.trim();
-    if (!text) return;
+  async function addHistoryNote(text: string) {
     try {
       await logEvent("note", text);
-      setNote("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save the note.");
     }
@@ -173,6 +194,18 @@ export function AccountPage({ id }: { id: string }) {
     const { error } = await sb.from("prop_accounts").delete().eq("id", id);
     if (error) return setError(error.message);
     router.push("/goals/finance-trading/live");
+  }
+
+  /** Opens (or lazily creates) this trade's dedicated page inside the account's piled-up Daily Trade Log doc. */
+  async function openTradeDoc(trade: TradeViewRow) {
+    if (!account) return;
+    setError(null);
+    const title = account.account_label ? `${account.firm_name} (${account.account_label})` : account.firm_name;
+    const { pageId } = await ensureTradeDocPage(account.id, title, account.currency, trade);
+    await trades.reload();
+    setTargetDailyPageId(pageId);
+    setDocsSub("daily");
+    setMainMode("docs");
   }
 
   function openTradeInViewer(tradeId: string) {
@@ -195,6 +228,7 @@ export function AccountPage({ id }: { id: string }) {
   }
 
   const accTypeLabel = ACCOUNT_TYPE_LABEL[account.account_type ?? "prop_firm"];
+  const accountTitle = account.account_label ? `${account.firm_name} · ${account.account_label}` : account.firm_name;
 
   return (
     <div className="ft-bg">
@@ -247,7 +281,7 @@ export function AccountPage({ id }: { id: string }) {
                       setEditing(true);
                     }}
                   >
-                    Edit account rules
+                    Full account wizard
                   </button>
                   <button
                     type="button"
@@ -312,7 +346,7 @@ export function AccountPage({ id }: { id: string }) {
                     ["trades", "Trades"],
                     ["calendar", "Calendar"],
                     ["statistics", "Statistics"],
-                    ["risk", "Risk & History"],
+                    ["risk", "Risk & Rules"],
                   ] as const
                 ).map(([k, l]) => (
                   <button
@@ -355,12 +389,12 @@ export function AccountPage({ id }: { id: string }) {
             </div>
           )}
 
-          {mainMode === "docs" && !openDocId && (
-            <div className="glass inline-flex rounded-full p-1" role="tablist" aria-label="Document type">
+          {mainMode === "docs" && !openGeneralDocId && (
+            <div className="glass inline-flex rounded-full p-1" role="tablist" aria-label="Document section">
               {(
                 [
-                  ["daily", "Daily Logs"],
-                  ["general", "General Notes"],
+                  ["daily", "Daily Trade Log"],
+                  ["general", "General Journal"],
                 ] as const
               ).map(([k, l]) => (
                 <button
@@ -389,7 +423,7 @@ export function AccountPage({ id }: { id: string }) {
               ) : tradesLayout === "tradezella" ? (
                 <TradeZellaView
                   scope="live"
-                  strategyName={account.account_label ? `${account.firm_name} · ${account.account_label}` : account.firm_name}
+                  strategyName={accountTitle}
                   columns={columns}
                   rows={rows}
                   urls={trades.urls}
@@ -401,6 +435,7 @@ export function AccountPage({ id }: { id: string }) {
                   onCreate={addRow}
                   onPatch={patchRow}
                   onDelete={deleteRows}
+                  onOpenTradeDoc={openTradeDoc}
                 />
               ) : (
                 <FlexTable
@@ -503,7 +538,7 @@ export function AccountPage({ id }: { id: string }) {
                                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
                                   {t.result && <span className="tag">{t.result}</span>}
                                   {t.direction && <span>{t.direction}</span>}
-                                  {t.lot_size != null && <span>· {t.lot_size} lots</span>}
+                                  {t.lot_size != null && <span>· {t.lot_size} qty</span>}
                                 </div>
                                 {plainOf(t.explanation) && (
                                   <p className="mt-1 line-clamp-2 text-xs text-muted">{plainOf(t.explanation)}</p>
@@ -520,113 +555,70 @@ export function AccountPage({ id }: { id: string }) {
               </div>
             )}
 
-            {tab === "statistics" && trades.rows !== null && today && (
-              <AnalyticsView
-                trades={netRows}
-                startingBalance={account.starting_balance}
-                currency={account.currency}
-                today={today}
-                profitTarget={account.profit_target}
-                hideCalendar
+            {tab === "statistics" && trades.rows !== null && (
+              <LiveStatsView
+                account={account}
+                trades={rows}
+                prefs={mnqPrefs}
+                nowTs={nowTs}
+                onUpdatePrefs={updateMnqPrefs}
                 onOpenCalendar={() => setTab("calendar")}
+                onOpenCalculator={() => setMnqOpen(true)}
               />
             )}
 
-            {tab === "risk" && (
-              <div className="space-y-5">
-                {report ? (
-                  <RiskPanel
-                    account={account}
-                    report={report}
-                    onUnrealized={setUnrealized}
-                    onStatus={setStatus}
-                    onConfirmBreach={confirmBreach}
-                    onEdit={() => setEditing(true)}
-                  />
-                ) : (
-                  <p className="py-10 text-center text-sm text-muted">Loading risk…</p>
-                )}
-
-                <div className="glass space-y-3 rounded-[24px] p-5">
-                  <label className="label" htmlFor="note">Add a quick risk / account note</label>
-                  <div className="flex flex-wrap gap-2">
-                    <input
-                      id="note"
-                      className="input flex-1"
-                      maxLength={2000}
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && addNote()}
-                      placeholder="e.g. Passed phase 1, requested payout, or firm rule update"
-                    />
-                    <button className="btn btn-sage" onClick={addNote} disabled={!note.trim()}>
-                      Save note
-                    </button>
-                  </div>
-                </div>
-
-                <div className="glass rounded-[24px] p-5">
-                  <h2 className="font-display mb-3 text-xl">Account History</h2>
-                  {events.rows === null ? (
-                    <p className="text-sm text-muted">Loading…</p>
-                  ) : events.rows.length === 0 ? (
-                    <p className="text-sm text-muted">Nothing recorded yet. Status changes, breaches, and quick notes appear here.</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {events.rows.map((e) => (
-                        <li
-                          key={e.id}
-                          className="rounded-xl border border-line p-3 text-sm"
-                          style={{ background: e.kind === "breach_confirmed" ? "rgba(169,83,95,0.1)" : "var(--sage-fill)" }}
-                        >
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="tag">{EVENT_LABEL[e.kind]}</span>
-                            <span className="text-xs text-muted">
-                              {fmtStamp(e.created_at)}
-                              {e.trading_day ? ` · trading day ${e.trading_day}` : ""}
-                            </span>
-                          </div>
-                          {e.detail && <p className="mt-1.5">{e.detail}</p>}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
+            {tab === "risk" && trades.rows !== null && (
+              <LiveRiskRulesView
+                account={account}
+                trades={rows}
+                events={events.rows}
+                prefs={mnqPrefs}
+                nowTs={nowTs}
+                onUpdatePrefs={updateMnqPrefs}
+                onAccountSaved={reloadAccount}
+                onStatus={setStatus}
+                onUnrealized={setUnrealized}
+                onConfirmBreach={confirmBreach}
+                onAddHistoryNote={addHistoryNote}
+              />
             )}
           </>
         )}
 
-        {/* INTEGRATED INLINE DOCS LOGGER (Daily Logs + General Notes) */}
+        {/* INTEGRATED DOCS LOGGER: Piled-Up Daily Trade Log (1 page per trade + no-trade days) + Separate General Journal */}
         {mainMode === "docs" && (
           <div className="glass rounded-[24px] p-4 sm:p-6">
-            {openDocId ? (
-              <DocEditor
-                key={openDocId}
-                documentId={openDocId}
-                backLabel={docsSub === "daily" ? "Daily Logs" : "General Notes"}
-                onBack={() => setOpenDocId(null)}
+            {docsSub === "daily" ? (
+              <AccountDailyDoc
+                accountId={account.id}
+                accountTitle={accountTitle}
+                trades={rows}
+                initialPageId={targetDailyPageId}
+                onClearInitialPage={() => setTargetDailyPageId(null)}
+                onSyncTradeSummary={async (tradeId, plainSummary) => {
+                  await sb.from("live_trades").update({ explanation: plainSummary }).eq("id", tradeId);
+                  await trades.reload();
+                }}
+                onOpenTrade={openTradeInViewer}
                 onOpenCalculator={() => setMnqOpen(true)}
               />
-            ) : docsSub === "daily" ? (
-              <div className="space-y-3">
-                <div>
-                  <h2 className="font-display text-2xl">Daily Session Logs</h2>
-                  <p className="text-xs text-muted">
-                    Write daily session reviews, screenshots, and checklists for {account.firm_name}. Start from blank or reuse your templates.
-                  </p>
-                </div>
-                <DocLibrary kind="live_log" accountId={account.id} noun="daily log" onOpenDoc={setOpenDocId} />
-              </div>
+            ) : openGeneralDocId ? (
+              <DocEditor
+                key={openGeneralDocId}
+                documentId={openGeneralDocId}
+                backLabel="General Journal"
+                onBack={() => setOpenGeneralDocId(null)}
+                onOpenCalculator={() => setMnqOpen(true)}
+              />
             ) : (
               <div className="space-y-3">
                 <div>
-                  <h2 className="font-display text-2xl">General Account Notes</h2>
+                  <h2 className="font-display text-2xl">General Journal &amp; Unstructured Thoughts</h2>
                   <p className="text-xs text-muted">
-                    Keep general journaling, psychology reflections, payout plans, or rule reminders outside of daily logs.
+                    Separate documents for psychology reflections, unstructured thoughts, payout goals, and general notes outside your daily trade log.
                   </p>
                 </div>
-                <DocLibrary kind="live_note" accountId={account.id} noun="note" onOpenDoc={setOpenDocId} />
+                <DocLibrary kind="live_note" accountId={account.id} noun="journal doc" onOpenDoc={setOpenGeneralDocId} />
               </div>
             )}
           </div>
@@ -636,7 +628,11 @@ export function AccountPage({ id }: { id: string }) {
       {mnqOpen && (
         <MnqCalculatorModal
           mode="live"
-          onClose={() => setMnqOpen(false)}
+          onClose={() => {
+            setMnqOpen(false);
+            // Reload mnqStore in case Size/Log prefs changed inside the popup
+            setMnqStore(readLocalMnqStore());
+          }}
           liveAccounts={[account]}
           activeAccountId={account.id}
           trades={rows}
@@ -644,6 +640,10 @@ export function AccountPage({ id }: { id: string }) {
           onOpenCalendar={() => {
             setMainMode("analytics");
             setTab("calendar");
+          }}
+          onOpenRules={() => {
+            setMainMode("analytics");
+            setTab("risk");
           }}
         />
       )}
