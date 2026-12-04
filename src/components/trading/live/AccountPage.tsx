@@ -4,34 +4,44 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { todayYMD, fmtStamp } from "@/lib/dates";
+import { fmtDay, fmtStamp, todayYMD } from "@/lib/dates";
 import { useRows } from "../useRows";
-import { useAccount, type Account } from "./useLiveData";
+import { ACCOUNT_TYPE_LABEL, useAccount, type Account } from "./useLiveData";
 import { RiskPanel } from "./RiskPanel";
 import { AccountForm } from "./AccountForm";
 import { FlexTable, type FlexRow } from "../trades/FlexTable";
+import { TradeZellaView, type TradeViewRow } from "../analytics/TradeZellaView";
 import { AnalyticsView } from "../analytics/AnalyticsView";
-import { countedPL, equitySeries, riskReport, tradingDay, type RiskSettings, type TradeRow } from "@/lib/trading/metrics";
-import { resolveColumns, type ColumnDef } from "@/lib/trading/columns";
+import { MonthCalendar } from "../analytics/MonthCalendar";
+import { MnqCalculatorModal } from "../mnq/MnqCalculatorModal";
+import { DocLibrary } from "../DocLibrary";
+import { DocEditor } from "@/components/editor/DocEditor";
+import { countedPL, dailyStats, equitySeries, riskReport, tradingDay, type RiskSettings, type TradeRow } from "@/lib/trading/metrics";
+import { money, resolveColumns, type ColumnDef } from "@/lib/trading/columns";
+import { tradeImageIds } from "@/lib/trading/mnq";
+import { plainOf } from "@/lib/notes";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 
-type LiveTrade = TradeRow & {
-  account_id: string;
-  screenshot_id: string | null;
-  market: string;
-  direction: string;
-  lot_size: number | null;
-  stop_loss: number | null;
-  take_profit: number | null;
-  emotion: string;
-  explanation: string;
-  fee: number;
-  extra: Record<string, unknown>;
-};
-type RiskEvent = { id: string; kind: "breach_confirmed" | "status_change" | "note"; trading_day: string | null; detail: string; created_at: string };
-type Tab = "risk" | "trades" | "analytics" | "history";
+type LiveTrade = TradeRow &
+  TradeViewRow & {
+    account_id: string;
+    stop_loss: number | null;
+    take_profit: number | null;
+    fee: number;
+  };
 
-const EVENT_LABEL: Record<RiskEvent["kind"], string> = { breach_confirmed: "Breach confirmed", status_change: "Status change", note: "Note" };
+type RiskEvent = { id: string; kind: "breach_confirmed" | "status_change" | "note"; trading_day: string | null; detail: string; created_at: string };
+
+type MainMode = "analytics" | "docs";
+type AnalyticsTab = "trades" | "calendar" | "statistics" | "risk";
+type TradesLayout = "tradezella" | "table";
+type DocsSubTab = "daily" | "general";
+
+const EVENT_LABEL: Record<RiskEvent["kind"], string> = {
+  breach_confirmed: "Breach confirmed",
+  status_change: "Status change",
+  note: "Note",
+};
 
 function settingsFor(a: Account, today: string): RiskSettings {
   return {
@@ -60,28 +70,48 @@ export function AccountPage({ id }: { id: string }) {
   const { account, missing, error: accErr, reload: reloadAccount } = useAccount(id);
   const trades = useRows<LiveTrade>("live_trades", { field: "account_id", value: id }, [{ column: "trade_date" }, { column: "position" }]);
   const events = useRows<RiskEvent>("risk_events", { field: "account_id", value: id }, [{ column: "created_at", ascending: false }]);
-  const [tab, setTab] = useState<Tab>("risk");
+
+  const [mainMode, setMainMode] = useState<MainMode>("analytics");
+  const [tab, setTab] = useState<AnalyticsTab>("trades");
+  const [tradesLayout, setTradesLayout] = useState<TradesLayout>("tradezella");
+  const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
+  const [calDay, setCalDay] = useState<string | null>(null);
+  const [docsSub, setDocsSub] = useState<DocsSubTab>("daily");
+  const [openDocId, setOpenDocId] = useState<string | null>(null);
+  const [mnqOpen, setMnqOpen] = useState(false);
+  const [accMenu, setAccMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const { ask, dialog } = useConfirm();
 
   const rows = useMemo(() => trades.rows ?? [], [trades.rows]);
-  // "Today" is the account's own trading day, so it is computed only once the account has loaded.
+  const netRows = useMemo(
+    () => (account ? rows.map((t) => ({ ...t, pl: countedPL(t, account.include_fees) })) : rows),
+    [account, rows],
+  );
   const today = account && trades.rows ? tradingDay(new Date(), account.reset_timezone, account.reset_time) : "";
   const report = account && today ? riskReport(rows, settingsFor(account, today), account.include_fees) : null;
   const columns = useMemo<ColumnDef[]>(() => (account ? resolveColumns(account.columns, "live") : []), [account]);
   const pctById = useMemo(() => {
     if (!account) return {};
-    return Object.fromEntries(equitySeries(rows.map((t) => ({ ...t, pl: countedPL(t, account.include_fees) })), account.starting_balance).map((p) => [p.trade_id, p.pctChange]));
-  }, [rows, account]);
+    return Object.fromEntries(equitySeries(netRows, account.starting_balance).map((p) => [p.trade_id, p.pctChange]));
+  }, [netRows, account]);
+  const daily = useMemo(() => dailyStats(netRows), [netRows]);
+  const dayTrades = useMemo(() => (calDay ? netRows.filter((t) => t.trade_date === calDay) : []), [calDay, netRows]);
 
   const fail = (e: { message: string } | null) => {
     if (e) throw new Error(e.message);
   };
-  async function addRow() {
-    fail((await sb.from("live_trades").insert({ account_id: id, trade_date: today || todayYMD(), position: rows.length })).error);
+  async function addRow(): Promise<string | void> {
+    const { data, error } = await sb
+      .from("live_trades")
+      .insert({ account_id: id, trade_date: today || todayYMD(), position: rows.length })
+      .select("id")
+      .single();
+    fail(error);
     await trades.reload();
+    return data?.id ? String(data.id) : undefined;
   }
   async function patchRow(rowId: string, patch: Record<string, unknown>) {
     fail((await sb.from("live_trades").update(patch).eq("id", rowId)).error);
@@ -118,21 +148,20 @@ export function AccountPage({ id }: { id: string }) {
     }
   }
   async function confirmBreach() {
-    if (!report || !account) return;
-    const detail = `Daily loss ${report.daily.used.toFixed(2)} of ${report.daily.limit ?? "not set"}; overall loss ${report.overall.used.toFixed(2)} of ${report.overall.limit ?? "not set"}; ${report.todayTrades} trade(s) today.`;
+    if (!(await ask("Confirm that this account has breached a limit? The status will change to breached and the event will be logged.", "Confirm breach"))) return;
     try {
-      await logEvent("breach_confirmed", detail);
       fail((await sb.from("prop_accounts").update({ status: "breached" }).eq("id", id)).error);
+      await logEvent("breach_confirmed", "Breach confirmed by the account owner.");
       await reloadAccount();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not confirm the breach.");
+      setError(e instanceof Error ? e.message : "Could not record the breach.");
     }
   }
   async function addNote() {
-    const t = note.trim();
-    if (!t) return;
+    const text = note.trim();
+    if (!text) return;
     try {
-      await logEvent("note", t);
+      await logEvent("note", text);
       setNote("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save the note.");
@@ -140,115 +169,495 @@ export function AccountPage({ id }: { id: string }) {
   }
   async function removeAccount() {
     if (!account) return;
-    const msg = rows.length
-      ? `Delete ${account.firm_name} and its ${rows.length} trade${rows.length === 1 ? "" : "s"} and history? This can’t be undone. Archive it instead to keep the records.`
-      : `Delete ${account.firm_name} and its history? This can’t be undone.`;
-    if (!(await ask(msg))) return;
-    const { error: e } = await sb.from("prop_accounts").delete().eq("id", id);
-    if (e) return setError(e.message);
+    if (!(await ask(`Delete “${account.firm_name}” and all its trades, docs, and history? This can’t be undone.`))) return;
+    const { error } = await sb.from("prop_accounts").delete().eq("id", id);
+    if (error) return setError(error.message);
     router.push("/goals/finance-trading/live");
   }
 
-  if (missing)
+  function openTradeInViewer(tradeId: string) {
+    setSelectedTradeId(tradeId);
+    setTradesLayout("tradezella");
+    setTab("trades");
+    setMainMode("analytics");
+  }
+
+  if (missing) {
     return (
       <div className="mx-auto max-w-xl p-10 text-center">
         <p className="mb-4">This account doesn’t exist or isn’t yours.</p>
         <Link className="btn" href="/goals/finance-trading/live">← Live Trading</Link>
       </div>
     );
-  if (!account)
-    return <div className="p-10 text-center text-sm text-muted">{accErr || trades.error ? <ErrorNote error={accErr ?? trades.error} /> : "Loading account…"}</div>;
+  }
+  if (!account) {
+    return <div className="p-10 text-center text-sm text-muted">{accErr ? <ErrorNote error={accErr} /> : "Opening account…"}</div>;
+  }
+
+  const accTypeLabel = ACCOUNT_TYPE_LABEL[account.account_type ?? "prop_firm"];
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
-        <header className="glass flex flex-wrap items-center gap-3 p-5">
-          <Link href="/goals/finance-trading/live" className="btn btn-sm">← Live Trading</Link>
+      <main className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
+        {/* Clean Account Header */}
+        <header className="glass flex flex-wrap items-center gap-3 rounded-[24px] p-4 sm:px-5">
+          <Link href="/goals/finance-trading/live" className="btn btn-sm">
+            ← Live Trading
+          </Link>
           <div className="min-w-0 flex-1">
-            <h1 className="font-display truncate text-3xl">{account.firm_name}</h1>
-            <p className="text-sm text-muted">{account.account_label || "No label"} · {account.currency} · size {account.account_size.toLocaleString()}</p>
-          </div>
-          <span className="tag">{account.status}</span>
-        </header>
-        <ErrorNote error={error ?? trades.error ?? events.error} />
-
-        <div className="glass inline-flex flex-wrap p-1" role="tablist" aria-label="Account sections">
-          {([["risk", "Risk"], ["trades", "Trades"], ["analytics", "Statistics"], ["history", "History"]] as const).map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 text-sm transition ${tab === k ? "text-white" : "text-muted hover:text-fg"}`} style={tab === k ? { background: "var(--sage-deep)" } : undefined}>
-              {l}
-            </button>
-          ))}
-        </div>
-
-        {tab === "risk" && (report ? (
-          <>            <RiskPanel account={account} report={report} onUnrealized={setUnrealized} onStatus={setStatus} onConfirmBreach={confirmBreach} onEdit={() => setEditing(true)} />
-          </>
-        ) : <p className="py-10 text-center text-sm text-muted">Loading risk…</p>)}
-
-        {tab === "trades" && (trades.rows === null ? <p className="py-10 text-center text-sm text-muted">Loading trades…</p> : (
-          <FlexTable
-            scope="live"
-            columns={columns}
-            rows={rows as FlexRow[]}
-            urls={trades.urls}
-            pctById={pctById}
-            currency={account.currency}
-            csvName={`${account.firm_name} live trades`}
-            onColumnsChange={saveColumns}
-            onCreate={addRow}
-            onPatch={patchRow}
-            onDelete={deleteRows}
-          />
-        ))}
-
-        {tab === "analytics" && trades.rows !== null && today && (
-          <AnalyticsView
-            trades={rows.map((t) => ({ ...t, pl: countedPL(t, account.include_fees) }))}
-            startingBalance={account.starting_balance}
-            currency={account.currency}
-            today={today}
-            profitTarget={account.profit_target}
-          />
-        )}
-
-        {tab === "history" && (
-          <div className="space-y-5">
-            <div className="glass space-y-3 p-5">
-              <label className="label" htmlFor="note">Add a note</label>
-              <div className="flex flex-wrap gap-2">
-                <input id="note" className="input flex-1" maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addNote()} placeholder="e.g. Called the firm about the rule change" />
-                <button className="btn btn-sage" onClick={addNote} disabled={!note.trim()}>Save note</button>
-              </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display truncate text-2xl sm:text-3xl">{account.firm_name}</h1>
+              <span className="tag">{accTypeLabel}</span>
+              <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize text-muted" style={{ background: "var(--surface-2)" }}>
+                {account.status}
+              </span>
             </div>
-            <div className="glass p-5">
-              <h2 className="font-display mb-3 text-xl">History</h2>
-              {events.rows === null ? <p className="text-sm text-muted">Loading…</p> : events.rows.length === 0 ? (
-                <p className="text-sm text-muted">Nothing recorded yet. Status changes, breaches and notes appear here.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {events.rows.map((e) => (
-                    <li key={e.id} className="rounded-xl border border-line p-3 text-sm" style={{ background: e.kind === "breach_confirmed" ? "rgba(169,83,95,0.1)" : "var(--sage-fill)" }}>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="tag">{EVENT_LABEL[e.kind]}</span>
-                        <span className="text-xs text-muted">{fmtStamp(e.created_at)}{e.trading_day ? ` · trading day ${e.trading_day}` : ""}</span>
-                      </div>
-                      {e.detail && <p className="mt-1.5">{e.detail}</p>}
-                    </li>
-                  ))}
-                </ul>
+            <p className="mt-0.5 text-xs text-muted sm:text-sm">
+              {account.account_label || "No label"} · Size {money(account.account_size, account.currency)}
+              {account.profit_target ? ` · Target ${money(account.profit_target, account.currency)}` : ""}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
+              MNQ Sizer
+            </button>
+            <div className="relative">
+              <button
+                type="button"
+                className="btn btn-sm"
+                aria-label="Account options"
+                aria-expanded={accMenu}
+                onClick={() => setAccMenu((v) => !v)}
+              >
+                ⋯
+              </button>
+              {accMenu && (
+                <div
+                  role="menu"
+                  className="glass absolute right-0 z-30 mt-1.5 w-44 space-y-0.5 p-1.5 shadow-lg"
+                  style={{ background: "var(--surface)" }}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-fg hover:bg-surface-2"
+                    onClick={() => {
+                      setAccMenu(false);
+                      setEditing(true);
+                    }}
+                  >
+                    Edit account rules
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-fg hover:bg-surface-2"
+                    onClick={() => {
+                      setAccMenu(false);
+                      void setStatus(account.status === "archived" ? "active" : "archived");
+                    }}
+                  >
+                    {account.status === "archived" ? "Restore account" : "Archive account"}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-rose hover:bg-surface-2"
+                    onClick={() => {
+                      setAccMenu(false);
+                      void removeAccount();
+                    }}
+                  >
+                    Delete account
+                  </button>
+                </div>
               )}
             </div>
-            <div className="glass flex flex-wrap items-center justify-between gap-3 p-5">
-              <div>
-                <p className="font-medium">Delete this account</p>
-                <p className="text-sm text-muted">Removes the account, its trades and its history. Archive it instead to keep the records.</p>
+          </div>
+        </header>
+
+        <ErrorNote error={error ?? trades.error ?? events.error} />
+
+        {/* Primary Workspace Switcher: Analytics vs. Docs Logger */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="glass inline-flex rounded-full p-1" role="tablist" aria-label="Account workspace">
+            {(
+              [
+                ["analytics", "Analytics"],
+                ["docs", "Docs Logger"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={mainMode === k}
+                onClick={() => setMainMode(k)}
+                className={`rounded-full px-5 py-1.5 text-sm font-semibold transition ${
+                  mainMode === k ? "text-white shadow-sm" : "text-muted hover:text-fg"
+                }`}
+                style={mainMode === k ? { background: "var(--sage-deep)" } : undefined}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {mainMode === "analytics" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="glass inline-flex flex-wrap rounded-full p-1" role="tablist" aria-label="Analytics sections">
+                {(
+                  [
+                    ["trades", "Trades"],
+                    ["calendar", "Calendar"],
+                    ["statistics", "Statistics"],
+                    ["risk", "Risk & History"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === k}
+                    onClick={() => setTab(k)}
+                    className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                      tab === k ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"
+                    }`}
+                  >
+                    {l}
+                  </button>
+                ))}
               </div>
-              <button className="btn btn-danger" onClick={removeAccount}>Delete account</button>
+
+              {tab === "trades" && (
+                <div className="glass inline-flex rounded-full p-1" role="group" aria-label="Trade layout">
+                  {(
+                    [
+                      ["tradezella", "TradeZella"],
+                      ["table", "Table"],
+                    ] as const
+                  ).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={tradesLayout === mode}
+                      onClick={() => setTradesLayout(mode)}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        tradesLayout === mode ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
+          )}
+
+          {mainMode === "docs" && !openDocId && (
+            <div className="glass inline-flex rounded-full p-1" role="tablist" aria-label="Document type">
+              {(
+                [
+                  ["daily", "Daily Logs"],
+                  ["general", "General Notes"],
+                ] as const
+              ).map(([k, l]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={docsSub === k}
+                  onClick={() => setDocsSub(k)}
+                  className={`rounded-full px-4 py-1 text-xs font-semibold transition ${
+                    docsSub === k ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"
+                  }`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ANALYTICS WORKSPACE */}
+        {mainMode === "analytics" && (
+          <>
+            {tab === "trades" &&
+              (trades.rows === null ? (
+                <p className="py-10 text-center text-sm text-muted">Loading trades…</p>
+              ) : tradesLayout === "tradezella" ? (
+                <TradeZellaView
+                  scope="live"
+                  strategyName={account.account_label ? `${account.firm_name} · ${account.account_label}` : account.firm_name}
+                  columns={columns}
+                  rows={rows}
+                  urls={trades.urls}
+                  pctById={pctById}
+                  currency={account.currency}
+                  selectedTradeId={selectedTradeId}
+                  onSelectTradeId={setSelectedTradeId}
+                  onColumnsChange={saveColumns}
+                  onCreate={addRow}
+                  onPatch={patchRow}
+                  onDelete={deleteRows}
+                />
+              ) : (
+                <FlexTable
+                  scope="live"
+                  columns={columns}
+                  rows={rows as FlexRow[]}
+                  urls={trades.urls}
+                  pctById={pctById}
+                  currency={account.currency}
+                  csvName={`${account.firm_name} live trades`}
+                  onColumnsChange={saveColumns}
+                  onCreate={async () => {
+                    await addRow();
+                  }}
+                  onPatch={patchRow}
+                  onDelete={deleteRows}
+                  onInspectRow={openTradeInViewer}
+                />
+              ))}
+
+            {tab === "calendar" && trades.rows !== null && today && (
+              <div className="space-y-4">
+                <div className="glass rounded-[24px] p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-2xl">Monthly Trade Calendar</h3>
+                      <p className="text-xs text-muted">Tap any day to preview its trades and open them in TradeZella.</p>
+                    </div>
+                    <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
+                      Log via MNQ Sizer
+                    </button>
+                  </div>
+                  <MonthCalendar
+                    daily={daily}
+                    today={today}
+                    initialYm={today.slice(0, 7)}
+                    selected={calDay}
+                    onSelect={(d) => setCalDay(d === calDay ? null : d)}
+                    currency={account.currency}
+                  />
+                </div>
+
+                {calDay && (
+                  <div className="glass rounded-[24px] p-5">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="font-display text-xl">
+                        {fmtDay(calDay, { weekday: "long", month: "short", day: "numeric", year: "numeric" })}
+                      </h4>
+                      {daily[calDay] && (
+                        <span
+                          className="font-display text-xl tabular-nums"
+                          style={{
+                            color: daily[calDay].net > 0 ? "var(--good)" : daily[calDay].net < 0 ? "var(--rose)" : "var(--muted)",
+                          }}
+                        >
+                          {daily[calDay].net > 0 ? "+" : ""}
+                          {money(daily[calDay].net, account.currency)}
+                        </span>
+                      )}
+                    </div>
+                    {dayTrades.length === 0 ? (
+                      <p className="py-4 text-sm text-muted">No trades logged on this day.</p>
+                    ) : (
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {dayTrades.map((t) => {
+                          const imgs = tradeImageIds(t);
+                          const cover = imgs[0] ? trades.urls[imgs[0]] : undefined;
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => openTradeInViewer(t.id)}
+                              className="group flex flex-col overflow-hidden rounded-[22px] border border-line text-left transition hover:border-[var(--rose)] hover:shadow-md"
+                              style={{ background: "var(--surface)" }}
+                            >
+                              <div className="relative h-36 w-full overflow-hidden bg-black/5 dark:bg-black/30">
+                                {cover ? (
+                                  /* eslint-disable-next-line @next/next/no-img-element */
+                                  <img src={cover} alt={`${t.market || "Trade"} chart`} className="h-full w-full object-cover transition group-hover:scale-[1.02]" />
+                                ) : (
+                                  <div className="flex h-full items-center justify-center text-xs text-muted">No chart screenshot</div>
+                                )}
+                                {imgs.length > 1 && (
+                                  <span className="absolute right-2 bottom-2 rounded-full bg-black/65 px-2 py-0.5 text-[11px] font-medium text-white">
+                                    {imgs.length} pics
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex flex-1 flex-col gap-1 p-3.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-display text-base">{t.market || "Trade"}</span>
+                                  <span
+                                    className="font-semibold tabular-nums"
+                                    style={{ color: t.pl > 0 ? "var(--good)" : t.pl < 0 ? "var(--rose)" : "var(--muted)" }}
+                                  >
+                                    {t.pl > 0 ? "+" : ""}
+                                    {money(t.pl, account.currency)}
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                                  {t.result && <span className="tag">{t.result}</span>}
+                                  {t.direction && <span>{t.direction}</span>}
+                                  {t.lot_size != null && <span>· {t.lot_size} lots</span>}
+                                </div>
+                                {plainOf(t.explanation) && (
+                                  <p className="mt-1 line-clamp-2 text-xs text-muted">{plainOf(t.explanation)}</p>
+                                )}
+                                <span className="mt-auto pt-2 text-xs font-semibold text-rose">Open trade →</span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {tab === "statistics" && trades.rows !== null && today && (
+              <AnalyticsView
+                trades={netRows}
+                startingBalance={account.starting_balance}
+                currency={account.currency}
+                today={today}
+                profitTarget={account.profit_target}
+                hideCalendar
+                onOpenCalendar={() => setTab("calendar")}
+              />
+            )}
+
+            {tab === "risk" && (
+              <div className="space-y-5">
+                {report ? (
+                  <RiskPanel
+                    account={account}
+                    report={report}
+                    onUnrealized={setUnrealized}
+                    onStatus={setStatus}
+                    onConfirmBreach={confirmBreach}
+                    onEdit={() => setEditing(true)}
+                  />
+                ) : (
+                  <p className="py-10 text-center text-sm text-muted">Loading risk…</p>
+                )}
+
+                <div className="glass space-y-3 rounded-[24px] p-5">
+                  <label className="label" htmlFor="note">Add a quick risk / account note</label>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      id="note"
+                      className="input flex-1"
+                      maxLength={2000}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && addNote()}
+                      placeholder="e.g. Passed phase 1, requested payout, or firm rule update"
+                    />
+                    <button className="btn btn-sage" onClick={addNote} disabled={!note.trim()}>
+                      Save note
+                    </button>
+                  </div>
+                </div>
+
+                <div className="glass rounded-[24px] p-5">
+                  <h2 className="font-display mb-3 text-xl">Account History</h2>
+                  {events.rows === null ? (
+                    <p className="text-sm text-muted">Loading…</p>
+                  ) : events.rows.length === 0 ? (
+                    <p className="text-sm text-muted">Nothing recorded yet. Status changes, breaches, and quick notes appear here.</p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {events.rows.map((e) => (
+                        <li
+                          key={e.id}
+                          className="rounded-xl border border-line p-3 text-sm"
+                          style={{ background: e.kind === "breach_confirmed" ? "rgba(169,83,95,0.1)" : "var(--sage-fill)" }}
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="tag">{EVENT_LABEL[e.kind]}</span>
+                            <span className="text-xs text-muted">
+                              {fmtStamp(e.created_at)}
+                              {e.trading_day ? ` · trading day ${e.trading_day}` : ""}
+                            </span>
+                          </div>
+                          {e.detail && <p className="mt-1.5">{e.detail}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* INTEGRATED INLINE DOCS LOGGER (Daily Logs + General Notes) */}
+        {mainMode === "docs" && (
+          <div className="glass rounded-[24px] p-4 sm:p-6">
+            {openDocId ? (
+              <DocEditor
+                key={openDocId}
+                documentId={openDocId}
+                backLabel={docsSub === "daily" ? "Daily Logs" : "General Notes"}
+                onBack={() => setOpenDocId(null)}
+                onOpenCalculator={() => setMnqOpen(true)}
+              />
+            ) : docsSub === "daily" ? (
+              <div className="space-y-3">
+                <div>
+                  <h2 className="font-display text-2xl">Daily Session Logs</h2>
+                  <p className="text-xs text-muted">
+                    Write daily session reviews, screenshots, and checklists for {account.firm_name}. Start from blank or reuse your templates.
+                  </p>
+                </div>
+                <DocLibrary kind="live_log" accountId={account.id} noun="daily log" onOpenDoc={setOpenDocId} />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div>
+                  <h2 className="font-display text-2xl">General Account Notes</h2>
+                  <p className="text-xs text-muted">
+                    Keep general journaling, psychology reflections, payout plans, or rule reminders outside of daily logs.
+                  </p>
+                </div>
+                <DocLibrary kind="live_note" accountId={account.id} noun="note" onOpenDoc={setOpenDocId} />
+              </div>
+            )}
           </div>
         )}
       </main>
-      {editing && <AccountForm account={account} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); reloadAccount(); }} />}
+
+      {mnqOpen && (
+        <MnqCalculatorModal
+          mode="live"
+          onClose={() => setMnqOpen(false)}
+          liveAccounts={[account]}
+          activeAccountId={account.id}
+          trades={rows}
+          onTradesChanged={() => trades.reload()}
+          onOpenCalendar={() => {
+            setMainMode("analytics");
+            setTab("calendar");
+          }}
+        />
+      )}
+
+      {editing && (
+        <AccountForm
+          account={account}
+          onClose={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            reloadAccount();
+          }}
+        />
+      )}
       {dialog}
     </div>
   );
