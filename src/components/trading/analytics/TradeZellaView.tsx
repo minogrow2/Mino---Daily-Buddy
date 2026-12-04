@@ -901,43 +901,45 @@ export function TradeZellaView({
               </div>
             )}
 
-            {/* Rich Text Notes / Docs Preview Card below the Chart */}
-            {sideTab === "stats" && (
-              <div className="mt-3 rounded-[20px] border border-line px-4 py-3.5" style={{ background: "var(--surface)" }}>
-                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-display text-base text-fg">{onOpenTradeDoc ? "Trade Docs Note" : "Trade Notes"}</span>
-                  <div className="flex items-center gap-2">
-                    {onOpenTradeDoc ? (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void run(async () => { await onOpenTradeDoc(trade); })}
-                        className="btn btn-sage btn-sm"
-                      >
-                        View docs →
-                      </button>
-                    ) : (
-                      <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
-                        {hasExplanation ? "Edit rich notes ✎" : "+ Write notes"}
-                      </button>
-                    )}
+            {/* Rich Text Notes / Full Docs Preview Card below the Chart */}
+            {sideTab === "stats" && (() => {
+              const linkedPageId = typeof trade.extra?.doc_page_id === "string" ? trade.extra.doc_page_id : null;
+              const showRich = hasExplanation || !!linkedPageId;
+              return (
+                <div className="mt-3 rounded-[20px] border border-line px-4 py-3.5" style={{ background: "var(--surface)" }}>
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-display text-base text-fg">{onOpenTradeDoc ? "Trade Docs Note" : "Trade Notes"}</span>
+                    <div className="flex items-center gap-2">
+                      {onOpenTradeDoc ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void run(async () => { await onOpenTradeDoc(trade); })}
+                          className="btn btn-sage btn-sm"
+                        >
+                          View docs →
+                        </button>
+                      ) : (
+                        <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
+                          {hasExplanation ? "Edit rich notes ✎" : "+ Write notes"}
+                        </button>
+                      )}
+                    </div>
                   </div>
+                  {showRich ? (
+                    <TradeNotesPreview key={`${trade.id}-${linkedPageId ?? "html"}`} value={trade.explanation} docPageId={linkedPageId} />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => (onOpenTradeDoc ? void run(async () => { await onOpenTradeDoc(trade); }) : setSideTab("notes"))}
+                      className="w-full rounded-xl border border-dashed border-line px-3 py-3 text-left text-sm text-muted transition hover:border-[var(--rose)] hover:text-fg"
+                    >
+                      {onOpenTradeDoc ? "+ Open full page in Docs Logger" : "+ Write notes"}
+                    </button>
+                  )}
                 </div>
-                {hasExplanation ? (
-                  <TradeNotesPreview key={`${trade.id}-preview`} value={trade.explanation} />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => (onOpenTradeDoc ? void run(async () => { await onOpenTradeDoc(trade); }) : setSideTab("notes"))}
-                    className="w-full rounded-xl border border-dashed border-line px-3 py-3 text-left text-sm text-muted transition hover:border-[var(--rose)] hover:text-fg"
-                  >
-                    {onOpenTradeDoc
-                      ? "Open this trade’s full page in Docs Logger (images, fonts, tables, checklists)…"
-                      : "Add your setup reasoning, checklist, or lessons…"}
-                  </button>
-                )}
-              </div>
-            )}
+              );
+            })()}
           </section>
         </div>
       )}

@@ -288,10 +288,7 @@ export function LiveStatsView({
         {/* Balance Line Graph Card */}
         <section className="glass rounded-[26px] p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-xl">Balance curve</h3>
-              <p className="text-xs text-muted">Live balance after every trade against your loss floor and profit target.</p>
-            </div>
+            <h3 className="font-display text-xl">Balance curve</h3>
             <div className="inline-flex rounded-full p-0.5" style={{ background: "var(--surface-2)" }} role="group" aria-label="Chart range">
               {(
                 [
@@ -584,10 +581,7 @@ export function LiveRiskRulesView({
       {/* Connected Prop Firm & MNQ Rules Form (syncs both prop_accounts and MNQ Sizer!) */}
       <section className="glass space-y-4 rounded-[26px] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-display text-xl">Prop firm &amp; MNQ rules</h2>
-            <p className="text-xs text-muted">Changes here automatically update your account risk limits and MNQ Position Sizer.</p>
-          </div>
+          <h2 className="font-display text-xl">Prop firm &amp; MNQ rules</h2>
           {savedMsg && <span className="tag font-semibold">{savedMsg}</span>}
         </div>
 

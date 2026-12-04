@@ -320,25 +320,20 @@ export function AccountDailyDoc({
   const status = save === "saving" ? "Saving…" : save === "error" ? "Not saved" : save === "saved" ? "Saved ✓" : updated ? `Saved ${fmtStamp(updated)}` : "";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Slim Top Utility Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <input
-            aria-label="Daily log document title"
-            className="font-display w-full rounded-2xl bg-transparent px-2 py-1 text-2xl leading-tight outline-none transition focus:bg-surface sm:text-3xl"
-            value={docTitle}
-            maxLength={200}
-            onChange={(e) => setDocTitle(e.target.value)}
-            onBlur={(e) => renameDoc(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          />
-          <p className="px-2 text-xs text-muted">
-            One unified document: each trade log is 1 page, plus you can add pages for no-trade analysis days.
-          </p>
-        </div>
+        <input
+          aria-label="Daily log document title"
+          className="font-display min-w-0 flex-1 rounded-2xl bg-transparent px-1.5 py-0.5 text-2xl leading-tight outline-none transition focus:bg-surface sm:text-3xl"
+          value={docTitle}
+          maxLength={200}
+          onChange={(e) => setDocTitle(e.target.value)}
+          onBlur={(e) => renameDoc(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        />
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {status && (
             <span role="status" aria-live="polite" className={`rounded-full px-2.5 py-1 text-xs ${save === "error" ? "bg-[var(--pink-soft)] text-rose" : "text-muted"}`}>
               {status}
@@ -397,23 +392,31 @@ export function AccountDailyDoc({
       <ErrorNote error={error} />
 
       {pages.length === 0 ? (
-        <div className="rounded-[22px] border border-dashed border-line p-10 text-center" style={{ background: "var(--surface)" }}>
-          <p className="font-display text-xl">Your Daily Trade Log starts here</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted">
-            Click “Open in Docs” on any trade in Analytics to give it a page here, or add a no-trade analysis day page right now.
-          </p>
-          <button type="button" className="btn btn-sage mt-4" onClick={() => setAddingNoTrade(true)}>
-            + Add no-trade analysis page
+        <div className="rounded-[22px] border border-dashed border-line p-8 text-center" style={{ background: "var(--surface)" }}>
+          <p className="font-display text-xl">No pages yet</p>
+          <button type="button" className="btn btn-sage btn-sm mt-3" onClick={() => setAddingNoTrade(true)}>
+            + Add no-trade day
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[240px_1fr]">
-          {/* Left Page Rail — Piled-Up Daily Pages */}
-          <aside className="space-y-1.5 rounded-[22px] border border-line p-2.5" style={{ background: "var(--surface)" }}>
-            <div className="flex items-center justify-between px-2 py-1">
-              <span className="text-xs font-bold text-muted uppercase tracking-wider">Pages ({pages.length})</span>
-            </div>
-            <div className="flex gap-1.5 overflow-x-auto pb-1 lg:max-h-[68vh] lg:flex-col lg:overflow-y-auto" role="tablist" aria-label="Daily log pages">
+        <div className="space-y-3">
+          {/* Sleek Horizontal Page Selector Bar (keeps 100% full width for the document editor!) */}
+          <div className="flex flex-wrap items-center gap-2">
+            {pages.length > 3 && (
+              <select
+                aria-label="Jump to page"
+                className="w-auto max-w-52 rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-fg outline-none focus:border-[var(--rose)]"
+                value={activePage?.id ?? ""}
+                onChange={(e) => void switchPage(e.target.value)}
+              >
+                {[...pages].reverse().map((p, idx) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title || `Page ${pages.length - idx}`}
+                  </option>
+                ))}
+              </select>
+            )}
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Daily log pages">
               {[...pages].reverse().map((p, idx) => {
                 const isSel = p.id === activePage?.id;
                 const lt = tradeByPageId.get(p.id);
@@ -425,10 +428,10 @@ export function AccountDailyDoc({
                       : "var(--muted)"
                   : "var(--warn)";
                 return (
-                  <div
+                  <span
                     key={p.id}
-                    className={`group flex shrink-0 items-center gap-1 rounded-2xl border px-2.5 py-2 transition lg:w-full ${
-                      isSel ? "border-[var(--rose)] bg-surface-2 shadow-sm" : "border-transparent hover:bg-surface-2/60"
+                    className={`inline-flex shrink-0 items-center rounded-full border transition ${
+                      isSel ? "border-[var(--rose)] bg-surface shadow-sm" : "border-line bg-surface-2/70 hover:bg-surface"
                     }`}
                   >
                     <button
@@ -436,44 +439,36 @@ export function AccountDailyDoc({
                       role="tab"
                       aria-selected={isSel}
                       onClick={() => void switchPage(p.id)}
-                      className="min-w-0 flex-1 text-left"
+                      className="flex items-center gap-1.5 py-1 pl-3 pr-1.5 text-xs font-semibold text-fg"
                     >
-                      <div className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dotColor }} />
-                        <span className="truncate text-xs font-semibold text-fg">
-                          {p.title || `Page ${pages.length - idx}`}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 pl-3.5 text-[11px] text-muted">
-                        {p.page_date ? fmtDay(p.page_date, { month: "short", day: "numeric", year: "numeric" }) : "Analysis page"}
-                        {lt ? " · Trade" : " · No trade"}
-                      </div>
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dotColor }} />
+                      <span className="max-w-44 truncate">{p.title || `Page ${pages.length - idx}`}</span>
                     </button>
                     <button
                       type="button"
                       aria-label={`Delete page ${p.title || idx + 1}`}
                       title="Delete page"
                       onClick={() => void deletePage(p)}
-                      className="rounded-lg px-1.5 py-0.5 text-xs text-muted opacity-60 hover:text-rose hover:opacity-100"
+                      className="rounded-r-full py-1 pr-2.5 pl-1 text-[11px] text-muted hover:text-rose"
                     >
                       ✕
                     </button>
-                  </div>
+                  </span>
                 );
               })}
             </div>
-          </aside>
+          </div>
 
-          {/* Right Full Backtesting-Logger-Style Rich Document Editor */}
+          {/* Full-Width Document Editor */}
           {activePage && (
             <div className="min-w-0 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line px-3 py-2" style={{ background: "var(--surface)" }}>
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line px-3 py-1.5" style={{ background: "var(--surface)" }}>
                 <input
                   key={`pg-title-${activePage.id}`}
                   aria-label="Page title"
                   className="font-display min-w-0 flex-1 bg-transparent text-lg outline-none"
                   defaultValue={activePage.title}
-                  placeholder="Page title (e.g. Dec 4 · MNQ Buy)"
+                  placeholder="Page title"
                   maxLength={200}
                   onBlur={(e) => {
                     if (e.target.value.trim() !== activePage.title) void renamePage(activePage.id, e.target.value);
@@ -488,7 +483,7 @@ export function AccountDailyDoc({
                       onOpenTrade(linkedTrade.id);
                     }}
                   >
-                    View trade in TradeZella →
+                    View trade →
                   </button>
                 )}
               </div>

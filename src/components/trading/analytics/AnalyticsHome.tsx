@@ -108,10 +108,10 @@ export function AnalyticsHome() {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
+      <main className="mx-auto max-w-7xl space-y-3 p-2.5 sm:p-4">
         {/* Clean, compact scenic header */}
         <header className="glass overflow-hidden rounded-[24px]">
-          <div className="relative h-28 sm:h-32">
+          <div className="relative h-24 sm:h-28">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/ft/analytics.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
@@ -349,12 +349,9 @@ export function AnalyticsHome() {
 
                 {tab === "calendar" && trades.rows !== null && (
                   <div className="space-y-4">
-                    <div className="glass rounded-[24px] p-5">
+                    <div className="glass rounded-[24px] p-4 sm:p-5">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h3 className="font-display text-2xl">Monthly Trade Calendar</h3>
-                          <p className="text-xs text-muted">Tap any day to preview its trades and open them in TradeZella.</p>
-                        </div>
+                        <h3 className="font-display text-2xl">Monthly Trade Calendar</h3>
                         <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
                           Log via MNQ Sizer
                         </button>
@@ -465,7 +462,6 @@ export function AnalyticsHome() {
 
                 {tab === "compare" && (
                   <div className="glass overflow-x-auto rounded-[24px] p-5">
-                    <p className="mb-3 text-sm text-muted">Each row uses only that strategy’s trades and starting balance.</p>
                     <table className="w-full min-w-max text-sm">
                       <thead>
                         <tr className="text-left text-xs text-muted">

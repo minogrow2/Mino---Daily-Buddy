@@ -10,7 +10,6 @@ import { AccountForm } from "./AccountForm";
 import { MnqCalculatorModal } from "../mnq/MnqCalculatorModal";
 import { DocLibrary } from "../DocLibrary";
 import { DocEditor } from "@/components/editor/DocEditor";
-import { fmtDay } from "@/lib/dates";
 import { money } from "@/lib/trading/columns";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 
@@ -58,17 +57,17 @@ export function LiveHome() {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
+      <main className="mx-auto max-w-6xl space-y-4 p-3 sm:p-5">
         <header className="glass overflow-hidden rounded-[24px]">
-          <div className="relative h-32 sm:h-36">
+          <div className="relative h-28 sm:h-32">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/ft/live.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
-            <div className="relative flex h-full flex-col justify-end p-5 text-white">
-              <Link href="/goals/finance-trading" className="mb-1.5 w-fit rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-md transition hover:bg-white/30">
+            <div className="relative flex h-full flex-col justify-end p-4 sm:p-5 text-white">
+              <Link href="/goals/finance-trading" className="mb-1.5 w-fit rounded-full bg-white/20 px-3 py-0.5 text-xs backdrop-blur-md transition hover:bg-white/30">
                 ← Finance Trading
               </Link>
-              <h1 className="font-display text-3xl sm:text-4xl">Live Trading</h1>
+              <h1 className="font-display text-2xl sm:text-3xl">Live Trading</h1>
             </div>
           </div>
         </header>
@@ -80,10 +79,6 @@ export function LiveHome() {
           <div className="glass glass-butter space-y-4 rounded-[24px] p-6 text-center sm:p-10">
             <span className="tape" aria-hidden />
             <p className="font-display text-2xl">Live trading is off</p>
-            <p className="mx-auto max-w-xl text-sm text-muted">
-              Track prop firm, forward-demo, or personal live accounts with TradeZella analytics, your MNQ Position Sizer, inline Docs Logger, and risk rules.
-              Nothing connects to any broker, and you can turn it off anytime.
-            </p>
             <button className="btn btn-primary" onClick={activate}>
               ACTIVATE LIVE TRADING
             </button>
@@ -171,24 +166,15 @@ export function LiveHome() {
 
             {section === "accounts" && (
               <>
-                <div className="flex items-baseline justify-between px-1">
-                  <p className="text-xs text-muted">
-                    Live since {settings.activated_at ? fmtDay(settings.activated_at.slice(0, 10)) : "today"} · Click an account to open Analytics &amp; Docs Logger
-                  </p>
-                </div>
-
                 {accounts.rows === null ? (
                   <p className="py-10 text-center text-sm text-muted">Loading accounts…</p>
                 ) : list.length === 0 ? (
-                  <div className="glass rounded-[24px] p-12 text-center">
+                  <div className="glass rounded-[24px] p-10 text-center">
                     <p className="font-display text-2xl">{showArchived ? "No archived accounts" : "No accounts yet"}</p>
                     {!showArchived && (
-                      <>
-                        <p className="mt-1 text-sm text-muted">Add a prop firm, forward-demo, or personal account to track its trades, docs, and risk.</p>
-                        <button type="button" className="btn btn-sage mt-4" onClick={() => setCreating(true)}>
-                          + New account
-                        </button>
-                      </>
+                      <button type="button" className="btn btn-sage mt-4" onClick={() => setCreating(true)}>
+                        + New account
+                      </button>
                     )}
                   </div>
                 ) : (
@@ -224,7 +210,7 @@ export function LiveHome() {
                               <p className="font-semibold">{a.profit_target ? money(a.profit_target, a.currency) : "—"}</p>
                             </div>
                           </div>
-                          <span className="mt-3 text-xs font-semibold text-rose">Open Analytics &amp; Docs →</span>
+                          <span className="mt-3 text-xs font-semibold text-rose">Open →</span>
                         </Link>
                       </li>
                     ))}
@@ -233,9 +219,9 @@ export function LiveHome() {
               </>
             )}
 
-            {/* GENERAL JOURNAL / NOTES (outside daily logs & individual accounts) */}
+            {/* GENERAL JOURNAL / NOTES */}
             {section === "journal" && (
-              <div className="glass rounded-[24px] p-4 sm:p-6">
+              <div className="glass rounded-[24px] p-4 sm:p-5">
                 {openJournalId ? (
                   <DocEditor
                     key={openJournalId}
@@ -246,12 +232,7 @@ export function LiveHome() {
                   />
                 ) : (
                   <div className="space-y-3">
-                    <div>
-                      <h2 className="font-display text-2xl">General Trading Journal &amp; Notes</h2>
-                      <p className="text-xs text-muted">
-                        A quiet space for mindset reflections, playbook updates, payout goals, and general notes outside of daily account logs.
-                      </p>
-                    </div>
+                    <h2 className="font-display text-2xl">General Journal</h2>
                     <DocLibrary kind="live_note" accountId={null} noun="journal note" onOpenDoc={setOpenJournalId} />
                   </div>
                 )}
