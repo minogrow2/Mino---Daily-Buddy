@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { DocLibrary } from "./DocLibrary";
-import { Roadmap } from "./Roadmap";
+
+const Roadmap = dynamic(() => import("./Roadmap").then((m) => m.Roadmap), {
+  ssr: false,
+  loading: () => <div className="glass rounded-[24px] p-10 text-center text-sm text-muted">Loading…</div>,
+});
 
 export function ConceptsHome() {
   const [tab, setTab] = useState<"docs" | "roadmap">("docs");

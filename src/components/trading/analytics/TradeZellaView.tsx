@@ -1,14 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { deleteMedia, uploadImage } from "@/lib/media";
 import { coerce, customId, isComputed, money, numText, pctText, readValue, RESULTS, type ColumnDef } from "@/lib/trading/columns";
 import { tradeImageIds } from "@/lib/trading/mnq";
 import { plainOf } from "@/lib/notes";
-import { ColumnSettings } from "../trades/ColumnSettings";
-import { TradeNotesEditor, TradeNotesPreview } from "./TradeNotesEditor";
+import { TradeNotesEditor, TradeNotesPreview } from "./TradeNotesLazy";
+import { TradePhotoLightbox, TradePhotoStage } from "./TradePhotoStage";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 import { fmtDay } from "@/lib/dates";
+
+const ColumnSettings = dynamic(() => import("../trades/ColumnSettings").then((m) => m.ColumnSettings), { ssr: false });
 
 export type BacktestTradeRow = {
   id: string;
@@ -738,258 +741,83 @@ export function TradeZellaView({
           </aside>
 
           {/* RIGHT PANEL: HUGE Clean Chart Stage + Rich Trade Notes Card */}
-          <section
-            className={`glass flex min-h-[460px] flex-col overflow-hidden rounded-[26px] p-3.5 sm:min-h-[560px] lg:min-h-[660px] ${
-              dragOver ? "ring-2 ring-[var(--rose)]" : ""
-            }`}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              if (e.dataTransfer.files?.length) void addPhotos(e.dataTransfer.files);
-            }}
-          >
-            {/* Minimal Gallery Header */}
-            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
-              <div className="flex items-center gap-2">
-                {imgIds.length > 0 ? (
-                  <span className="rounded-full px-3 py-1 text-xs font-semibold tabular-nums text-muted" style={{ background: "var(--surface-2)" }}>
-                    Chart {safePhotoIdx + 1} of {imgIds.length}
-                  </span>
-                ) : (
-                  <span className="text-sm font-semibold text-muted">Chart Screenshots</span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {imgIds.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      aria-label="Previous picture"
-                      onClick={() => setPhotoIdx((i) => (i - 1 + imgIds.length) % imgIds.length)}
-                    >
-                      ‹ Prev
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      aria-label="Next picture"
-                      onClick={() => setPhotoIdx((i) => (i + 1) % imgIds.length)}
-                    >
-                      Next ›
-                    </button>
-                  </>
-                )}
-                {activeImgUrl && (
-                  <button type="button" className="btn btn-sm" onClick={() => setLightbox(true)}>
-                    Expand
-                  </button>
-                )}
-                <label className="btn btn-sage btn-sm cursor-pointer">
-                  {uploading ? "Uploading…" : "+ Photo"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="sr-only"
-                    disabled={uploading}
-                    onChange={(e) => {
-                      if (e.target.files) void addPhotos(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-                {activeImgId && (
-                  <button type="button" className="btn btn-sm btn-danger" disabled={uploading} onClick={() => void removePhoto(activeImgId)}>
-                    Remove
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* HUGE Image Canvas */}
-            <div className="relative flex flex-1 items-center justify-center overflow-hidden rounded-[22px] border border-line bg-black/5 dark:bg-black/35">
-              {activeImgUrl ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={activeImgUrl}
-                    alt={`${trade.market || "Trade"} screenshot ${safePhotoIdx + 1} of ${imgIds.length}`}
-                    onClick={() => setLightbox(true)}
-                    className="max-h-[70vh] w-full cursor-zoom-in object-contain"
-                  />
-
-                  {imgIds.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        aria-label="Previous picture"
-                        onClick={() => setPhotoIdx((i) => (i - 1 + imgIds.length) % imgIds.length)}
-                        className="absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/50 text-xl text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75"
-                      >
-                        ‹
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Next picture"
-                        onClick={() => setPhotoIdx((i) => (i + 1) % imgIds.length)}
-                        className="absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/50 text-xl text-white backdrop-blur-md transition hover:scale-105 hover:bg-black/75"
-                      >
-                        ›
-                      </button>
-                    </>
-                  )}
-                </>
-              ) : imgIds.length > 0 ? (
-                <p className="p-8 text-sm text-muted">Loading screenshot…</p>
-              ) : (
-                <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-3 p-10 text-center transition hover:bg-black/5">
-                  <div
-                    className="flex h-16 w-16 items-center justify-center rounded-[20px] border border-line text-2xl shadow-sm"
-                    style={{ background: "var(--surface)" }}
-                  >
-                    ✦
-                  </div>
-                  <div>
-                    <p className="font-display text-xl">Drop your chart screenshot here</p>
-                    <p className="mt-1 text-sm text-muted">Upload one or multiple timeframes — flip between them anytime.</p>
-                  </div>
-                  <span className="btn btn-sage btn-sm">{uploading ? "Uploading…" : "Choose image(s)"}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="sr-only"
-                    disabled={uploading}
-                    onChange={(e) => {
-                      if (e.target.files) void addPhotos(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-              )}
-            </div>
-
-            {/* Thumbnail Strip */}
-            {imgIds.length > 1 && (
-              <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-0.5">
-                {imgIds.map((id, i) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setPhotoIdx(i)}
-                    aria-label={`View screenshot ${i + 1}`}
-                    className={`relative h-14 w-22 shrink-0 overflow-hidden rounded-xl border-2 transition ${
-                      i === safePhotoIdx ? "border-[var(--rose)] shadow-sm" : "border-transparent opacity-65 hover:opacity-100"
-                    }`}
-                  >
-                    {urls[id] && (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={urls[id]} alt={`Thumbnail ${i + 1}`} className="h-full w-full object-cover" />
-                    )}
-                    <span className="absolute right-1 bottom-1 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                      {i + 1}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Rich Text Notes / Full Docs Preview Card below the Chart */}
-            {sideTab === "stats" && (() => {
-              const linkedPageId = typeof trade.extra?.doc_page_id === "string" ? trade.extra.doc_page_id : null;
-              const showRich = hasExplanation || !!linkedPageId;
-              return (
-                <div className="mt-3 rounded-[20px] border border-line px-4 py-3.5" style={{ background: "var(--surface)" }}>
-                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-display text-base text-fg">{onOpenTradeDoc ? "Trade Docs Note" : "Trade Notes"}</span>
-                    <div className="flex items-center gap-2">
-                      {onOpenTradeDoc ? (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void run(async () => { await onOpenTradeDoc(trade); })}
-                          className="btn btn-sage btn-sm"
-                        >
-                          View docs →
-                        </button>
-                      ) : (
-                        <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
-                          {hasExplanation ? "Edit rich notes ✎" : "+ Write notes"}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {showRich ? (
-                    <TradeNotesPreview key={`${trade.id}-${linkedPageId ?? "html"}`} value={trade.explanation} docPageId={linkedPageId} />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => (onOpenTradeDoc ? void run(async () => { await onOpenTradeDoc(trade); }) : setSideTab("notes"))}
-                      className="w-full rounded-xl border border-dashed border-line px-3 py-3 text-left text-sm text-muted transition hover:border-[var(--rose)] hover:text-fg"
-                    >
-                      {onOpenTradeDoc ? "+ Open full page in Docs Logger" : "+ Write notes"}
-                    </button>
-                  )}
-                </div>
-              );
-            })()}
-          </section>
+          <TradePhotoStage
+            market={trade.market}
+            imgIds={imgIds}
+            urls={urls}
+            photoIdx={safePhotoIdx}
+            onSelectPhoto={setPhotoIdx}
+            uploading={uploading}
+            dragOver={dragOver}
+            onDragOverChange={setDragOver}
+            onAddPhotos={(files) => void addPhotos(files)}
+            onRemovePhoto={(id) => void removePhoto(id)}
+            onOpenLightbox={() => setLightbox(true)}
+            footer={
+              sideTab === "stats"
+                ? (() => {
+                    const linkedPageId = typeof trade.extra?.doc_page_id === "string" ? trade.extra.doc_page_id : null;
+                    const showRich = hasExplanation || !!linkedPageId;
+                    return (
+                      <div className="mt-3 rounded-[20px] border border-line px-4 py-3.5" style={{ background: "var(--surface)" }}>
+                        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-display text-base text-fg">{onOpenTradeDoc ? "Trade Docs Note" : "Trade Notes"}</span>
+                          <div className="flex items-center gap-2">
+                            {onOpenTradeDoc ? (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  void run(async () => {
+                                    await onOpenTradeDoc(trade);
+                                  })
+                                }
+                                className="btn btn-sage btn-sm"
+                              >
+                                View docs →
+                              </button>
+                            ) : (
+                              <button type="button" className="text-xs font-semibold text-rose hover:underline" onClick={() => setSideTab("notes")}>
+                                {hasExplanation ? "Edit rich notes ✎" : "+ Write notes"}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        {showRich ? (
+                          <TradeNotesPreview key={`${trade.id}-${linkedPageId ?? "html"}`} value={trade.explanation} docPageId={linkedPageId} />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenTradeDoc
+                                ? void run(async () => {
+                                    await onOpenTradeDoc(trade);
+                                  })
+                                : setSideTab("notes")
+                            }
+                            className="w-full rounded-xl border border-dashed border-line px-3 py-3 text-left text-sm text-muted transition hover:border-[var(--rose)] hover:text-fg"
+                          >
+                            {onOpenTradeDoc ? "+ Open full page in Docs Logger" : "+ Write notes"}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()
+                : undefined
+            }
+          />
         </div>
       )}
 
-      {/* Fullscreen Lightbox */}
       {lightbox && activeImgUrl && (
-        <div
-          className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4 backdrop-blur-md"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Full screen chart screenshot"
-        >
-          <div className="mb-3 flex items-center justify-between text-white">
-            <span className="font-display text-lg">
-              {trade?.market || "Chart"} · {safePhotoIdx + 1} / {imgIds.length}
-            </span>
-            <div className="flex items-center gap-2">
-              {imgIds.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    className="rounded-full bg-white/15 px-3 py-1.5 text-sm hover:bg-white/25"
-                    onClick={() => setPhotoIdx((i) => (i - 1 + imgIds.length) % imgIds.length)}
-                  >
-                    ‹ Prev
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-full bg-white/15 px-3 py-1.5 text-sm hover:bg-white/25"
-                    onClick={() => setPhotoIdx((i) => (i + 1) % imgIds.length)}
-                  >
-                    Next ›
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                aria-label="Close fullscreen"
-                className="rounded-full bg-white/20 px-3 py-1.5 text-sm font-semibold hover:bg-white/30"
-                onClick={() => setLightbox(false)}
-              >
-                ✕ Close
-              </button>
-            </div>
-          </div>
-          <div className="flex min-h-0 flex-1 items-center justify-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={activeImgUrl} alt="Full size chart" className="max-h-full max-w-full object-contain" />
-          </div>
-        </div>
+        <TradePhotoLightbox
+          market={trade?.market || "Chart"}
+          imgUrl={activeImgUrl}
+          photoIdx={safePhotoIdx}
+          total={imgIds.length}
+          onSelectPhoto={setPhotoIdx}
+          onClose={() => setLightbox(false)}
+        />
       )}
 
       {colSettings && (

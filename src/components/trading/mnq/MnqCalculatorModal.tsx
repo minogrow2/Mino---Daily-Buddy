@@ -5,9 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Modal, ErrorNote } from "@/components/ui/Modal";
 import {
-  DRAWDOWN_LABELS,
   FLEX_50K,
-  PROP_PRESETS,
   TIER_NAMES,
   TIER_ORDER,
   TIER_TITLES,
@@ -23,16 +21,13 @@ import {
   sizeByStop,
   sizeByTarget,
   type Direction,
-  type DrawdownType,
   type PropPreset,
   type ReplayTradeInput,
-  type ReplayedTrade,
   type Rules,
   type Tier,
 } from "@/lib/trading/mnq";
 import {
   DEFAULT_MNQ_PREFS,
-  DEFAULT_RULE_OVERRIDES,
   loadRemoteMnqStore,
   readLocalMnqStore,
   saveRemoteMnqStore,
@@ -40,9 +35,11 @@ import {
   type MnqStoreState,
   type MnqStrategyPrefs,
 } from "@/lib/trading/mnq-store";
-
+import { buildLiveAccountRules, defaultsForAccount, parseNum } from "@/lib/trading/mnq-rules";
+import { BuddySvg } from "./MnqVisuals";
+import { MnqStatsTab } from "./MnqStatsTab";
+import { MnqRulesTab } from "./MnqRulesTab";
 import type { Account } from "../live/useLiveData";
-import { buildLiveAccountRules } from "../live/LiveStatsAndRisk";
 
 export type MnqStrategyOption = {
   id: string;
@@ -72,31 +69,7 @@ type Props = {
 
 type CalcTab = "size" | "log" | "stats" | "rules";
 
-const STOP_TABLE = [5, 8, 10, 12, 15, 20, 25, 30, 40, 50];
 const nowMs = () => Date.now();
-
-function parseNum(v: string): number {
-  const n = parseFloat(String(v).replace(/[,$\s%]/g, ""));
-  return Number.isFinite(n) ? n : NaN;
-}
-
-function defaultsForAccount(a: Account): MnqRuleOverrides {
-  const maxLoss =
-    a.max_overall_loss ??
-    (a.max_overall_loss_pct != null ? Math.round((a.max_overall_loss_pct / 100) * a.account_size) : FLEX_50K.maxLoss);
-  const dailyLoss =
-    a.max_daily_loss ??
-    (a.max_daily_loss_pct != null ? Math.round((a.max_daily_loss_pct / 100) * a.account_size) : 0);
-  return {
-    ...DEFAULT_RULE_OVERRIDES,
-    startBalance: a.starting_balance > 0 ? a.starting_balance : a.account_size,
-    profitTarget: a.profit_target ?? FLEX_50K.profitTarget,
-    maxLoss: Math.max(50, maxLoss),
-    drawdownType: a.drawdown_type === "static" ? "static" : "eod_trailing",
-    dailyLossLimit: Math.max(0, dailyLoss),
-    maxTradesPerDay: a.max_trades_per_day ?? FLEX_50K.maxTradesPerDay,
-  };
-}
 
 export function MnqCalculatorModal({
   mode = "backtest",
@@ -1183,447 +1156,41 @@ export function MnqCalculatorModal({
 
         {/* TAB 3: STATS */}
         {tab === "stats" && (
-          <div className="space-y-3">
-            <section className="rounded-[24px] border border-line p-4" style={{ background: "var(--surface)" }}>
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="font-display text-lg">Balance</h3>
-                <SegGroup
-                  label="Chart range"
-                  value={prefs.zoom ? "fit" : "full"}
-                  options={[
-                    { value: "full", label: "Full" },
-                    { value: "fit", label: "Zoom" },
-                  ]}
-                  onChange={(v) => updatePrefs({ zoom: v === "fit" })}
-                />
-              </div>
-
-              <BalanceSvg
-                trades={replay.trades}
-                bal={replay.balance}
-                floorNow={snap.floor}
-                tgtNow={rules.startBalance + snap.need}
-                start={rules.startBalance}
-                zoom={prefs.zoom}
-              />
-
-              <div className="mt-3 grid grid-cols-3 gap-2 tabular-nums">
-                <div>
-                  <div className="text-[11px] font-semibold text-muted">Now</div>
-                  <div className="text-sm font-bold">{fmtUsd(replay.balance)}</div>
-                </div>
-                <div>
-                  <div className="text-[11px] font-semibold text-muted">Above floor</div>
-                  <div className="text-sm font-bold">{fmtUsd(snap.buffer)}</div>
-                </div>
-                <div>
-                  <div className="text-[11px] font-semibold text-muted">To target</div>
-                  <div className="text-sm font-bold">{snap.profit >= snap.need ? "Reached" : fmtUsd(snap.need - snap.profit)}</div>
-                </div>
-              </div>
-
-              <div className="bar mt-3.5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(prog * 100)}>
-                <i style={{ width: `${(prog * 100).toFixed(1)}%`, background: "var(--rose)" }} />
-              </div>
-              <div className="mt-2 flex justify-between gap-2 text-xs font-semibold tabular-nums">
-                <span>
-                  {(snap.profit < 0 ? "-" : "") + fmtUsd(Math.abs(snap.profit))} of {fmtUsd(snap.need)}
-                </span>
-                <span className="text-muted">{snap.profit >= snap.need ? "Target reached" : `${fmtUsd(snap.need - snap.profit)} to go`}</span>
-              </div>
-              <p className="mt-2 text-xs text-muted">{consText}</p>
-            </section>
-
-            <details className="rounded-[24px] border border-line" style={{ background: "var(--surface)" }}>
-              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">How the buffer works</summary>
-              <div className="space-y-3 px-4 pb-4">
-                <ul className="list-disc space-y-1.5 pl-4 text-xs text-muted">
-                  <li>
-                    Drawdown is set to <b className="text-fg">{DRAWDOWN_LABELS[rules.drawdownType]}</b> ({fmtUsd(rules.maxLoss)} max loss
-                    {rules.drawdownType === "static"
-                      ? `, fixed floor at ${fmtUsd(rules.startBalance - rules.maxLoss)}`
-                      : `, locks at ${fmtUsd(rules.startBalance)}`}
-                    ).
-                  </li>
-                  <li>Each bullet is one full-size loss. Sage is full size, amber is half, and rose is quarter size.</li>
-                  <li>Size steps down immediately under a line, and steps back up only after clearing the cushion.</li>
-                  <li>Under {fmtUsd(plan.stepDownBelow.stop)} of buffer, pause and review your journal.</li>
-                </ul>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs tabular-nums">
-                    <thead>
-                      <tr className="border-b border-line text-left text-muted">
-                        <th className="py-1.5 pr-2">Zone</th>
-                        <th className="py-1.5 pr-2">Buffer</th>
-                        <th className="py-1.5 pr-2">Back up at</th>
-                        <th className="py-1.5 text-right">Risk</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(
-                        [
-                          ["full", "Full", `${fmtUsd(plan.stepDownBelow.half)}+`, "-", 1],
-                          ["half", "Half", `${fmtUsd(plan.stepDownBelow.quarter)} – ${fmtUsd(plan.stepDownBelow.half - 1)}`, fmtUsd(plan.stepUpAt.full), 0.5],
-                          ["quarter", "Quarter", `${fmtUsd(plan.stepDownBelow.stop)} – ${fmtUsd(plan.stepDownBelow.quarter - 1)}`, fmtUsd(plan.stepUpAt.half), 0.25],
-                          ["stop", "Pause", `Under ${fmtUsd(plan.stepDownBelow.stop)}`, fmtUsd(plan.stepUpAt.quarter), 0.25],
-                        ] as const
-                      ).map(([tKey, name, range, upAt, mult]) => (
-                        <tr
-                          key={tKey}
-                          className="border-b border-line last:border-0"
-                          style={!breached && !dailyBreached && tier === tKey ? { background: "var(--surface-2)", fontWeight: 700 } : undefined}
-                        >
-                          <td className="py-1.5 pr-2">{name}</td>
-                          <td className="py-1.5 pr-2">{range}</td>
-                          <td className="py-1.5 pr-2">{upAt}</td>
-                          <td className="py-1.5 text-right">{fmtUsd(base * mult)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-
-            <details className="rounded-[24px] border border-line" style={{ background: "var(--surface)" }}>
-              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Size by stop distance</summary>
-              <div className="space-y-2 px-4 pb-4">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs tabular-nums">
-                    <thead>
-                      <tr className="border-b border-line text-right text-muted">
-                        <th className="py-1.5 text-left">Stop</th>
-                        <th className="py-1.5">Micros</th>
-                        <th className="py-1.5">Risk</th>
-                        <th className="py-1.5">1.5 : 1</th>
-                        <th className="py-1.5">2 : 1</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {STOP_TABLE.map((st) => {
-                        const r1 = sizeByStop(budget, st, fee, 1.5, rules);
-                        const r2 = sizeByStop(budget, st, fee, 2, rules);
-                        return (
-                          <tr key={st} className="border-b border-line text-right last:border-0">
-                            <td className="py-1.5 text-left">{st} pts</td>
-                            <td className="py-1.5">{r1?.n ?? 0}</td>
-                            <td className="py-1.5">{r1 && r1.n ? `-${fmtUsd(r1.risk)}` : "-"}</td>
-                            <td className="py-1.5">{r1 && r1.n ? `+${fmtUsd(r1.reward)}` : "-"}</td>
-                            <td className="py-1.5">{r2 && r2.n ? `+${fmtUsd(r2.reward)}` : "-"}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </details>
-          </div>
+          <MnqStatsTab
+            trades={replay.trades}
+            balance={replay.balance}
+            snap={snap}
+            rules={rules}
+            plan={plan}
+            tier={tier}
+            breached={breached}
+            dailyBreached={dailyBreached}
+            base={base}
+            budget={budget}
+            fee={fee}
+            zoom={prefs.zoom}
+            prog={prog}
+            consText={consText}
+            onZoomChange={(z) => updatePrefs({ zoom: z })}
+          />
         )}
 
         {/* TAB 4: ADJUSTABLE PROP-FIRM ACCOUNT & RULES */}
         {tab === "rules" && (
-          <div className="space-y-3.5">
-            {/* Quick Account Presets */}
-            <section className="rounded-[24px] border border-line p-4" style={{ background: "var(--surface)" }}>
-              <div className="mb-2.5 flex items-center justify-between gap-2">
-                <h3 className="font-display text-base">Quick account presets</h3>
-                <span className="text-[11px] text-muted">Tap to fill, then tweak freely</span>
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {PROP_PRESETS.map((p) => {
-                  const isMatch =
-                    rules.startBalance === p.rules.startBalance &&
-                    rules.profitTarget === p.rules.profitTarget &&
-                    rules.maxLoss === p.rules.maxLoss;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => applyPreset(p)}
-                      className={`rounded-2xl border p-2.5 text-left transition ${
-                        isMatch ? "border-[var(--rose)] shadow-sm" : "border-line hover:border-[var(--sage)]"
-                      }`}
-                      style={{ background: isMatch ? "color-mix(in srgb, var(--rose) 12%, var(--surface))" : "var(--surface-2)" }}
-                    >
-                      <div className="font-display text-base leading-tight text-fg">{p.label}</div>
-                      <div className="mt-0.5 text-[10px] leading-snug text-muted">{p.note}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Prop Firm Rules */}
-            <section className="space-y-3 rounded-[24px] border border-line p-4" style={{ background: "var(--surface)" }}>
-              <h3 className="font-display text-base">Prop firm rules</h3>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label" htmlFor="r-start">Account size ($)</label>
-                  <input
-                    id="r-start"
-                    key={`start-${rules.startBalance}`}
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="decimal"
-                    defaultValue={String(rules.startBalance)}
-                    onBlur={(e) => {
-                      const v = parseNum(e.target.value);
-                      updateRules({ startBalance: Number.isFinite(v) && v > 0 ? v : null });
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="label" htmlFor="r-target">Profit target ($)</label>
-                  <input
-                    id="r-target"
-                    key={`tgt-${rules.profitTarget}`}
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="decimal"
-                    defaultValue={String(rules.profitTarget)}
-                    onBlur={(e) => {
-                      const v = parseNum(e.target.value);
-                      updateRules({ profitTarget: Number.isFinite(v) && v > 0 ? v : null });
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="label" htmlFor="r-mll">Max loss limit ($)</label>
-                  <input
-                    id="r-mll"
-                    key={`mll-${rules.maxLoss}`}
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="decimal"
-                    defaultValue={String(rules.maxLoss)}
-                    onBlur={(e) => {
-                      const v = parseNum(e.target.value);
-                      if (Number.isFinite(v) && v >= 50) updateRules({ maxLoss: v });
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="label" htmlFor="r-dll">Daily loss limit ($)</label>
-                  <input
-                    id="r-dll"
-                    key={`dll-${rules.dailyLossLimit}`}
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="0 = none"
-                    defaultValue={rules.dailyLossLimit ? String(rules.dailyLossLimit) : "0"}
-                    onBlur={(e) => {
-                      const v = parseNum(e.target.value);
-                      updateRules({ dailyLossLimit: Number.isFinite(v) && v >= 0 ? v : 0 });
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="label">Drawdown type</div>
-                <div className="grid grid-cols-3 gap-1.5 rounded-2xl p-1" style={{ background: "var(--surface-2)" }}>
-                  {(
-                    [
-                      ["eod_trailing", "EOD Trailing"],
-                      ["intraday_trailing", "Intraday"],
-                      ["static", "Static"],
-                    ] as const
-                  ).map(([val, lbl]) => {
-                    const active = rules.drawdownType === val;
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => updateRules({ drawdownType: val as DrawdownType })}
-                        className={`rounded-xl py-1.5 text-xs font-semibold transition ${
-                          active ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"
-                        }`}
-                      >
-                        {lbl}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label" htmlFor="r-cons">Consistency rule (%)</label>
-                  <input
-                    id="r-cons"
-                    key={`cons-${rulePrefs.consistencyPct}`}
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="0 = off"
-                    defaultValue={String(rulePrefs.consistencyPct)}
-                    onBlur={(e) => {
-                      const v = parseNum(e.target.value);
-                      updateRules({ consistencyPct: Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0 });
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="label" htmlFor="r-micros">Max micros</label>
-                  <input
-                    id="r-micros"
-                    key={`micros-${rules.maxMicros}`}
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="numeric"
-                    defaultValue={String(rules.maxMicros)}
-                    onBlur={(e) => {
-                      const v = parseNum(e.target.value);
-                      if (Number.isFinite(v) && v >= 1) updateRules({ maxMicros: Math.round(v) });
-                    }}
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Sizing & Personal Discipline */}
-            <section className="space-y-3 rounded-[24px] border border-line p-4" style={{ background: "var(--surface)" }}>
-              <h3 className="font-display text-base">Risk &amp; daily discipline</h3>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="label" htmlFor="mnq-base">Full-size risk ($)</label>
-                  <input
-                    id="mnq-base"
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="decimal"
-                    value={prefs.baseRisk}
-                    onChange={(e) => updatePrefs({ baseRisk: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="label" htmlFor="mnq-fee">Fee / micro RT ($)</label>
-                  <input
-                    id="mnq-fee"
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="decimal"
-                    value={prefs.fee}
-                    onChange={(e) => updatePrefs({ fee: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="label" htmlFor="r-maxt">Max trades</label>
-                  <input
-                    id="r-maxt"
-                    key={`maxt-${rules.maxTradesPerDay}`}
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="numeric"
-                    defaultValue={String(rules.maxTradesPerDay)}
-                    onBlur={(e) => {
-                      const v = parseNum(e.target.value);
-                      updateRules({ maxTradesPerDay: Number.isFinite(v) && v >= 0 ? Math.round(v) : 0 });
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="label" htmlFor="r-maxl">Max losses</label>
-                  <input
-                    id="r-maxl"
-                    key={`maxl-${rules.maxLossesPerDay}`}
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="numeric"
-                    defaultValue={String(rules.maxLossesPerDay)}
-                    onBlur={(e) => {
-                      const v = parseNum(e.target.value);
-                      updateRules({ maxLossesPerDay: Number.isFinite(v) && v >= 0 ? Math.round(v) : 0 });
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="label" htmlFor="r-capr">Profit cap (R)</label>
-                  <input
-                    id="r-capr"
-                    key={`capr-${rules.dailyCapR}`}
-                    className="input tabular-nums"
-                    type="text"
-                    inputMode="decimal"
-                    defaultValue={String(rules.dailyCapR)}
-                    onBlur={(e) => {
-                      const v = parseNum(e.target.value);
-                      updateRules({ dailyCapR: Number.isFinite(v) && v >= 0 ? v : 0 });
-                    }}
-                  />
-                </div>
-              </div>
-              <p className="text-[11px] text-muted">Enter 0 for any limit you want turned off. Buffer zones and bullets rescale automatically to your Max Loss.</p>
-            </section>
-
-            {/* Manual Balance Sync (collapsed by default so UI stays uncluttered) */}
-            <details className="rounded-[24px] border border-line" style={{ background: "var(--surface)" }}>
-              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Balance sync &amp; reset</summary>
-              <div className="space-y-3 px-4 pb-4">
-                <div className="grid grid-cols-3 gap-2.5">
-                  <div>
-                    <label className="label" htmlFor="mnq-bal">Current bal</label>
-                    <input
-                      id="mnq-bal"
-                      key={`bal-${replay.balance}`}
-                      className="input tabular-nums"
-                      type="text"
-                      inputMode="decimal"
-                      defaultValue={String(replay.balance)}
-                      onBlur={(e) => {
-                        const v = parseNum(e.target.value);
-                        if (Number.isFinite(v)) {
-                          updatePrefs({ balanceOffset: round2(v - (rules.startBalance + tradesNet)) });
-                        }
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <label className="label" htmlFor="mnq-high">Peak bal</label>
-                    <input
-                      id="mnq-high"
-                      key={`high-${replay.high}`}
-                      className="input tabular-nums"
-                      type="text"
-                      inputMode="decimal"
-                      defaultValue={String(replay.high)}
-                      onBlur={(e) => {
-                        const v = parseNum(e.target.value);
-                        updatePrefs({ highOverride: Number.isFinite(v) ? v : null });
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <label className="label" htmlFor="mnq-best">Best day</label>
-                    <input
-                      id="mnq-best"
-                      key={`best-${replay.best}`}
-                      className="input tabular-nums"
-                      type="text"
-                      inputMode="decimal"
-                      defaultValue={String(replay.best)}
-                      onBlur={(e) => {
-                        const v = parseNum(e.target.value);
-                        updatePrefs({ bestOverride: Number.isFinite(v) && v >= 0 ? v : null });
-                      }}
-                    />
-                  </div>
-                </div>
-                <p className="text-[11px] text-muted">
-                  Synced automatically from this strategy’s trades. Resetting restores default calculator rules without deleting logged trades.
-                </p>
-                <button type="button" className={resetArmed ? "btn btn-primary btn-sm" : "btn btn-sm"} onClick={handleResetTap}>
-                  {resetArmed ? "Tap again to reset rules" : "Reset calculator settings"}
-                </button>
-              </div>
-            </details>
-          </div>
+          <MnqRulesTab
+            rules={rules}
+            rulePrefs={rulePrefs}
+            prefs={prefs}
+            balance={replay.balance}
+            high={replay.high}
+            best={replay.best}
+            tradesNet={tradesNet}
+            resetArmed={resetArmed}
+            onApplyPreset={applyPreset}
+            onUpdateRules={updateRules}
+            onUpdatePrefs={updatePrefs}
+            onResetTap={handleResetTap}
+          />
         )}
       </div>
     </Modal>
@@ -1658,196 +1225,5 @@ function SegGroup({
         );
       })}
     </div>
-  );
-}
-
-function BuddySvg({ mood, color }: { mood: "happy" | "calm" | "worried" | "sleepy"; color: string }) {
-  return (
-    <svg className="h-14 w-13 flex-none" viewBox="0 0 56 60" aria-hidden="true">
-      <path d="M10 52 V26 Q10 4 28 4 Q46 4 46 26 V52 Q46 56 42 56 H14 Q10 56 10 52 Z" fill={color} />
-      <rect x="10" y="44" width="36" height="7" fill="var(--fg)" opacity="0.1" />
-      <circle cx="16.5" cy="33" r="3" fill="var(--rose)" opacity="0.45" />
-      <circle cx="39.5" cy="33" r="3" fill="var(--rose)" opacity="0.45" />
-      <g stroke="var(--fg)" strokeWidth="1.9" strokeLinecap="round" fill="none">
-        {mood === "happy" && (
-          <>
-            <circle cx="21" cy="27" r="2.6" fill="var(--fg)" stroke="none" />
-            <circle cx="35" cy="27" r="2.6" fill="var(--fg)" stroke="none" />
-            <path d="M23 34 Q28 39 33 34" />
-          </>
-        )}
-        {mood === "calm" && (
-          <>
-            <circle cx="21" cy="27" r="2.6" fill="var(--fg)" stroke="none" />
-            <circle cx="35" cy="27" r="2.6" fill="var(--fg)" stroke="none" />
-            <path d="M24 35 Q28 36.5 32 35" />
-          </>
-        )}
-        {mood === "worried" && (
-          <>
-            <circle cx="21" cy="27" r="2.6" fill="var(--fg)" stroke="none" />
-            <circle cx="35" cy="27" r="2.6" fill="var(--fg)" stroke="none" />
-            <path d="M24 37 Q28 33.5 32 37" />
-          </>
-        )}
-        {mood === "sleepy" && (
-          <>
-            <path d="M18.5 28 Q21 30.5 23.5 28" />
-            <path d="M32.5 28 Q35 30.5 37.5 28" />
-            <path d="M24 34.5 Q28 37.5 32 34.5" />
-          </>
-        )}
-      </g>
-    </svg>
-  );
-}
-
-function BalanceSvg({
-  trades,
-  bal,
-  floorNow,
-  tgtNow,
-  start,
-  zoom,
-}: {
-  trades: ReplayedTrade[];
-  bal: number;
-  floorNow: number;
-  tgtNow: number;
-  start: number;
-  zoom: boolean;
-}) {
-  const W = 400;
-  const H = 224;
-  const L = 10;
-  const R = 74;
-  const T = 18;
-  const B = 26;
-  const pw = W - L - R;
-  const ph = H - T - B;
-  const n = trades.length;
-  const bals: number[] = [];
-  const fl: number[] = [];
-  const tg: number[] = [];
-  if (n) {
-    bals.push(round2(trades[0].bal - trades[0].pnl));
-    trades.forEach((t) => {
-      bals.push(t.bal);
-      fl.push(t.floor);
-      tg.push(t.target);
-    });
-  } else {
-    bals.push(bal);
-  }
-  const xMax = Math.max(n, 10);
-  let lo: number;
-  let hi: number;
-  if (zoom) {
-    const all = [...bals, bal];
-    const bl = Math.min(...all);
-    const bh = Math.max(...all);
-    const pad = Math.max(80, Math.max(bh - bl, 300) * 0.3);
-    lo = bl - pad;
-    hi = bh + pad;
-  } else {
-    const aLo = Math.min(...bals, ...fl, floorNow, start);
-    const aHi = Math.max(...bals, ...tg, tgtNow, start);
-    const p = Math.max(100, (aHi - aLo) * 0.08);
-    lo = aLo - p;
-    hi = aHi + p;
-  }
-
-  const X = (i: number) => L + (pw * i) / xMax;
-  const Y = (v: number) => T + ph * (1 - (v - lo) / (hi - lo));
-
-  const stepPath = (levels: number[], cur: number) => {
-    const pts: [number, number][] = [];
-    for (let i = 1; i <= n; i++) {
-      pts.push([i - 1, levels[i - 1]]);
-      pts.push([i, levels[i - 1]]);
-    }
-    pts.push([n, cur]);
-    pts.push([xMax, cur]);
-    return pts.map((q, k) => `${k ? "L" : "M"}${X(q[0]).toFixed(1)} ${Y(q[1]).toFixed(1)}`).join(" ");
-  };
-
-  const floorPath = stepPath(fl, floorNow);
-  const tgtPath = stepPath(tg, tgtNow);
-  const zonePath = `${floorPath} L${X(xMax).toFixed(1)} ${T + ph} L${X(0).toFixed(1)} ${T + ph} Z`;
-  const curvePath = bals.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
-
-  const lx = W - R + 8;
-  const rawLabels: [number, string, string][] = [
-    [tgtNow, "Target", "var(--good)"],
-    [start, "Start", "var(--muted)"],
-    [floorNow, "Limit", "var(--rose)"],
-  ];
-  const labels: { y: number; nm: string; val: string; color: string }[] = [];
-  let topCount = 0;
-  let botCount = 0;
-  for (const [v, name, color] of rawLabels) {
-    let y: number;
-    let nm = name;
-    if (v >= lo && v <= hi) y = Y(v) - 2;
-    else if (v > hi) {
-      y = T + 10 + topCount * 28;
-      nm = `↑ ${name}`;
-      topCount += 1;
-    } else {
-      y = T + ph - 16 - botCount * 28;
-      nm = `↓ ${name}`;
-      botCount += 1;
-    }
-    labels.push({ y, nm, val: fmtUsd(v), color });
-  }
-
-  const last = bals[bals.length - 1];
-  const ex = X(n);
-  const ey = Y(last);
-  const right = n / xMax > 0.7;
-
-  return (
-    <svg className="block h-auto w-full" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Balance after each logged trade, with start, loss limit and target lines">
-      <defs>
-        <clipPath id="mnq-chart-cp">
-          <rect x={L} y={T} width={pw} height={ph} />
-        </clipPath>
-      </defs>
-      <g clipPath="url(#mnq-chart-cp)">
-        <path d={zonePath} fill="var(--rose)" opacity="0.1" />
-        {start >= lo && start <= hi && (
-          <path d={`M${L} ${Y(start).toFixed(1)} H${W - R}`} fill="none" stroke="var(--muted)" strokeWidth="1.5" strokeDasharray="3 5" />
-        )}
-        <path d={tgtPath} fill="none" stroke="var(--good)" strokeWidth="2" strokeDasharray="7 5" />
-        <path d={floorPath} fill="none" stroke="var(--rose)" strokeWidth="2" />
-        {n > 0 && <path d={curvePath} fill="none" stroke="var(--sage-deep)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />}
-        {n > 0 &&
-          n <= 60 &&
-          bals.slice(1).map((v, idx) => (
-            <circle key={idx} cx={X(idx + 1).toFixed(1)} cy={Y(v).toFixed(1)} r="3" fill="var(--sage-deep)">
-              <title>{`Trade ${idx + 1}: ${fmtUsd(v)}`}</title>
-            </circle>
-          ))}
-      </g>
-      {labels.map((lb) => (
-        <text key={lb.nm} x={lx} y={lb.y.toFixed(1)} fill={lb.color} fontSize="11" fontWeight="700">
-          <tspan x={lx}>{lb.nm}</tspan>
-          <tspan x={lx} dy="12">{lb.val}</tspan>
-        </text>
-      ))}
-      <circle cx={ex.toFixed(1)} cy={ey.toFixed(1)} r="5" fill="var(--sage-deep)" stroke="var(--surface)" strokeWidth="2.5" />
-      <text
-        x={(right ? ex - 9 : ex + 9).toFixed(1)}
-        y={Math.max(T + 8, ey - 10).toFixed(1)}
-        textAnchor={right ? "end" : "start"}
-        fill="var(--fg)"
-        fontSize="11.5"
-        fontWeight="700"
-      >
-        {fmtUsd(last)}
-      </text>
-      <text x={L} y={H - 6} fill="var(--muted)" fontSize="11" fontWeight="600">Start</text>
-      <text x={W - R} y={H - 6} textAnchor="end" fill="var(--muted)" fontSize="11" fontWeight="600">Trade {xMax}</text>
-    </svg>
   );
 }

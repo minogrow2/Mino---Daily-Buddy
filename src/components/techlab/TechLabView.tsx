@@ -8,8 +8,10 @@ import { fmtDay, todayYMD } from "@/lib/dates";
 import { usePhotoUrls } from "@/lib/usePhotoUrls";
 import { deleteProject, deleteProjectLog, setProjectStage } from "@/lib/willow/techlab-actions";
 import { TECH_STAGES, loadTechLab, type TechLog, type TechProject } from "@/lib/willow/techlab";
-import { LogEditor } from "./LogEditor";
-import { ProjectDialog } from "./ProjectDialog";
+import dynamic from "next/dynamic";
+
+const LogEditor = dynamic(() => import("./LogEditor").then((m) => m.LogEditor), { ssr: false });
+const ProjectDialog = dynamic(() => import("./ProjectDialog").then((m) => m.ProjectDialog), { ssr: false });
 import { ProjectForm } from "./ProjectForm";
 
 const TECH_TONES = ["pink", "butter", "sage"] as const;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorNote } from "@/components/ui/Modal";
 import { todayYMD } from "@/lib/dates";
 import { loadHome } from "@/lib/willow/data";
@@ -43,8 +43,9 @@ export function HomeView() {
   }, [load]);
 
   const edit = useCallback((fn: (d: HomeData) => HomeData) => setData((d) => (d ? fn(d) : d)), []);
+  const ctx = useMemo<HomeCtx | null>(() => (data ? { data, edit, reload: load } : null), [data, edit, load]);
 
-  if (!data) {
+  if (!data || !ctx) {
     return (
       <div className="home-wrap" style={{ padding: "16px 0" }}>
         <ErrorNote error={error} />
@@ -53,7 +54,6 @@ export function HomeView() {
     );
   }
 
-  const ctx: HomeCtx = { data, edit, reload: load };
   const shown = month ?? data.today.slice(0, 7);
   return (
     <div className="grid home">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { addDays, fmtDay } from "@/lib/dates";
@@ -36,13 +36,19 @@ export function Heatmap({ today, version }: { today: string; version: number }) 
 
   const jan1 = `${year}-01-01`;
   const dec31 = `${year}-12-31`;
-  const start = weekStart(jan1);
-  const end = addDays(weekStart(dec31), 6);
-  const days: string[] = [];
-  for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
+  const days = useMemo(() => {
+    const start = weekStart(jan1);
+    const end = addDays(weekStart(dec31), 6);
+    const out: string[] = [];
+    for (let d = start; d <= end; d = addDays(d, 1)) out.push(d);
+    return out;
+  }, [jan1, dec31]);
 
-  const scoreOf = scoreFn(rows);
-  const active = days.filter((d) => d >= jan1 && d <= dec31 && scoreOf(d) > 0).length;
+  const scoreOf = useMemo(() => scoreFn(rows), [rows]);
+  const active = useMemo(
+    () => days.filter((d) => d >= jan1 && d <= dec31 && scoreOf(d) > 0).length,
+    [days, jan1, dec31, scoreOf],
+  );
 
   return (
     <Card

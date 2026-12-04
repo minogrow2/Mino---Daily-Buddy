@@ -14,6 +14,7 @@ import {
   ensureAccountDailyDoc,
   jsonToPlainText,
 } from "@/lib/trading/live-docs";
+import { primeDocPageCache } from "@/lib/trading/doc-page-cache";
 
 type DailyPage = {
   id: string;
@@ -249,6 +250,7 @@ export function AccountDailyDoc({
       edits.current += 1;
       latest.current.set(pageId, json);
       pending.current.set(pageId, json);
+      primeDocPageCache(pageId, json);
       writeDraft(backupKey(pageId), { content: dehydrate(json), at: Date.now(), base: stamps.current.get(pageId) ?? "" });
       setSave("saving");
       if (timer.current) clearTimeout(timer.current);

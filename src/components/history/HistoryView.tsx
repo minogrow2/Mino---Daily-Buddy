@@ -10,7 +10,9 @@ import { level } from "@/lib/willow/logic";
 import { splitPages } from "@/lib/willow/mood";
 import { setDayPin } from "@/lib/willow/mood-actions";
 import { usePhotoUrls } from "@/lib/usePhotoUrls";
-import { HistoryDayDialog } from "./HistoryDayDialog";
+import dynamic from "next/dynamic";
+
+const HistoryDayDialog = dynamic(() => import("./HistoryDayDialog").then((m) => m.HistoryDayDialog), { ssr: false });
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 const NO_PINS = new Set<string>();

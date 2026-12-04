@@ -1,13 +1,14 @@
 "use client";
 
+import "@fontsource-variable/nunito";
+import "@fontsource-variable/montserrat";
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { buildExtensions } from "@/components/editor/extensions";
-import { createClient } from "@/lib/supabase/client";
-import { hydrate, mediaIdsIn, signedUrls } from "@/lib/media";
+import { loadHydratedDocPage } from "@/lib/trading/doc-page-cache";
 
 /** Converts legacy plain-text notes into basic HTML paragraphs so TipTap displays them cleanly. */
 export function toEditorHtml(raw: string): string {
@@ -193,19 +194,9 @@ export function TradeNotesPreview({ value, docPageId }: { value: string; docPage
   useEffect(() => {
     if (!docPageId) return;
     let alive = true;
-    (async () => {
-      const { data } = await createClient()
-        .from("trading_document_pages")
-        .select("content")
-        .eq("id", docPageId)
-        .maybeSingle();
-      if (!alive || !data?.content) return;
-      const raw = data.content as JSONContent;
-      const ids = mediaIdsIn(raw);
-      const urls = ids.length ? await signedUrls(ids) : {};
-      if (!alive) return;
-      setDocContent({ id: docPageId, json: hydrate(raw, urls) });
-    })();
+    void loadHydratedDocPage(docPageId).then((json) => {
+      if (alive && json) setDocContent({ id: docPageId, json });
+    });
     return () => {
       alive = false;
     };

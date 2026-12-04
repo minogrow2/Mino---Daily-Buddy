@@ -1,21 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { fmtDay, todayYMD } from "@/lib/dates";
 import { useRows } from "../useRows";
 import { ACCOUNT_TYPE_LABEL, useAccount, type Account } from "./useLiveData";
-import { AccountForm } from "./AccountForm";
-import { AccountDailyDoc } from "./AccountDailyDoc";
-import { LiveRiskRulesView, LiveStatsView } from "./LiveStatsAndRisk";
-import { FlexTable, type FlexRow } from "../trades/FlexTable";
+import type { FlexRow } from "../trades/FlexTable";
 import { TradeZellaView, type TradeViewRow } from "../analytics/TradeZellaView";
-import { MonthCalendar } from "../analytics/MonthCalendar";
-import { MnqCalculatorModal } from "../mnq/MnqCalculatorModal";
-import { DocLibrary } from "../DocLibrary";
-import { DocEditor } from "@/components/editor/DocEditor";
+import { MnqCalculatorModal } from "../mnq/MnqModalLazy";
 import { countedPL, dailyStats, equitySeries, tradingDay, type TradeRow } from "@/lib/trading/metrics";
 import { money, resolveColumns, type ColumnDef } from "@/lib/trading/columns";
 import { tradeImageIds } from "@/lib/trading/mnq";
@@ -27,6 +22,16 @@ import {
   type MnqStoreState,
   type MnqStrategyPrefs,
 } from "@/lib/trading/mnq-store";
+
+const TabLoader = () => <div className="glass rounded-[24px] p-10 text-center text-sm text-muted">Loading…</div>;
+const AccountForm = dynamic(() => import("./AccountForm").then((m) => m.AccountForm), { ssr: false });
+const AccountDailyDoc = dynamic(() => import("./AccountDailyDoc").then((m) => m.AccountDailyDoc), { ssr: false, loading: TabLoader });
+const LiveStatsView = dynamic(() => import("./LiveStatsView").then((m) => m.LiveStatsView), { ssr: false, loading: TabLoader });
+const LiveRiskRulesView = dynamic(() => import("./LiveRiskRulesView").then((m) => m.LiveRiskRulesView), { ssr: false, loading: TabLoader });
+const FlexTable = dynamic(() => import("../trades/FlexTable").then((m) => m.FlexTable), { ssr: false, loading: TabLoader });
+const MonthCalendar = dynamic(() => import("../analytics/MonthCalendar").then((m) => m.MonthCalendar), { ssr: false, loading: TabLoader });
+const DocLibrary = dynamic(() => import("../DocLibrary").then((m) => m.DocLibrary), { ssr: false, loading: TabLoader });
+const DocEditor = dynamic(() => import("@/components/editor/DocEditor").then((m) => m.DocEditor), { ssr: false, loading: TabLoader });
 import { ensureTradeDocPage } from "@/lib/trading/live-docs";
 import { plainOf } from "@/lib/notes";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";

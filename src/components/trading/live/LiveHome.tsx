@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRows } from "../useRows";
 import { ACCOUNT_TYPE_LABEL, useLiveSettings, type Account } from "./useLiveData";
-import { AccountForm } from "./AccountForm";
-import { MnqCalculatorModal } from "../mnq/MnqCalculatorModal";
-import { DocLibrary } from "../DocLibrary";
-import { DocEditor } from "@/components/editor/DocEditor";
+import { MnqCalculatorModal } from "../mnq/MnqModalLazy";
 import { money } from "@/lib/trading/columns";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
+
+const PanelLoader = () => <div className="py-10 text-center text-sm text-muted">Loading…</div>;
+const AccountForm = dynamic(() => import("./AccountForm").then((m) => m.AccountForm), { ssr: false });
+const DocLibrary = dynamic(() => import("../DocLibrary").then((m) => m.DocLibrary), { ssr: false, loading: PanelLoader });
+const DocEditor = dynamic(() => import("@/components/editor/DocEditor").then((m) => m.DocEditor), { ssr: false, loading: PanelLoader });
 
 const STATUS_TAG: Record<Account["status"], string> = { active: "Active", passed: "Passed", breached: "Breached", archived: "Archived" };
 

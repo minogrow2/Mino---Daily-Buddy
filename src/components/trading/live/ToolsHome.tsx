@@ -5,7 +5,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRows } from "../useRows";
 import { useLiveSettings, type Account } from "./useLiveData";
-import { MnqCalculatorModal } from "../mnq/MnqCalculatorModal";
+import { MnqCalculatorModal } from "../mnq/MnqModalLazy";
 import { countedPL, riskReport, tradingDay, type TradeRow } from "@/lib/trading/metrics";
 import { money } from "@/lib/trading/columns";
 import { ErrorNote } from "@/components/ui/Modal";
