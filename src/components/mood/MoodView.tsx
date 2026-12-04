@@ -241,9 +241,6 @@ export function MoodView() {
                   </tbody>
                 </table>
               </div>
-              <p className="small muted" style={{ marginTop: 8 }}>
-                Side by side, not cause and effect.
-              </p>
             </>
           ) : (
             <div className="empty">Log a few moods and this will show them next to your routines.</div>
@@ -252,7 +249,6 @@ export function MoodView() {
       </div>
 
       <Card title="Scrapbook" eyebrow="History">
-        <p className="small muted">Tap a page to open it. Pin the days you want to keep at the top.</p>
         <ScrapBook
           pinned={parts.pinned}
           shown={parts.shown}

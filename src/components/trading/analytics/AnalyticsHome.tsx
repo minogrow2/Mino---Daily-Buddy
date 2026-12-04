@@ -108,10 +108,10 @@ export function AnalyticsHome() {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-7xl space-y-3 p-2.5 sm:p-4">
+      <main className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
         {/* Clean, compact scenic header */}
         <header className="glass overflow-hidden rounded-[24px]">
-          <div className="relative h-24 sm:h-28">
+          <div className="relative h-28 sm:h-32">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/ft/analytics.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
@@ -349,7 +349,7 @@ export function AnalyticsHome() {
 
                 {tab === "calendar" && trades.rows !== null && (
                   <div className="space-y-4">
-                    <div className="glass rounded-[24px] p-4 sm:p-5">
+                    <div className="glass rounded-[24px] p-5">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <h3 className="font-display text-2xl">Monthly Trade Calendar</h3>
                         <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>

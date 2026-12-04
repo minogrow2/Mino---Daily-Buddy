@@ -78,7 +78,6 @@ export function GoalList() {
               <div className="goal-body">
                 <div className="eyebrow">{status}</div>
                 <h2 className="goal-name">{g.name}</h2>
-                <p className="muted small goal-blurb">{g.blurb}</p>
                 <div className="goal-foot">
                   <Ring count={count} label={`${count ?? 0} activities logged in the last 30 days, goal ${GOAL_MONTH_TARGET}`} />
                   <div className="goal-stats">

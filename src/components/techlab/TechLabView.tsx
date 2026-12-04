@@ -137,8 +137,6 @@ export function TechLabView() {
         <p className="empty">Opening the Tech Lab…</p>
       )}
 
-      <p className="small muted">Open a project to read its log. Screenshots and repository links are kept with each project.</p>
-
       {open && (
         <ProjectDialog
           project={open}

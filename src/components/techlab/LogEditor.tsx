@@ -132,7 +132,7 @@ export function LogEditor({
             <input className="winput" type="date" value={day} onChange={(e) => draft.set("day", e.target.value)} />
           </label>
           <MiniEditor key={draft.round} html={html} label="Log entry" placeholder={PLACEHOLDER} onChange={(v) => draft.set("html", v)} />
-          <div className="row-inline" style={{ justifyContent: "space-between" }}>
+          <div className="row-inline">
             <label className="wbtn soft small photo-add">
               + Add screenshot
               <input
@@ -147,7 +147,6 @@ export function LogEditor({
                 }}
               />
             </label>
-            <span className="small muted">Screenshots are saved to your account.</span>
           </div>
           {photos.length ? (
             <div className="log-photos">

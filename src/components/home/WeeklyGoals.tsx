@@ -76,9 +76,6 @@ export function WeeklyGoals({ ctx }: { ctx: HomeCtx }) {
             </Link>
           }
         >
-          <p className="small muted" style={{ marginTop: -4 }}>
-            Tap a day to log that goal. A filled circle means something was logged for it that day.
-          </p>
           <ErrorNote error={err} />
           <div className="wk-list">
             {GOALS.map((g) => {
@@ -133,9 +130,6 @@ export function WeeklyGoals({ ctx }: { ctx: HomeCtx }) {
             </div>
           ))}
         </div>
-        <p className="small muted" style={{ marginTop: 10 }}>
-          Last 7 days, Monday to today. All three matter equally.
-        </p>
       </Card>
     </div>
   );

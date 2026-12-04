@@ -116,7 +116,6 @@ export function MoodDayCard({
             }}
           />
         </label>
-        <span className="small muted">Photos are saved to your account.</span>
       </div>
       {photos.length > 0 && (
         <div className="photo-grid">
@@ -135,9 +134,6 @@ export function MoodDayCard({
           ))}
         </div>
       )}
-      <p className="small muted" style={{ marginTop: 10 }}>
-        Never assumed. Nothing here decides what your mood means. You interpret your own patterns.
-      </p>
       {dialog}
     </Card>
   );

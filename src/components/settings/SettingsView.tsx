@@ -106,10 +106,7 @@ export function SettingsView() {
       </div>
 
       <Card eyebrow="Backgrounds" title="Look">
-        <p className="small muted">Pick the picture behind every page. “Plain cream” shows none.</p>
-        <p className="eyebrow" style={{ marginTop: 14 }}>
-          All pages
-        </p>
+        <p className="eyebrow">All pages</p>
         <ScenePicker value={s.scenes.default ?? "none"} onPick={(v) => pickScene("default", v)} />
         <p className="eyebrow" style={{ marginTop: 14 }}>
           Home
@@ -119,9 +116,6 @@ export function SettingsView() {
 
       <Card eyebrow="Look" title="Your colours">
         <ColourRows colours={s.colours} onSet={setColours} onPreview={(colours) => preview({ ...s, colours })} />
-        <p className="small muted" style={{ marginTop: 10 }}>
-          Changes show straight away and are saved to your account.
-        </p>
       </Card>
 
       <Card eyebrow="Willow" title="Willow chat">
@@ -136,9 +130,6 @@ export function SettingsView() {
           />{" "}
           Let Willow read my journal entries, mood notes, trading documents and trade notes. Off by default.
         </label>
-        <p className="small muted" style={{ marginTop: 14 }}>
-          Willow’s chat key is set on the server, in the site’s settings. It is not shown here or stored in your account.
-        </p>
       </Card>
     </div>
   );

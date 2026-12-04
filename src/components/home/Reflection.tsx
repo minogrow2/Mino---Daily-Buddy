@@ -49,7 +49,6 @@ export function Reflection({ ctx }: { ctx: HomeCtx }) {
         <span className="small muted">optional</span>
       </summary>
       <form onSubmit={save} className="dlg" style={{ padding: "12px 0 0", gap: 10 }}>
-        <p className="small muted">What did you learn, accomplish and enjoy today?</p>
         <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <label>
           What did you learn?

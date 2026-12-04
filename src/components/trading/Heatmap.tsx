@@ -82,7 +82,6 @@ export function Heatmap({ byDay }: { byDay: Record<string, DayItem[]> }) {
           <span key={i} className="h-[11px] w-[11px] rounded-[3px]" style={{ background: c }} />
         ))}
         More
-        <span className="ml-3">Learning, documenting and backtesting all count.</span>
       </div>
 
       {selected && (

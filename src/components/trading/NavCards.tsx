@@ -15,9 +15,9 @@ export function NavCards() {
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/img/ft/${c.img}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" loading={i < 2 ? "eager" : "lazy"} />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/5" />
-            <div className="relative flex h-full min-h-48 flex-col justify-end p-5 text-white sm:min-h-56">
-              <span className="mb-1.5 w-fit rounded-full bg-white/20 px-2.5 py-0.5 text-xs backdrop-blur-md">0{i + 1}</span>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/5" />
+            <div className="relative flex h-full min-h-56 flex-col justify-end p-5 text-white sm:min-h-64">
+              <span className="mb-2 w-fit rounded-full bg-white/20 px-2.5 py-0.5 text-xs backdrop-blur-md">0{i + 1}</span>
               <h3 className="font-display text-2xl drop-shadow">{c.title}</h3>
             </div>
           </>

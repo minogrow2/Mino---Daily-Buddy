@@ -91,7 +91,7 @@ export function Heatmap({ today, version }: { today: string; version: number }) 
           </div>
           <div className="row-inline" style={{ justifyContent: "space-between", marginTop: 10 }}>
             <span className="small muted">
-              {active} {active === 1 ? "day" : "days"} with a checkmark, activity or journal entry in {year}
+              {active} {active === 1 ? "day" : "days"} you showed up this {year}
             </span>
             <span className="legend">
               Less <i style={{ background: "var(--heat-0)" }} /> <i style={{ background: "var(--heat-1)" }} /> <i style={{ background: "var(--heat-2)" }} />{" "}

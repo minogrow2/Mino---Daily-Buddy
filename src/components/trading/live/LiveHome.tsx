@@ -57,17 +57,17 @@ export function LiveHome() {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-6xl space-y-4 p-3 sm:p-5">
+      <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
         <header className="glass overflow-hidden rounded-[24px]">
-          <div className="relative h-28 sm:h-32">
+          <div className="relative h-32 sm:h-36">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/ft/live.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
-            <div className="relative flex h-full flex-col justify-end p-4 sm:p-5 text-white">
-              <Link href="/goals/finance-trading" className="mb-1.5 w-fit rounded-full bg-white/20 px-3 py-0.5 text-xs backdrop-blur-md transition hover:bg-white/30">
+            <div className="relative flex h-full flex-col justify-end p-5 text-white">
+              <Link href="/goals/finance-trading" className="mb-1.5 w-fit rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-md transition hover:bg-white/30">
                 ← Finance Trading
               </Link>
-              <h1 className="font-display text-2xl sm:text-3xl">Live Trading</h1>
+              <h1 className="font-display text-3xl sm:text-4xl">Live Trading</h1>
             </div>
           </div>
         </header>
@@ -169,7 +169,7 @@ export function LiveHome() {
                 {accounts.rows === null ? (
                   <p className="py-10 text-center text-sm text-muted">Loading accounts…</p>
                 ) : list.length === 0 ? (
-                  <div className="glass rounded-[24px] p-10 text-center">
+                  <div className="glass rounded-[24px] p-12 text-center">
                     <p className="font-display text-2xl">{showArchived ? "No archived accounts" : "No accounts yet"}</p>
                     {!showArchived && (
                       <button type="button" className="btn btn-sage mt-4" onClick={() => setCreating(true)}>
@@ -221,7 +221,7 @@ export function LiveHome() {
 
             {/* GENERAL JOURNAL / NOTES */}
             {section === "journal" && (
-              <div className="glass rounded-[24px] p-4 sm:p-5">
+              <div className="glass rounded-[24px] p-4 sm:p-6">
                 {openJournalId ? (
                   <DocEditor
                     key={openJournalId}

@@ -175,9 +175,6 @@ export function CalendarView() {
             <i key={l} style={{ background: `var(--heat-${l})` }} />
           ))}
           <span>More</span>
-          <span className="muted" style={{ marginLeft: 8 }}>
-            Learning, workouts, socializing, rest, journaling all count.
-          </span>
         </div>
         {nav}
       </Card>

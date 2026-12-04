@@ -188,15 +188,11 @@ export function MeTimeView() {
       {reminder && (
         <section className="card" style={{ background: "var(--butter)", boxShadow: "none" }}>
           <p className="kicker">{reminder}</p>
-          <p className="small" style={{ marginTop: 6 }}>
-            Willow will ask gently, and only when you open this page.
-          </p>
         </section>
       )}
 
       <div className="grid two">
         <Card title="Offline timer" eyebrow="Offline activity journal">
-          <p className="small muted">Optional. Start it when you head out, stop it when you are back. Don’t track every moment.</p>
           <p className="display num" style={{ fontSize: 40, margin: "14px 0" }}>
             {clock(secs)}
           </p>

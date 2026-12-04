@@ -232,31 +232,33 @@ export function AccountPage({ id }: { id: string }) {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-7xl space-y-3 p-2.5 sm:p-4">
-        {/* Compact Account Header: small <- Live Trading stacked cleanly above the account name */}
-        <header className="glass flex flex-wrap items-center justify-between gap-2.5 rounded-[22px] px-4 py-2.5">
-          <div className="min-w-0 flex-1">
-            <Link
-              href="/goals/finance-trading/live"
-              className="mb-1 inline-flex items-center rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:text-fg"
-            >
-              ← Live Trading
-            </Link>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display truncate text-xl leading-tight sm:text-2xl">{account.firm_name}</h1>
-              <span className="tag">{accTypeLabel}</span>
-              <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize text-muted" style={{ background: "var(--surface-2)" }}>
-                {account.status}
-              </span>
-              <span className="text-xs text-muted">
-                {account.account_label ? `${account.account_label} · ` : ""}
-                {money(account.account_size, account.currency)}
-                {account.profit_target ? ` · Goal ${money(account.profit_target, account.currency)}` : ""}
-              </span>
+      <main className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
+        {/* Account Header: bigger account name with <- Live Trading stacked above Prop Firm / status / size */}
+        <header className="glass flex flex-wrap items-center justify-between gap-3 rounded-[24px] p-4 sm:px-5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+            <h1 className="font-display truncate text-3xl leading-tight sm:text-4xl">{account.firm_name}</h1>
+            <div className="flex flex-col items-start gap-1">
+              <Link
+                href="/goals/finance-trading/live"
+                className="inline-flex items-center rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:text-fg"
+              >
+                ← Live Trading
+              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="tag">{accTypeLabel}</span>
+                <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize text-muted" style={{ background: "var(--surface-2)" }}>
+                  {account.status}
+                </span>
+                <span className="text-xs text-muted sm:text-sm">
+                  {account.account_label ? `${account.account_label} · ` : ""}
+                  {money(account.account_size, account.currency)}
+                  {account.profit_target ? ` · Goal ${money(account.profit_target, account.currency)}` : ""}
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
               MNQ Sizer
             </button>
@@ -462,7 +464,7 @@ export function AccountPage({ id }: { id: string }) {
 
             {tab === "calendar" && trades.rows !== null && today && (
               <div className="space-y-4">
-                <div className="glass rounded-[24px] p-4 sm:p-5">
+                <div className="glass rounded-[24px] p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-display text-2xl">Monthly Trade Calendar</h3>
                     <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>

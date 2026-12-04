@@ -7,7 +7,6 @@ import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 import { fmtDay, fmtMonth, todayYMD } from "@/lib/dates";
 import { deleteSavingsEntry } from "@/lib/willow/savings-actions";
 import {
-  DEFAULT_SAVINGS_TARGET,
   loadSavings,
   loadSavingsTarget,
   php,
@@ -128,10 +127,6 @@ export function SavingsView() {
               >
                 <span style={{ width: `${s.progress}%` }} />
               </div>
-              <p className="small muted sv-note">
-                Weeks run Monday to Sunday, and each one starts at zero. Nothing carries over unless you record it. The weekly
-                target is read from your saved settings, {php(DEFAULT_SAVINGS_TARGET)} by default.
-              </p>
             </div>
           </section>
 
