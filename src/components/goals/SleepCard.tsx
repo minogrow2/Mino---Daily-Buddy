@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { SleepChart } from "@/components/analytics/Charts";
 import { Card } from "@/components/ui/Card";
-import { ErrorNote, useConfirm } from "@/components/ui/Modal";
+import { ErrorNote, Modal, useConfirm } from "@/components/ui/Modal";
 import { addDays, fmtDay, todayYMD } from "@/lib/dates";
 import { deleteSleep, fmtSleep, loadSleep, saveSleep } from "@/lib/willow/sleep";
 import { FormModal, type FormField } from "./GoalDialogs";
@@ -29,6 +29,7 @@ export function SleepCard() {
   const today = todayYMD();
   const { ctx, error } = useLoad(() => loadSleep(todayYMD(), 30), "sleep");
   const [adding, setAdding] = useState(false);
+  const [viewAll, setViewAll] = useState(false);
   const { ask, dialog } = useConfirm();
 
   const rows = ctx?.data ?? [];
@@ -45,6 +46,23 @@ export function SleepCard() {
     ctx?.edit((x) => x.filter((r) => r.day !== day));
     deleteSleep(day).catch(ctx?.fail);
   }
+
+  const row = (r: (typeof recent)[number]) => (
+    <li key={r.day} className="item">
+      <span className="grow">
+        <strong>{fmtSleep(r.minutes)}</strong> <span className="small muted">{fmtDay(r.day)}</span>
+        {r.note && (
+          <>
+            <br />
+            <span className="small muted">{r.note}</span>
+          </>
+        )}
+      </span>
+      <button type="button" className="wbtn danger small" onClick={() => remove(r.day)}>
+        Delete
+      </button>
+    </li>
+  );
 
   return (
     <Card
@@ -64,25 +82,20 @@ export function SleepCard() {
           <p className="small muted">
             {avg !== null ? `Average ${fmtSleep(avg)} over ${inView.length} ${inView.length === 1 ? "night" : "nights"} in the last 14 days.` : "Log how long you slept to see your line."}
           </p>
-          <ul className="list" style={{ maxHeight: 260, overflowY: "auto" }}>
-            {recent.map((r) => (
-              <li key={r.day} className="item">
-                <span className="grow">
-                  <strong>{fmtSleep(r.minutes)}</strong> <span className="small muted">{fmtDay(r.day)}</span>
-                  {r.note && (
-                    <>
-                      <br />
-                      <span className="small muted">{r.note}</span>
-                    </>
-                  )}
-                </span>
-                <button type="button" className="wbtn danger small" onClick={() => remove(r.day)}>
-                  Delete
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ul className="list">{recent.slice(0, 3).map(row)}</ul>
+          {recent.length > 3 && (
+            <button type="button" className="wbtn soft small" style={{ marginTop: 8 }} onClick={() => setViewAll(true)}>
+              View all logs ({recent.length})
+            </button>
+          )}
         </>
+      )}
+      {viewAll && (
+        <Modal title="All sleep logs" eyebrow="Last 30 days" wide onClose={() => setViewAll(false)}>
+          <ul className="list" style={{ maxHeight: "60vh", overflowY: "auto" }}>
+            {recent.map(row)}
+          </ul>
+        </Modal>
       )}
       {adding && (
         <FormModal

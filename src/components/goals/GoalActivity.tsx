@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Card } from "@/components/ui/Card";
-import { useConfirm } from "@/components/ui/Modal";
+import { Modal, useConfirm } from "@/components/ui/Modal";
 import { CATS, type GoalKey } from "@/lib/willow/constants";
 import { deleteActivity, setGoalDay } from "@/lib/willow/actions";
 import { hm } from "@/lib/willow/logic";
@@ -12,6 +13,7 @@ import type { Ctx } from "./useLoad";
 /** Log today’s work on this goal, and the history of what was logged. Both save to the activity record. */
 export function GoalActivity({ ctx, goal, name }: { ctx: Ctx<GoalPageData>; goal: GoalKey; name: string }) {
   const { ask, dialog } = useConfirm();
+  const [viewAll, setViewAll] = useState(false);
   const today = ctx.data.today;
   const acts = ctx.data.activities;
   const loggedToday = acts.some((a) => a.day === today && a.checklist);
@@ -30,6 +32,23 @@ export function GoalActivity({ ctx, goal, name }: { ctx: Ctx<GoalPageData>; goal
     deleteActivity(id).catch(ctx.fail);
   }
 
+  const row = (a: GoalPageData["activities"][number]) => (
+    <li key={a.id} className="item">
+      <span className="grow">
+        {a.title}
+        <br />
+        <span className="small muted">
+          {fmtDay(a.day)}
+          {CATS[a.category] ? ` · ${CATS[a.category].label}` : ""}
+          {a.minutes ? ` · ${hm(a.minutes)}` : ""}
+        </span>
+      </span>
+      <button type="button" className="wbtn danger small" onClick={() => remove(a.id)}>
+        Delete
+      </button>
+    </li>
+  );
+
   return (
     <Card eyebrow="Log" title="Activity history">
       <div className="row-inline" style={{ justifyContent: "space-between", marginBottom: 8 }}>
@@ -47,24 +66,21 @@ export function GoalActivity({ ctx, goal, name }: { ctx: Ctx<GoalPageData>; goal
       {acts.length === 0 ? (
         <div className="empty">Log what you worked on for this goal.</div>
       ) : (
-        <ul className="list">
-          {acts.slice(0, 15).map((a) => (
-            <li key={a.id} className="item">
-              <span className="grow">
-                {a.title}
-                <br />
-                <span className="small muted">
-                  {fmtDay(a.day)}
-                  {CATS[a.category] ? ` · ${CATS[a.category].label}` : ""}
-                  {a.minutes ? ` · ${hm(a.minutes)}` : ""}
-                </span>
-              </span>
-              <button type="button" className="wbtn danger small" onClick={() => remove(a.id)}>
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="list">{acts.slice(0, 3).map(row)}</ul>
+          {acts.length > 3 && (
+            <button type="button" className="wbtn soft small" style={{ marginTop: 8 }} onClick={() => setViewAll(true)}>
+              View all logs ({acts.length})
+            </button>
+          )}
+        </>
+      )}
+      {viewAll && (
+        <Modal title="All logs" eyebrow={name} wide onClose={() => setViewAll(false)}>
+          <ul className="list" style={{ maxHeight: "60vh", overflowY: "auto" }}>
+            {acts.map(row)}
+          </ul>
+        </Modal>
       )}
       {dialog}
     </Card>
