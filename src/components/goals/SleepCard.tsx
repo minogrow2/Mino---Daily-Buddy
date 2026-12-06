@@ -36,7 +36,7 @@ export function SleepCard() {
   const byDay = new Map(rows.map((r) => [r.day, r]));
   const values = days.map((d) => (byDay.has(d) ? (byDay.get(d)!.minutes as number) / 60 : null));
   const labels = days.map((d) => fmtDay(d, { month: "numeric", day: "numeric" }));
-  const recent = [...rows].reverse().slice(0, 7);
+  const recent = [...rows].reverse();
   const inView = days.map((d) => byDay.get(d)?.minutes).filter((m): m is number => m !== undefined);
   const avg = inView.length ? Math.round(inView.reduce((a, b) => a + b, 0) / inView.length) : null;
 
@@ -64,7 +64,7 @@ export function SleepCard() {
           <p className="small muted">
             {avg !== null ? `Average ${fmtSleep(avg)} over ${inView.length} ${inView.length === 1 ? "night" : "nights"} in the last 14 days.` : "Log how long you slept to see your line."}
           </p>
-          <ul className="list">
+          <ul className="list" style={{ maxHeight: 260, overflowY: "auto" }}>
             {recent.map((r) => (
               <li key={r.day} className="item">
                 <span className="grow">

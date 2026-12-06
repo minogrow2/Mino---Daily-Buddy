@@ -125,39 +125,6 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
       <SleepCard />
 
       <Card
-        eyebrow="Movement"
-        title="Workout journal"
-        right={
-          <button type="button" className="wbtn soft small" onClick={() => setAdding("workout")}>
-            + Log workout
-          </button>
-        }
-      >
-        <ul className="list">
-          {workouts.map((w) => {
-            const detail = [w.sets ? `${w.sets} sets` : "", w.reps ? `${w.reps} reps` : "", w.minutes ? `${w.minutes} min` : ""].filter(Boolean).join(" · ");
-            return (
-              <li key={w.id} className="item">
-                <span className="grow">
-                  <strong>{w.exercise}</strong> <span className="small muted">{fmtDay(w.day)}</span>
-                  {detail && (
-                    <>
-                      <br />
-                      <span className="small muted">{detail}</span>
-                    </>
-                  )}
-                </span>
-                <button type="button" className="wbtn danger small" onClick={() => removeWorkout(w.id)}>
-                  Delete
-                </button>
-              </li>
-            );
-          })}
-          {workouts.length === 0 && <li className="empty">Log a light home workout with sets, reps or minutes.</li>}
-        </ul>
-      </Card>
-
-      <Card
         eyebrow="Wardrobe"
         title="Clothing orders and arrivals"
         right={
@@ -201,6 +168,39 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
           {d.orders.length === 0 && (
             <li className="empty">Track each order here, for example your Pinduoduo clothing orders, until it arrives.</li>
           )}
+        </ul>
+      </Card>
+
+      <Card
+        eyebrow="Movement"
+        title="Workout journal"
+        right={
+          <button type="button" className="wbtn soft small" onClick={() => setAdding("workout")}>
+            + Log workout
+          </button>
+        }
+      >
+        <ul className="list">
+          {workouts.map((w) => {
+            const detail = [w.sets ? `${w.sets} sets` : "", w.reps ? `${w.reps} reps` : "", w.minutes ? `${w.minutes} min` : ""].filter(Boolean).join(" · ");
+            return (
+              <li key={w.id} className="item">
+                <span className="grow">
+                  <strong>{w.exercise}</strong> <span className="small muted">{fmtDay(w.day)}</span>
+                  {detail && (
+                    <>
+                      <br />
+                      <span className="small muted">{detail}</span>
+                    </>
+                  )}
+                </span>
+                <button type="button" className="wbtn danger small" onClick={() => removeWorkout(w.id)}>
+                  Delete
+                </button>
+              </li>
+            );
+          })}
+          {workouts.length === 0 && <li className="empty">Log a light home workout with sets, reps or minutes.</li>}
         </ul>
       </Card>
 
