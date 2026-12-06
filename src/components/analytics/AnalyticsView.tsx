@@ -7,7 +7,7 @@ import { ErrorNote } from "@/components/ui/Modal";
 import { todayYMD } from "@/lib/dates";
 import { loadAnalytics, type AnalyticsRows } from "@/lib/willow/analytics";
 import { pct } from "@/lib/willow/logic";
-import { BarChart, Legend, LineChart } from "./Charts";
+import { BarChart, Legend, LineChart, SleepChart } from "./Charts";
 import { buildFigures, php } from "./figures";
 
 const RANGES = [7, 30, 90];
@@ -126,6 +126,10 @@ export function AnalyticsView() {
                 labels={f.labels}
                 series={[{ name: "Screen", values: f.screenMinutes, color: "var(--rose)" }]}
               />
+            </Card>
+            <Card eyebrow="Daily" title="Sleep (hours)">
+              <SleepChart label="Sleep in hours" labels={f.labels} values={f.sleepHours} />
+              <p className="small muted">{f.sleepAvg || "No sleep recorded in this range. Log it under My Goals, Self Care."}</p>
             </Card>
           </div>
 

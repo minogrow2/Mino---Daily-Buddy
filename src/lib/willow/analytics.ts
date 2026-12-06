@@ -25,6 +25,7 @@ export type CheckRow = { day: string; habit_id: string };
 export type TaskRow = { day: string; done: boolean };
 export type ActivityRow = { day: string; category: string; minutes: number };
 export type ScreenRow = { day: string; total_minutes: number };
+export type SleepRow = { day: string; minutes: number };
 export type MilestoneRow = { goal_id: string; done: boolean };
 export type CourseRow = { status: string; lessons_done: number; lessons_total: number };
 export type ProjectRow = { status: string };
@@ -37,6 +38,7 @@ export type AnalyticsRows = {
   tasks: TaskRow[];
   activities: ActivityRow[];
   screen: ScreenRow[];
+  sleep: SleepRow[];
   milestones: MilestoneRow[];
   courses: CourseRow[];
   projects: ProjectRow[];
@@ -58,7 +60,7 @@ export async function loadAnalytics(today: string, range: number): Promise<Analy
   const weeksTo = addDays(thisWeek, 6);
   const tasksFrom = [rangeStart, weeksFrom].sort()[0];
 
-  const [habits, checks, tasks, activities, screen, milestones, courses, projects, savings, anyActivity, anyTask, anyCheck] =
+  const [habits, checks, tasks, activities, screen, sleep, milestones, courses, projects, savings, anyActivity, anyTask, anyCheck] =
     await Promise.all([
       readAll<HabitRow>((a, b) => sb.from("habits").select("id,grp").order("id").range(a, b)),
       readAll<CheckRow>((a, b) =>
@@ -72,6 +74,9 @@ export async function loadAnalytics(today: string, range: number): Promise<Analy
       ),
       readAll<ScreenRow>((a, b) =>
         sb.from("screen_days").select("day,total_minutes").eq("demo", false).gte("day", rangeStart).lte("day", today).order("day").range(a, b),
+      ),
+      readAll<SleepRow>((a, b) =>
+        sb.from("sleep_entries").select("day,minutes").gte("day", rangeStart).lte("day", today).order("day").range(a, b),
       ),
       readAll<MilestoneRow>((a, b) => sb.from("milestones").select("goal_id,done").eq("demo", false).order("id").range(a, b)),
       readAll<CourseRow>((a, b) => sb.from("courses").select("status,lessons_done,lessons_total").order("id").range(a, b)),
@@ -92,6 +97,7 @@ export async function loadAnalytics(today: string, range: number): Promise<Analy
     tasks,
     activities,
     screen,
+    sleep,
     milestones,
     courses,
     projects,

@@ -2,6 +2,7 @@
 import { addDays, fmtDay } from "@/lib/dates";
 import { CATS, GOALS } from "@/lib/willow/constants";
 import type { AnalyticsRows, CourseRow } from "@/lib/willow/analytics";
+import { fmtSleep } from "@/lib/willow/sleep";
 import { pct, weekStart } from "@/lib/willow/logic";
 
 const COURSE_STATUS = ["Not started", "In progress", "Completed"];
@@ -27,6 +28,9 @@ type Figures = {
   habitShare: number[];
   learnMinutes: number[];
   screenMinutes: number[];
+  /** Hours slept per day; null where nothing was recorded. */
+  sleepHours: (number | null)[];
+  sleepAvg: string;
   weeks: { label: string; planned: number; completed: number }[];
   consistency: { label: string; text: string }[];
   goals: { id: string; name: string; done: number; total: number }[];
@@ -78,6 +82,10 @@ export function buildFigures(rows: AnalyticsRows, today: string, range: number):
     Math.round(dayActs(d).filter((a) => isLearn(a.category)).reduce((s, a) => s + (a.minutes || 0), 0)),
   );
   const screenMinutes = days.map((d) => Math.round(screen.get(d) ?? 0));
+  const sleepByDay = new Map(rows.sleep.map((s) => [s.day, s.minutes]));
+  const sleepHours = days.map((d) => (sleepByDay.has(d) ? (sleepByDay.get(d) as number) / 60 : null));
+  const sleepMins = days.filter((d) => sleepByDay.has(d)).map((d) => sleepByDay.get(d) as number);
+  const sleepAvg = sleepMins.length ? `Average ${fmtSleep(Math.round(sleepMins.reduce((a, b) => a + b, 0) / sleepMins.length))} over ${sleepMins.length} ${sleepMins.length === 1 ? "night" : "nights"}` : "";
 
   // The last four Monday-to-Sunday weeks, oldest first. The last one is the week that holds today.
   const thisWeek = weekStart(today);
@@ -126,6 +134,8 @@ export function buildFigures(rows: AnalyticsRows, today: string, range: number):
     habitShare,
     learnMinutes,
     screenMinutes,
+    sleepHours,
+    sleepAvg,
     weeks,
     consistency,
     goals,

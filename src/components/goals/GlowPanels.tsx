@@ -16,6 +16,7 @@ import {
   setOrderStatus,
 } from "@/lib/willow/goals-actions";
 import { FormModal, type FormField } from "./GoalDialogs";
+import { SleepCard } from "./SleepCard";
 import type { Ctx } from "./useLoad";
 import { useLoad } from "./useLoad";
 
@@ -41,7 +42,7 @@ const orderFields = (today: string): FormField[] => [
   { name: "status", label: "Status", type: "select", options: ORDER_STATUS.map((s) => [s, s]), value: "Ordered" },
 ];
 
-/** Self-care habits, the workout journal and clothing orders, as in the legacy Glow Up page. */
+/** Self-care habits, the workout journal and clothing orders, as in the legacy Self Care page. */
 export function GlowPanels() {
   const { ctx, error } = useLoad(loadGlowData, "glow");
   if (!ctx) {
@@ -120,6 +121,8 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
           {d.habits.length === 0 && <li className="empty">No habits yet. Add the small things that help you feel good.</li>}
         </ul>
       </Card>
+
+      <SleepCard />
 
       <Card
         eyebrow="Movement"

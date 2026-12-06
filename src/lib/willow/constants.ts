@@ -5,7 +5,7 @@ export type GoalKey = "trading" | "ai" | "glow" | "tech" | "money" | "reading" |
 export const GOALS: { id: GoalKey; no: string; name: string; status: string; blurb: string }[] = [
   { id: "trading", no: "01", name: "Finance Trading", status: "Active · November–December", blurb: "Markets, charting, strategy, backtesting. Real-money trading stays locked until you decide." },
   { id: "ai", no: "02", name: "Learn AI", status: "Active · November", blurb: "Hermes, agents, automation, intelligent systems, AI in cybersecurity." },
-  { id: "glow", no: "03", name: "Glow Up", status: "Daily habits", blurb: "A healthy, toned, confident self. Consistency, never extremes." },
+  { id: "glow", no: "03", name: "Self Care", status: "Daily habits", blurb: "A healthy, toned, confident self. Consistency, never extremes." },
   { id: "tech", no: "04", name: "Tech Development and Reverse Engineering", status: "Active exploration", blurb: "Websites, Linux, home labs, agents, authorized reverse engineering." },
   { id: "money", no: "05", name: "Internet Money", status: "Preparation phase", blurb: "AI-assisted clipping and content. Stays in preparation until you activate it." },
   { id: "reading", no: "06", name: "Watch and Read", status: "Flexible", blurb: "Meaningful videos, documentaries, books and articles over mindless scrolling." },

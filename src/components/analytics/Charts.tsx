@@ -120,6 +120,64 @@ export function LineChart({
   );
 }
 
+/** Hours slept per day as a line. Days with no record are skipped, and the line joins the nights that were recorded. */
+export function SleepChart({
+  values,
+  labels,
+  label = "Sleep in hours",
+  h = 180,
+}: {
+  values: (number | null)[];
+  labels: string[];
+  label?: string;
+  h?: number;
+}) {
+  const n = values.length;
+  const max = Math.max(10, Math.ceil(Math.max(0, ...values.map((v) => v ?? 0))));
+  const x = (i: number) => L + (n <= 1 ? (W - L) / 2 : (i / (n - 1)) * (W - L - 8));
+  const y = (v: number) => T + (h - B - T) * (1 - Math.min(max, Math.max(0, v)) / max);
+  const step = labelStep(n);
+  const pts = values.flatMap((v, i) => (v === null ? [] : [{ i, v }]));
+  const hm = (v: number) => {
+    const m = Math.round(v * 60);
+    return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
+  };
+  return (
+    <svg className="chart" viewBox={`0 0 ${W} ${h}`} role="img" aria-label={label}>
+      {[0, max / 2, max].map((v) => (
+        <g key={v}>
+          <line className="grid-line" x1={L} x2={W} y1={y(v)} y2={y(v)} />
+          <text x={L - 6} y={y(v) + 4} textAnchor="end">
+            {v}h
+          </text>
+        </g>
+      ))}
+      {pts.length > 1 && (
+        <polyline
+          points={pts.map((p) => `${x(p.i)},${y(p.v)}`).join(" ")}
+          fill="none"
+          style={{ stroke: "var(--rose)" }}
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      )}
+      {pts.map((p) => (
+        <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={3.5} style={{ fill: "var(--rose)" }}>
+          <title>{`${labels[p.i]}: ${hm(p.v)}`}</title>
+        </circle>
+      ))}
+      {labels.map((lab, i) =>
+        i % step === 0 ? (
+          <text key={i} x={x(i)} y={h - 6} textAnchor="middle">
+            {lab}
+          </text>
+        ) : null,
+      )}
+    </svg>
+  );
+}
+
 /** The key under a chart: a colour square and a name for each series. */
 export function Legend({ items }: { items: [color: string, label: string][] }) {
   return (

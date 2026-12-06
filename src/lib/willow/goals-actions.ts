@@ -32,7 +32,7 @@ export async function deleteResource(id: string) {
   fail((await createClient().from("resources").delete().eq("id", id)).error);
 }
 
-/* Workouts. As in the legacy app, a workout also counts as Glow Up activity. */
+/* Workouts. As in the legacy app, a workout also counts as Self Care activity. */
 export async function addWorkout(w: { day: string; exercise: string; sets: number | null; reps: number | null; minutes: number }) {
   const sb = createClient();
   fail((await sb.from("workouts").insert({ id: newId(), ...w })).error);
