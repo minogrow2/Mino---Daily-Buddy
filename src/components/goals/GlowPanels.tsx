@@ -16,6 +16,7 @@ import {
   setOrderStatus,
 } from "@/lib/willow/goals-actions";
 import { FormModal, type FormField } from "./GoalDialogs";
+import { SleepCard } from "./SleepCard";
 import type { Ctx } from "./useLoad";
 import { useLoad } from "./useLoad";
 
@@ -41,7 +42,7 @@ const orderFields = (today: string): FormField[] => [
   { name: "status", label: "Status", type: "select", options: ORDER_STATUS.map((s) => [s, s]), value: "Ordered" },
 ];
 
-/** Self-care habits, the workout journal and clothing orders, as in the legacy Glow Up page. */
+/** Self-care habits, the workout journal and clothing orders, as in the legacy Self Care page. */
 export function GlowPanels() {
   const { ctx, error } = useLoad(loadGlowData, "glow");
   if (!ctx) {
@@ -121,38 +122,7 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
         </ul>
       </Card>
 
-      <Card
-        eyebrow="Movement"
-        title="Workout journal"
-        right={
-          <button type="button" className="wbtn soft small" onClick={() => setAdding("workout")}>
-            + Log workout
-          </button>
-        }
-      >
-        <ul className="list">
-          {workouts.map((w) => {
-            const detail = [w.sets ? `${w.sets} sets` : "", w.reps ? `${w.reps} reps` : "", w.minutes ? `${w.minutes} min` : ""].filter(Boolean).join(" · ");
-            return (
-              <li key={w.id} className="item">
-                <span className="grow">
-                  <strong>{w.exercise}</strong> <span className="small muted">{fmtDay(w.day)}</span>
-                  {detail && (
-                    <>
-                      <br />
-                      <span className="small muted">{detail}</span>
-                    </>
-                  )}
-                </span>
-                <button type="button" className="wbtn danger small" onClick={() => removeWorkout(w.id)}>
-                  Delete
-                </button>
-              </li>
-            );
-          })}
-          {workouts.length === 0 && <li className="empty">Log a light home workout with sets, reps or minutes.</li>}
-        </ul>
-      </Card>
+      <SleepCard />
 
       <Card
         eyebrow="Wardrobe"
@@ -198,6 +168,39 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
           {d.orders.length === 0 && (
             <li className="empty">Track each order here, for example your Pinduoduo clothing orders, until it arrives.</li>
           )}
+        </ul>
+      </Card>
+
+      <Card
+        eyebrow="Movement"
+        title="Workout journal"
+        right={
+          <button type="button" className="wbtn soft small" onClick={() => setAdding("workout")}>
+            + Log workout
+          </button>
+        }
+      >
+        <ul className="list">
+          {workouts.map((w) => {
+            const detail = [w.sets ? `${w.sets} sets` : "", w.reps ? `${w.reps} reps` : "", w.minutes ? `${w.minutes} min` : ""].filter(Boolean).join(" · ");
+            return (
+              <li key={w.id} className="item">
+                <span className="grow">
+                  <strong>{w.exercise}</strong> <span className="small muted">{fmtDay(w.day)}</span>
+                  {detail && (
+                    <>
+                      <br />
+                      <span className="small muted">{detail}</span>
+                    </>
+                  )}
+                </span>
+                <button type="button" className="wbtn danger small" onClick={() => removeWorkout(w.id)}>
+                  Delete
+                </button>
+              </li>
+            );
+          })}
+          {workouts.length === 0 && <li className="empty">Log a light home workout with sets, reps or minutes.</li>}
         </ul>
       </Card>
 
