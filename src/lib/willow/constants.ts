@@ -27,7 +27,7 @@ export const goalById = (id: string) => GOALS.find((g) => g.id === id) ?? null;
 export const DEFAULT_HABITS: { id: string; title: string; grp: "core" | "glow" }[] = [
   { id: "vitc", title: "Take Vitamin C and glutathione", grp: "core" },
   { id: "workout", title: "Light workout", grp: "core" },
-  { id: "water", title: "Drink 1.5L water", grp: "core" },
+  { id: "water", title: "Drink 2.5L water", grp: "core" },
   { id: "learn-ai", title: "Learn AI", grp: "core" },
   { id: "learn-trading", title: "Learn Finance Trading", grp: "core" },
   { id: "sugar", title: "Be mindful of sugar", grp: "glow" },
