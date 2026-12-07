@@ -32,4 +32,12 @@ export type HomeData = {
 };
 
 /** Day-only rows for one year, used by the heatmap. */
-export type YearRows = { activityDays: string[]; checkDays: string[]; journalDays: string[] };
+export type YearRows = {
+  activityDays: string[];
+  checkDays: string[];
+  journalDays: string[];
+  /** Days with a Tech Lab project log. */
+  techDays: string[];
+  /** Days a starred (priority) task was finished. */
+  priorityDays: string[];
+};

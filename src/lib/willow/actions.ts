@@ -93,6 +93,25 @@ export async function setGoalDay(day: string, goalId: string, goalName: string, 
   }
 }
 
+/**
+ * Logs work on a goal for any day, with an optional description. There is one log per goal per day: logging the same day
+ * again changes its description (when one is given), so the weekly goal tick on Home is never counted twice.
+ */
+export async function logGoalWork(day: string, goalId: string, goalName: string, description: string) {
+  const sb = createClient();
+  const found = await sb.from("activities").select("id").eq("day", day).eq("goal_id", goalId).eq("checklist", true).limit(1);
+  fail(found.error);
+  const id = found.data?.[0]?.id as string | undefined;
+  if (id) {
+    if (description) fail((await sb.from("activities").update({ title: description }).eq("id", id)).error);
+    return;
+  }
+  fail((await sb.from("activities").insert({
+    id: newId(), day, category: GOAL_CAT[goalId as keyof typeof GOAL_CAT] ?? "personal", goal_id: goalId,
+    title: description || goalName, minutes: 0, checklist: true, offline: false,
+  })).error);
+}
+
 /* Mood of a day, its written explanation and its photos */
 export async function setMood(day: string, mood: string) {
   fail((await createClient().from("day_moods").upsert({ day, mood }, { onConflict: "user_id,day" })).error);

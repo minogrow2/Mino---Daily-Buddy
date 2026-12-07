@@ -61,7 +61,7 @@ export function HabitProgress({ data, onChanged }: { data: GlowData; onChanged: 
                 </div>
                 <div className="row-inline" style={{ justifyContent: "flex-end", margin: "2px 0" }}>
                   <button type="button" className="wbtn soft small" onClick={() => setLogging(h)}>
-                    + Log a missed day
+                    + Log
                   </button>
                 </div>
                 <div className="small muted" style={{ margin: "2px 0 6px" }}>
