@@ -20,7 +20,8 @@ export type GoalPageData = {
 export type GlowHabit = { id: string; title: string; grp: string; sort_order: number };
 export type Workout = { id: string; day: string; exercise: string; sets: number | null; reps: number | null; minutes: number };
 export type ClothingOrder = { id: string; item: string; store: string; order_day: string | null; status: string };
-export type GlowData = { today: string; habits: GlowHabit[]; checkedIds: string[]; workouts: Workout[]; orders: ClothingOrder[] };
+export type HabitDay = { habit_id: string; day: string };
+export type GlowData = { today: string; habits: GlowHabit[]; checkedIds: string[]; history: HabitDay[]; workouts: Workout[]; orders: ClothingOrder[] };
 export type Course = {
   id: string; name: string; platform: string; lessons_total: number; lessons_done: number;
   status: string; started_on: string | null; certificate: boolean;
@@ -83,10 +84,29 @@ export async function loadGlowData(): Promise<GlowData> {
     if (error && error.code !== "23505") throw new Error(error.message);
     rows = seed.map((h) => ({ id: h.id, title: h.title, grp: h.grp, sort_order: h.sort_order }));
   }
-  const [checks, workouts, orders] = await Promise.all([
+  const glowIds = rows.filter((h) => h.grp === "glow").map((h) => h.id);
+  // Every tick of the self-care habits, read a page at a time (the database returns at most 1000 rows a request).
+  const readHistory = async () => {
+    const out: HabitDay[] = [];
+    if (!glowIds.length) return out;
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb
+        .from("habit_checks")
+        .select("habit_id,day")
+        .in("habit_id", glowIds)
+        .order("day")
+        .order("habit_id")
+        .range(from, from + 999);
+      if (error) throw new Error(error.message);
+      out.push(...((data ?? []) as HabitDay[]));
+      if ((data?.length ?? 0) < 1000) return out;
+    }
+  };
+  const [checks, workouts, orders, history] = await Promise.all([
     sb.from("habit_checks").select("habit_id").eq("day", today),
     sb.from("workouts").select("id,day,exercise,sets,reps,minutes").order("day", { ascending: false }).order("created_at", { ascending: false }).limit(12),
     sb.from("clothing_orders").select("id,item,store,order_day,status").order("created_at", { ascending: false }),
+    readHistory(),
   ]);
   fail(checks.error);
   fail(workouts.error);
@@ -95,6 +115,7 @@ export async function loadGlowData(): Promise<GlowData> {
     today,
     habits: rows.filter((h) => h.grp === "glow"),
     checkedIds: ((checks.data ?? []) as { habit_id: string }[]).map((c) => c.habit_id),
+    history,
     workouts: (workouts.data ?? []) as Workout[],
     orders: (orders.data ?? []) as ClothingOrder[],
   };
