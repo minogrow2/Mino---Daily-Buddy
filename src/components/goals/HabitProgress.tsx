@@ -1,8 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { addDays, fmtDay } from "@/lib/dates";
-import type { GlowData } from "@/lib/willow/goals";
+import { setHabitCheck } from "@/lib/willow/actions";
+import type { GlowData, GlowHabit } from "@/lib/willow/goals";
+import { FormModal } from "./GoalDialogs";
 
 const WINDOW = 30;
 
@@ -29,8 +32,9 @@ function streaks(days: Set<string>, today: string) {
 }
 
 /** For each self-care habit: how many days it was done, the streak, and the last 30 days as a strip of squares. */
-export function HabitProgress({ data }: { data: GlowData }) {
+export function HabitProgress({ data, onChanged }: { data: GlowData; onChanged: () => void }) {
   const { today } = data;
+  const [logging, setLogging] = useState<GlowHabit | null>(null);
   const days = Array.from({ length: WINDOW }, (_, i) => addDays(today, i - (WINDOW - 1)));
   const todayTicked = new Set(data.checkedIds);
 
@@ -55,6 +59,11 @@ export function HabitProgress({ data }: { data: GlowData }) {
                     {done.size ? `${plural(done.size, "day")} in total${first ? ` · since ${fmtDay(first)}` : ""}` : "Not done yet"}
                   </span>
                 </div>
+                <div className="row-inline" style={{ justifyContent: "flex-end", margin: "2px 0" }}>
+                  <button type="button" className="wbtn soft small" onClick={() => setLogging(h)}>
+                    + Log a missed day
+                  </button>
+                </div>
                 <div className="small muted" style={{ margin: "2px 0 6px" }}>
                   {last30} of the last {WINDOW} days · streak {plural(current, "day")} · best {plural(best, "day")}
                 </div>
@@ -78,6 +87,32 @@ export function HabitProgress({ data }: { data: GlowData }) {
             );
           })}
         </ul>
+      )}
+      {logging && (
+        <FormModal
+          title={`Log a day for “${logging.title}”`}
+          draftKey={`habit-day:${logging.id}`}
+          fields={[
+            { name: "day", label: "Date", type: "date", required: true, value: addDays(today, -1) },
+            {
+              name: "state",
+              label: "Mark it as",
+              type: "select",
+              options: [
+                ["done", "Done"],
+                ["not", "Not done (remove the mark)"],
+              ],
+              value: "done",
+            },
+          ]}
+          submit="Save"
+          onClose={() => setLogging(null)}
+          onSave={async (v) => {
+            if (v.day > today) throw new Error("Pick today or an earlier day.");
+            await setHabitCheck(v.day, logging.id, v.state !== "not");
+            onChanged();
+          }}
+        />
       )}
     </Card>
   );

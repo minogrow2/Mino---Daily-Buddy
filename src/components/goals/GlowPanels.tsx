@@ -126,7 +126,7 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
       <SleepCard />
 
       <div style={{ gridColumn: "1 / -1" }}>
-        <HabitProgress data={d} />
+        <HabitProgress data={d} onChanged={ctx.reload} />
       </div>
 
       <Card
