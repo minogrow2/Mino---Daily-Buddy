@@ -71,16 +71,20 @@ export async function loadYear(year: number): Promise<YearRows> {
   const sb = createClient();
   const from = `${year}-01-01`;
   const to = `${year}-12-31`;
-  const [acts, checks, journal] = await Promise.all([
+  const [acts, checks, journal, tech, priorities] = await Promise.all([
     sb.from("activities").select("day").gte("day", from).lte("day", to),
     sb.from("habit_checks").select("day").gte("day", from).lte("day", to),
     sb.from("journal_entries").select("day").gte("day", from).lte("day", to),
+    sb.from("project_logs").select("day").gte("day", from).lte("day", to),
+    sb.from("tasks").select("day").eq("priority", true).eq("done", true).eq("demo", false).gte("day", from).lte("day", to),
   ]);
-  for (const r of [acts, checks, journal]) fail(r.error);
+  for (const r of [acts, checks, journal, tech, priorities]) fail(r.error);
   return {
     activityDays: (acts.data ?? []).map((r) => r.day as string),
     checkDays: (checks.data ?? []).map((r) => r.day as string),
     journalDays: (journal.data ?? []).map((r) => r.day as string),
+    techDays: (tech.data ?? []).map((r) => r.day as string),
+    priorityDays: (priorities.data ?? []).map((r) => r.day as string),
   };
 }
 

@@ -4,24 +4,23 @@ import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Modal, useConfirm } from "@/components/ui/Modal";
 import { CATS, type GoalKey } from "@/lib/willow/constants";
-import { deleteActivity, setGoalDay } from "@/lib/willow/actions";
+import { deleteActivity, logGoalWork, setGoalDay } from "@/lib/willow/actions";
 import { hm } from "@/lib/willow/logic";
 import { fmtDay } from "@/lib/dates";
 import type { GoalPageData } from "@/lib/willow/goals";
+import { FormModal } from "./GoalDialogs";
 import type { Ctx } from "./useLoad";
 
 /** Log today’s work on this goal, and the history of what was logged. Both save to the activity record. */
 export function GoalActivity({ ctx, goal, name }: { ctx: Ctx<GoalPageData>; goal: GoalKey; name: string }) {
   const { ask, dialog } = useConfirm();
   const [viewAll, setViewAll] = useState(false);
+  const [logging, setLogging] = useState(false);
   const today = ctx.data.today;
   const acts = ctx.data.activities;
   const loggedToday = acts.some((a) => a.day === today && a.checklist);
 
   // The day’s log goes through setGoalDay, the same write the Home page’s weekly goals use.
-  function logToday() {
-    setGoalDay(today, goal, name, true).then(() => ctx.reload()).catch(ctx.fail);
-  }
   function undoToday() {
     setGoalDay(today, goal, name, false).then(() => ctx.reload()).catch(ctx.fail);
   }
@@ -53,15 +52,16 @@ export function GoalActivity({ ctx, goal, name }: { ctx: Ctx<GoalPageData>; goal
     <Card eyebrow="Log" title="Activity history">
       <div className="row-inline" style={{ justifyContent: "space-between", marginBottom: 8 }}>
         <span className="small muted">{loggedToday ? "Logged for today." : "Nothing logged for today yet."}</span>
-        {loggedToday ? (
-          <button type="button" className="wbtn ghost small" onClick={undoToday}>
-            Undo today
+        <span className="row-inline" style={{ gap: 6 }}>
+          {loggedToday && (
+            <button type="button" className="wbtn ghost small" onClick={undoToday}>
+              Undo today
+            </button>
+          )}
+          <button type="button" className="wbtn soft small" onClick={() => setLogging(true)}>
+            Log work
           </button>
-        ) : (
-          <button type="button" className="wbtn soft small" onClick={logToday}>
-            Log work today
-          </button>
-        )}
+        </span>
       </div>
       {acts.length === 0 ? (
         <div className="empty">Log what you worked on for this goal.</div>
@@ -74,6 +74,23 @@ export function GoalActivity({ ctx, goal, name }: { ctx: Ctx<GoalPageData>; goal
             </button>
           )}
         </>
+      )}
+      {logging && (
+        <FormModal
+          title={`Log work · ${name}`}
+          draftKey={`goal-log:${goal}`}
+          fields={[
+            { name: "day", label: "Date", type: "date", required: true, value: today },
+            { name: "description", label: "What did you do?", type: "textarea", max: 300, hint: "optional", placeholder: "e.g. Finished lesson 3" },
+          ]}
+          submit="Save log"
+          onClose={() => setLogging(false)}
+          onSave={async (v) => {
+            if (v.day > today) throw new Error("Pick today or an earlier day.");
+            await logGoalWork(v.day, goal, name, v.description.trim());
+            ctx.reload();
+          }}
+        />
       )}
       {viewAll && (
         <Modal title="All logs" eyebrow={name} wide onClose={() => setViewAll(false)}>
