@@ -16,6 +16,7 @@ import {
   setOrderStatus,
 } from "@/lib/willow/goals-actions";
 import { FormModal, type FormField } from "./GoalDialogs";
+import { HabitProgress } from "./HabitProgress";
 import { SleepCard } from "./SleepCard";
 import type { Ctx } from "./useLoad";
 import { useLoad } from "./useLoad";
@@ -123,6 +124,10 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
       </Card>
 
       <SleepCard />
+
+      <div style={{ gridColumn: "1 / -1" }}>
+        <HabitProgress data={d} onChanged={ctx.reload} />
+      </div>
 
       <Card
         eyebrow="Wardrobe"
