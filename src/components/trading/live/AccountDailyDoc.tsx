@@ -319,6 +319,7 @@ export function AccountDailyDoc({
 
   const activePage = pages.find((p) => p.id === activeId) ?? pages[pages.length - 1] ?? null;
   const linkedTrade = activePage ? tradeByPageId.get(activePage.id) ?? null : null;
+  const activeIndex = activePage ? pages.findIndex((p) => p.id === activePage.id) : -1;
   const status = save === "saving" ? "Saving…" : save === "error" ? "Not saved" : save === "saved" ? "Saved ✓" : updated ? `Saved ${fmtStamp(updated)}` : "";
 
   return (
@@ -402,64 +403,53 @@ export function AccountDailyDoc({
         </div>
       ) : (
         <div className="space-y-3">
-          {/* Sleek Horizontal Page Selector Bar (keeps 100% full width for the document editor!) */}
-          <div className="flex flex-wrap items-center gap-2">
-            {pages.length > 3 && (
-              <select
-                aria-label="Jump to page"
-                className="w-auto max-w-52 rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold text-fg outline-none focus:border-[var(--rose)]"
-                value={activePage?.id ?? ""}
-                onChange={(e) => void switchPage(e.target.value)}
+          {/* One page at a time: the page title with ‹ › to move between them (‹ is the earlier day, › the later one). */}
+          {activePage && (
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Daily log pages">
+              <button
+                type="button"
+                className="btn btn-sm"
+                aria-label="Previous page"
+                disabled={activeIndex <= 0}
+                onClick={() => void switchPage(pages[activeIndex - 1].id)}
               >
-                {[...pages].reverse().map((p, idx) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title || `Page ${pages.length - idx}`}
-                  </option>
-                ))}
-              </select>
-            )}
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Daily log pages">
-              {[...pages].reverse().map((p, idx) => {
-                const isSel = p.id === activePage?.id;
-                const lt = tradeByPageId.get(p.id);
-                const dotColor = lt
-                  ? lt.pl > 0
-                    ? "var(--good)"
-                    : lt.pl < 0
-                      ? "var(--rose)"
-                      : "var(--muted)"
-                  : "var(--warn)";
-                return (
-                  <span
-                    key={p.id}
-                    className={`inline-flex shrink-0 items-center rounded-full border transition ${
-                      isSel ? "border-[var(--rose)] bg-surface shadow-sm" : "border-line bg-surface-2/70 hover:bg-surface"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={isSel}
-                      onClick={() => void switchPage(p.id)}
-                      className="flex items-center gap-1.5 py-1 pl-3 pr-1.5 text-xs font-semibold text-fg"
-                    >
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dotColor }} />
-                      <span className="max-w-44 truncate">{p.title || `Page ${pages.length - idx}`}</span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Delete page ${p.title || idx + 1}`}
-                      title="Delete page"
-                      onClick={() => void deletePage(p)}
-                      className="rounded-r-full py-1 pr-2.5 pl-1 text-[11px] text-muted hover:text-rose"
-                    >
-                      ✕
-                    </button>
-                  </span>
-                );
-              })}
+                ‹
+              </button>
+              <span
+                className="inline-flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--rose)] bg-surface px-3 py-1 text-xs font-semibold text-fg shadow-sm"
+                aria-live="polite"
+              >
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{
+                    background: linkedTrade ? (linkedTrade.pl > 0 ? "var(--good)" : linkedTrade.pl < 0 ? "var(--rose)" : "var(--muted)") : "var(--warn)",
+                  }}
+                />
+                <span className="truncate">{activePage.title || `Page ${activeIndex + 1}`}</span>
+                <span className="ml-auto shrink-0 font-normal text-muted">
+                  {activeIndex + 1} of {pages.length}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                aria-label="Next page"
+                disabled={activeIndex >= pages.length - 1}
+                onClick={() => void switchPage(pages[activeIndex + 1].id)}
+              >
+                ›
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete page ${activePage.title || activeIndex + 1}`}
+                title="Delete this page"
+                onClick={() => void deletePage(activePage)}
+                className="btn btn-sm text-muted hover:text-rose"
+              >
+                ✕
+              </button>
             </div>
-          </div>
+          )}
 
           {/* Full-Width Document Editor */}
           {activePage && (

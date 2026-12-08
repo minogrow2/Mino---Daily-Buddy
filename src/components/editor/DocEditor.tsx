@@ -279,6 +279,7 @@ export function DocEditor({
     return <div className="p-10 text-center text-sm text-muted">{error ? <ErrorNote error={error} /> : "Opening document…"}</div>;
 
   const page = pages.find((p) => p.id === active)!;
+  const index = pages.findIndex((p) => p.id === active);
   const status = save === "saving" ? "Saving…" : save === "error" ? "Not saved" : save === "saved" ? "All changes saved" : updated ? `Last saved ${fmtStamp(updated)}` : "";
 
   return (
@@ -369,18 +370,23 @@ export function DocEditor({
         </div>
 
         <div className="mb-3"><ErrorNote error={error} /></div>
-        <div className="mb-3 flex flex-wrap items-center gap-1" role="tablist" aria-label="Pages">
-          {pages.map((p, i) => (
-            <span key={p.id} className="flex items-center">
-              <button role="tab" aria-selected={p.id === active} onClick={() => switchPage(p.id)} className={`rounded-l-full px-3.5 py-1 text-xs font-medium transition ${p.id === active ? "bg-surface text-fg shadow-sm" : "text-muted hover:bg-surface-2"} ${pages.length > 1 ? "" : "rounded-r-full"}`}>
-                Page {i + 1}
-              </button>
-              {pages.length > 1 && (
-                <button aria-label={`Delete page ${i + 1}`} title="Delete page" onClick={() => deletePage(p, i + 1)} className={`rounded-r-full px-2 py-1 text-xs text-muted hover:text-rose ${p.id === active ? "bg-surface shadow-sm" : "hover:bg-surface-2"}`}>✕</button>
-              )}
-            </span>
-          ))}
+        <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Pages">
+          <button className="btn btn-sm" aria-label="Previous page" disabled={index <= 0} onClick={() => switchPage(pages[index - 1].id)}>
+            ‹
+          </button>
+          <span className="min-w-20 text-center text-sm font-medium" aria-live="polite">
+            Page {index + 1}
+            {pages.length > 1 && <span className="font-normal text-muted"> of {pages.length}</span>}
+          </span>
+          <button className="btn btn-sm" aria-label="Next page" disabled={index >= pages.length - 1} onClick={() => switchPage(pages[index + 1].id)}>
+            ›
+          </button>
           <button className="btn btn-sm ml-1" onClick={addPage}>+ Page</button>
+          {pages.length > 1 && (
+            <button aria-label={`Delete page ${index + 1}`} title="Delete this page" onClick={() => deletePage(page, index + 1)} className="btn btn-sm text-muted hover:text-rose">
+              ✕
+            </button>
+          )}
         </div>
         <RichEditor key={`${page.id}:${page.rev}`} content={page.content} onChange={(j) => onChange(page.id, j)} onError={setError} />
       </div>
