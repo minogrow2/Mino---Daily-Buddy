@@ -416,7 +416,7 @@ export function AccountDailyDoc({
                 ‹
               </button>
               <span
-                className="inline-flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[var(--rose)] bg-surface px-3 py-1 text-xs font-semibold text-fg shadow-sm"
+                className="inline-flex min-w-0 max-w-[min(26rem,100%)] items-center gap-2 rounded-full border border-[var(--rose)] bg-surface px-3 py-1 text-xs font-semibold text-fg shadow-sm"
                 aria-live="polite"
               >
                 <span
@@ -426,7 +426,7 @@ export function AccountDailyDoc({
                   }}
                 />
                 <span className="truncate">{activePage.title || `Page ${activeIndex + 1}`}</span>
-                <span className="ml-auto shrink-0 font-normal text-muted">
+                <span className="shrink-0 font-normal text-muted">
                   {activeIndex + 1} of {pages.length}
                 </span>
               </span>
