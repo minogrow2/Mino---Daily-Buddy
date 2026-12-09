@@ -9,7 +9,7 @@ export const GOALS: { id: GoalKey; no: string; name: string; status: string; blu
   { id: "tech", no: "04", name: "Tech Development and Reverse Engineering", status: "Active exploration", blurb: "Websites, Linux, home labs, agents, authorized reverse engineering." },
   { id: "money", no: "05", name: "Internet Money", status: "Preparation phase", blurb: "AI-assisted clipping and content. Stays in preparation until you activate it." },
   { id: "reading", no: "06", name: "Watch and Read", status: "Flexible", blurb: "Meaningful videos, documentaries, books and articles over mindless scrolling." },
-  { id: "cs", no: "07", name: "CS Student Advantage", status: "Monthly learning", blurb: "Online courses, programming practice, a portfolio you can be proud of." },
+  { id: "cs", no: "07", name: "Tech Session", status: "Monthly learning", blurb: "Online courses, programming practice, a portfolio you can be proud of." },
 ];
 
 export const GOAL_TINT: Record<GoalKey, string> = {
