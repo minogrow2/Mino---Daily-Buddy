@@ -9,6 +9,7 @@ import {
   PROP_PRESETS,
   fmtSignedUsd,
   fmtUsd,
+  type AccountPhase,
   type PropPreset,
   type ReplayTradeInput,
 } from "@/lib/trading/mnq";
@@ -18,7 +19,7 @@ import type { TradeRow } from "@/lib/trading/metrics";
 import { fmtStamp } from "@/lib/dates";
 import { ErrorNote } from "@/components/ui/Modal";
 
-/** Unified Prop-Firm Account Rules & Live Risk Gauges synced directly to prop_accounts + MNQ Sizer. */
+/** Unified Prop-Firm Account Rules & Live Risk Gauges synced directly to prop_accounts + NQ/MNQ Sizer. */
 export function LiveRiskRulesView({
   account,
   trades,
@@ -67,7 +68,7 @@ export function LiveRiskRulesView({
           ...(rulePatch ? { rules: { ...prefs.rules, ...rulePatch } } : {}),
         });
       }
-      setSavedMsg("Synced with MNQ Sizer ✓");
+      setSavedMsg("Synced with Sizer ✓");
       setTimeout(() => setSavedMsg(null), 2000);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Could not save rules.");
@@ -77,6 +78,8 @@ export function LiveRiskRulesView({
   }
 
   async function applyPreset(p: PropPreset) {
+    const isFunded = m.rules.phase === "funded";
+    const dll = isFunded ? p.fundedDailyLossLimit : p.evalDailyLossLimit;
     await saveAccountPatch(
       {
         account_size: p.rules.startBalance,
@@ -84,20 +87,51 @@ export function LiveRiskRulesView({
         profit_target: p.rules.profitTarget,
         max_overall_loss: p.rules.maxLoss,
         max_overall_loss_pct: null,
-        max_daily_loss: p.rules.dailyLossLimit > 0 ? p.rules.dailyLossLimit : null,
+        max_daily_loss: dll > 0 ? dll : null,
         max_daily_loss_pct: null,
         drawdown_type: p.rules.drawdownType === "static" ? "static" : "trailing",
         max_trades_per_day: p.rules.maxTradesPerDay > 0 ? p.rules.maxTradesPerDay : null,
+        include_fees: true,
       },
-      { baseRisk: String(p.baseRisk), balanceOffset: 0, highOverride: null, bestOverride: null },
+      {
+        baseRisk: String(p.evalBaseRisk),
+        fundedBaseRisk: String(p.fundedBaseRisk),
+        instrument: p.id === "25k" ? "MNQ" : prefs.instrument,
+        balanceOffset: 0,
+        highOverride: null,
+        bestOverride: null,
+      },
       {
         drawdownType: p.rules.drawdownType,
+        dailyLossLimit: dll,
+        dailyProfitCap: p.rules.dailyProfitCap,
         consistencyPct: Math.round(p.rules.consistency * 100),
         maxMicros: p.rules.maxMicros,
         maxTradesPerDay: p.rules.maxTradesPerDay,
         maxLossesPerDay: p.rules.maxLossesPerDay,
-        dailyCapR: p.rules.dailyCapR,
+        wideStopWarningPts: p.rules.wideStopWarningPts,
+        fundedBufferTarget: p.rules.fundedBufferTarget,
+        minPostPayoutBuffer: p.rules.minPostPayoutBuffer,
+        qualifyingDayMin: p.rules.qualifyingDayMin,
+        qualifyingDaysTarget: p.rules.qualifyingDaysTarget,
       },
+    );
+  }
+
+  async function switchPhase(nextPhase: AccountPhase) {
+    if (m.rules.phase === nextPhase) return;
+    const isDefaultDll =
+      m.rules.dailyLossLimit === m.preset.evalDailyLossLimit ||
+      m.rules.dailyLossLimit === m.preset.fundedDailyLossLimit;
+    const nextDll = isDefaultDll
+      ? nextPhase === "funded"
+        ? m.preset.fundedDailyLossLimit
+        : m.preset.evalDailyLossLimit
+      : m.rules.dailyLossLimit;
+    await saveAccountPatch(
+      isDefaultDll ? { max_daily_loss: nextDll, max_daily_loss_pct: null } : {},
+      undefined,
+      { phase: nextPhase, dailyLossLimit: nextDll },
     );
   }
 
@@ -106,6 +140,9 @@ export function LiveRiskRulesView({
   const dailyPct = m.rules.dailyLossLimit > 0 ? Math.min(100, (m.dailyLossUsed / m.rules.dailyLossLimit) * 100) : null;
   const tradesPct = m.rules.maxTradesPerDay > 0 ? Math.min(100, (m.dayN / m.rules.maxTradesPerDay) * 100) : null;
   const targetPct = m.snap.need > 0 ? Math.max(0, Math.min(100, (m.snap.profit / m.snap.need) * 100)) : 0;
+
+  const riskOptions = m.rules.phase === "funded" ? m.preset.fundedRiskOptions : m.preset.evalRiskOptions;
+  const activeRiskStr = m.rules.phase === "funded" ? prefs.fundedBaseRisk : prefs.baseRisk;
 
   return (
     <div className="space-y-4">
@@ -129,9 +166,9 @@ export function LiveRiskRulesView({
         <RiskGauge
           title="Today's Trades"
           main={m.rules.maxTradesPerDay > 0 ? `${m.dayN} / ${m.rules.maxTradesPerDay}` : `${m.dayN}`}
-          sub={`${m.dayL} loss${m.dayL === 1 ? "" : "es"} today · ${m.dayPnl === 0 ? "$0" : fmtSignedUsd(m.dayPnl)}`}
+          sub={`${m.dayL} / ${m.rules.maxLossesPerDay} losses · ${m.dayPnl === 0 ? "$0" : fmtSignedUsd(m.dayPnl)}`}
           pct={tradesPct ?? 0}
-          tone={(tradesPct ?? 0) >= 100 ? "warn" : "good"}
+          tone={m.lockout.code === "max_losses" || m.lockout.code === "max_trades" ? "bad" : (tradesPct ?? 0) >= 100 ? "warn" : "good"}
         />
         <RiskGauge
           title="Profit Target"
@@ -142,13 +179,38 @@ export function LiveRiskRulesView({
         />
       </div>
 
+      {/* Connected Prop Firm & NQ/MNQ Rules Form */}
       <section className="glass space-y-4 rounded-[26px] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl">Prop firm &amp; MNQ rules</h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-display text-xl">Prop firm &amp; NQ/MNQ rules</h2>
+            <div className="inline-flex rounded-full p-0.5" style={{ background: "var(--surface-2)" }} role="group" aria-label="Account phase">
+              {(
+                [
+                  ["eval", "Eval"],
+                  ["funded", "Funded"],
+                ] as const
+              ).map(([p, lbl]) => (
+                <button
+                  key={p}
+                  type="button"
+                  disabled={saving}
+                  aria-pressed={m.rules.phase === p}
+                  onClick={() => void switchPhase(p)}
+                  className={`rounded-full px-3.5 py-1 text-xs font-bold transition ${
+                    m.rules.phase === p ? "bg-surface text-fg shadow-sm" : "text-muted hover:text-fg"
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
+            </div>
+          </div>
           {savedMsg && <span className="tag font-semibold">{savedMsg}</span>}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {/* Only $50K EOD & $25K EOD presets */}
+        <div className="grid grid-cols-2 gap-2.5">
           {PROP_PRESETS.map((p) => {
             const match =
               m.rules.startBalance === p.rules.startBalance &&
@@ -160,18 +222,19 @@ export function LiveRiskRulesView({
                 type="button"
                 disabled={saving}
                 onClick={() => void applyPreset(p)}
-                className={`rounded-2xl border p-2.5 text-left transition ${
+                className={`rounded-2xl border p-3 text-left transition ${
                   match ? "border-[var(--rose)] shadow-sm" : "border-line hover:border-[var(--sage)]"
                 }`}
                 style={{ background: match ? "color-mix(in srgb, var(--rose) 12%, var(--surface))" : "var(--surface)" }}
               >
-                <div className="font-display text-base leading-tight">{p.label}</div>
+                <div className="font-display text-lg leading-tight">{p.label}</div>
                 <div className="mt-0.5 text-[11px] text-muted">{p.note}</div>
               </button>
             );
           })}
         </div>
 
+        {/* Core Account Limits */}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="label" htmlFor="lr-size">Account size ($)</label>
@@ -241,7 +304,8 @@ export function LiveRiskRulesView({
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Drawdown, Daily Profit Cap, Consistency, Max Micros */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="sm:col-span-2">
             <div className="label">Drawdown type</div>
             <div className="grid grid-cols-3 gap-1.5 rounded-2xl p-1" style={{ background: "var(--surface-2)" }}>
@@ -277,7 +341,23 @@ export function LiveRiskRulesView({
           </div>
 
           <div>
-            <label className="label" htmlFor="lr-cons">Consistency rule (%)</label>
+            <label className="label" htmlFor="lr-dpc">Daily profit cap ($)</label>
+            <input
+              id="lr-dpc"
+              key={`dpc-${m.rules.dailyProfitCap}`}
+              className="input tabular-nums"
+              type="number"
+              min="0"
+              step="any"
+              defaultValue={String(m.rules.dailyProfitCap)}
+              onBlur={(e) => {
+                const v = parseNum(e.target.value);
+                void saveAccountPatch({}, undefined, { dailyProfitCap: Number.isFinite(v) && v >= 0 ? v : 0 });
+              }}
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="lr-cons">Consistency (%)</label>
             <input
               id="lr-cons"
               key={`cons-${prefs.rules.consistencyPct}`}
@@ -309,20 +389,50 @@ export function LiveRiskRulesView({
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div>
-            <label className="label" htmlFor="lr-base">Full-size risk ($)</label>
+        {/* Base Risk (with quick-select), Fees, Lockout Caps & Wide Stop */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="sm:col-span-2">
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="text-xs text-muted" htmlFor="lr-base">
+                {m.rules.phase === "funded" ? "Funded base risk ($)" : "Eval base risk ($)"}
+              </label>
+              <div className="flex gap-1">
+                {riskOptions.map((amt) => {
+                  const active = parseNum(activeRiskStr) === amt;
+                  return (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() =>
+                        m.rules.phase === "funded"
+                          ? onUpdatePrefs({ fundedBaseRisk: String(amt) })
+                          : onUpdatePrefs({ baseRisk: String(amt) })
+                      }
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition ${
+                        active ? "bg-[var(--rose)] text-white" : "bg-surface-2 text-muted hover:text-fg"
+                      }`}
+                    >
+                      ${amt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <input
               id="lr-base"
               className="input tabular-nums"
               type="text"
               inputMode="decimal"
-              value={prefs.baseRisk}
-              onChange={(e) => onUpdatePrefs({ baseRisk: e.target.value })}
+              value={activeRiskStr}
+              onChange={(e) =>
+                m.rules.phase === "funded"
+                  ? onUpdatePrefs({ fundedBaseRisk: e.target.value })
+                  : onUpdatePrefs({ baseRisk: e.target.value })
+              }
             />
           </div>
           <div>
-            <label className="label" htmlFor="lr-fee">Fee / micro RT ($)</label>
+            <label className="label" htmlFor="lr-fee">MNQ RT fee ($)</label>
             <input
               id="lr-fee"
               className="input tabular-nums"
@@ -330,6 +440,17 @@ export function LiveRiskRulesView({
               inputMode="decimal"
               value={prefs.fee}
               onChange={(e) => onUpdatePrefs({ fee: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="lr-feenq">NQ RT fee ($)</label>
+            <input
+              id="lr-feenq"
+              className="input tabular-nums"
+              type="text"
+              inputMode="decimal"
+              value={prefs.feeNq}
+              onChange={(e) => onUpdatePrefs({ feeNq: e.target.value })}
             />
           </div>
           <div>
@@ -363,23 +484,120 @@ export function LiveRiskRulesView({
               }}
             />
           </div>
+        </div>
+
+        {/* Phase-specific toggles & Funded payout settings */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {m.rules.phase === "eval" && (
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line px-3.5 py-2.5 text-xs sm:col-span-2">
+              <span>
+                <b className="text-fg">Eval Drawdown Buffer</b>
+                <span className="block text-[11px] text-muted">
+                  Optional 0.75x step-down if buffer &lt; 35% of max loss (back to 1.0x at 42.5%).
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[var(--sage-deep)]"
+                checked={prefs.rules.evalDrawdownBuffer}
+                onChange={(e) => void saveAccountPatch({}, undefined, { evalDrawdownBuffer: e.target.checked })}
+              />
+            </label>
+          )}
           <div>
-            <label className="label" htmlFor="lr-capr">Daily profit cap (R)</label>
+            <label className="label" htmlFor="lr-wide">Wide stop warn (pts)</label>
             <input
-              id="lr-capr"
-              key={`capr-${m.rules.dailyCapR}`}
+              id="lr-wide"
+              key={`wide-${m.rules.wideStopWarningPts}`}
               className="input tabular-nums"
               type="number"
-              min="0"
+              min="1"
               step="any"
-              defaultValue={String(m.rules.dailyCapR)}
+              defaultValue={String(m.rules.wideStopWarningPts)}
               onBlur={(e) => {
                 const v = parseNum(e.target.value);
-                void saveAccountPatch({}, undefined, { dailyCapR: Number.isFinite(v) && v >= 0 ? v : 0 });
+                if (Number.isFinite(v) && v > 0) void saveAccountPatch({}, undefined, { wideStopWarningPts: v });
               }}
             />
           </div>
+          <label className="flex cursor-pointer items-center justify-between gap-2 rounded-2xl border border-line px-3.5 py-2.5 text-xs">
+            <span className="font-semibold text-fg">Include fees in P/L</span>
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[var(--sage-deep)]"
+              checked={account.include_fees}
+              onChange={(e) => void saveAccountPatch({ include_fees: e.target.checked })}
+            />
+          </label>
         </div>
+
+        {m.rules.phase === "funded" && (
+          <div className="grid gap-3 border-t border-line pt-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className="label" htmlFor="lr-fbuf">Funded buffer target ($)</label>
+              <input
+                id="lr-fbuf"
+                key={`fbuf-${m.rules.fundedBufferTarget}`}
+                className="input tabular-nums"
+                type="number"
+                min="0"
+                step="any"
+                defaultValue={String(m.rules.fundedBufferTarget)}
+                onBlur={(e) => {
+                  const v = parseNum(e.target.value);
+                  if (Number.isFinite(v) && v >= 0) void saveAccountPatch({}, undefined, { fundedBufferTarget: v });
+                }}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="lr-minpost">Min post-payout buffer ($)</label>
+              <input
+                id="lr-minpost"
+                key={`minpost-${m.rules.minPostPayoutBuffer}`}
+                className="input tabular-nums"
+                type="number"
+                min="0"
+                step="any"
+                defaultValue={String(m.rules.minPostPayoutBuffer)}
+                onBlur={(e) => {
+                  const v = parseNum(e.target.value);
+                  if (Number.isFinite(v) && v >= 0) void saveAccountPatch({}, undefined, { minPostPayoutBuffer: v });
+                }}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="lr-qmin">Qualifying day min ($)</label>
+              <input
+                id="lr-qmin"
+                key={`qmin-${m.rules.qualifyingDayMin}`}
+                className="input tabular-nums"
+                type="number"
+                min="0"
+                step="any"
+                defaultValue={String(m.rules.qualifyingDayMin)}
+                onBlur={(e) => {
+                  const v = parseNum(e.target.value);
+                  if (Number.isFinite(v) && v >= 0) void saveAccountPatch({}, undefined, { qualifyingDayMin: v });
+                }}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="lr-qdays">Qualifying days needed</label>
+              <input
+                id="lr-qdays"
+                key={`qdays-${m.rules.qualifyingDaysTarget}`}
+                className="input tabular-nums"
+                type="number"
+                min="1"
+                defaultValue={String(m.rules.qualifyingDaysTarget)}
+                onBlur={(e) => {
+                  const v = parseNum(e.target.value);
+                  if (Number.isFinite(v) && v >= 1) void saveAccountPatch({}, undefined, { qualifyingDaysTarget: Math.round(v) });
+                }}
+              />
+            </div>
+          </div>
+        )}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">

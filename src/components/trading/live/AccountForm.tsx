@@ -15,9 +15,9 @@ type Values = {
 };
 
 const blank: Values = {
-  firm: "", label: "", accountType: "prop_firm", currency: "USD", size: "", start: "", target: "", maxTrades: "",
-  dailyAmt: "", dailyPct: "5", overallAmt: "", overallPct: "10", drawdown: "static", basis: "account_size",
-  floating: false, fees: false, tz: "America/New_York", resetTime: "17:00", warnLow: "70", warnHigh: "85", notes: "",
+  firm: "", label: "", accountType: "prop_firm", currency: "USD", size: "50000", start: "50000", target: "3000", maxTrades: "3",
+  dailyAmt: "500", dailyPct: "", overallAmt: "2000", overallPct: "", drawdown: "trailing", basis: "account_size",
+  floating: false, fees: true, tz: "America/Chicago", resetTime: "17:00", warnLow: "70", warnHigh: "85", notes: "",
 };
 
 const fromAccount = (a: Account): Values => ({

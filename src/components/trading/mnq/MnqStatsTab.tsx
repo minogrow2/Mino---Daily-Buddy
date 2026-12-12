@@ -2,15 +2,20 @@
 
 import {
   DRAWDOWN_LABELS,
+  INSTRUMENTS,
+  PHASE_LABELS,
+  evaluateFundedStatus,
   fmtUsd,
   sizeByStop,
   type BufferPlan,
+  type Instrument,
   type ReplayedTrade,
   type Rules,
   type Tier,
 } from "@/lib/trading/mnq";
 import { STOP_TABLE } from "@/lib/trading/mnq-rules";
 import { BalanceSvg } from "./MnqVisuals";
+import { FundedPayoutCard } from "./FundedPayoutCard";
 
 export function MnqStatsTab({
   trades,
@@ -19,14 +24,16 @@ export function MnqStatsTab({
   rules,
   plan,
   tier,
-  breached,
-  dailyBreached,
+  hardLocked,
   base,
   budget,
   fee,
+  instrument,
   zoom,
   prog,
   consText,
+  payoutDraft,
+  onPayoutDraftChange,
   onZoomChange,
 }: {
   trades: ReplayedTrade[];
@@ -35,21 +42,29 @@ export function MnqStatsTab({
   rules: Rules;
   plan: BufferPlan;
   tier: Tier;
-  breached: boolean;
-  dailyBreached: boolean;
+  hardLocked: boolean;
   base: number;
   budget: number;
   fee: number;
+  instrument: Instrument;
   zoom: boolean;
   prog: number;
   consText: string;
+  payoutDraft: string;
+  onPayoutDraftChange: (v: string) => void;
   onZoomChange: (zoom: boolean) => void;
 }) {
+  const fundedStatus = evaluateFundedStatus(trades, balance, rules);
+  const spec = INSTRUMENTS[instrument];
+
   return (
     <div className="space-y-3">
       <section className="rounded-[24px] border border-line p-4" style={{ background: "var(--surface)" }}>
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h3 className="font-display text-lg">Balance</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="font-display text-lg">Balance</h3>
+            <span className="tag text-[11px]">{PHASE_LABELS[rules.phase]}</span>
+          </div>
           <div className="inline-flex rounded-full p-0.5" style={{ background: "var(--surface-2)" }} role="group" aria-label="Chart range">
             {(
               [
@@ -108,22 +123,27 @@ export function MnqStatsTab({
         <p className="mt-2 text-xs text-muted">{consText}</p>
       </section>
 
+      {rules.phase === "funded" && (
+        <FundedPayoutCard
+          balance={balance}
+          rules={rules}
+          status={fundedStatus}
+          payoutDraft={payoutDraft}
+          onPayoutDraftChange={onPayoutDraftChange}
+        />
+      )}
+
       <details className="rounded-[24px] border border-line" style={{ background: "var(--surface)" }}>
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">How the buffer works</summary>
-        <div className="space-y-3 px-4 pb-4">
-          <ul className="list-disc space-y-1.5 pl-4 text-xs text-muted">
-            <li>
-              Drawdown is set to <b className="text-fg">{DRAWDOWN_LABELS[rules.drawdownType]}</b> ({fmtUsd(rules.maxLoss)} max loss
-              {rules.drawdownType === "static"
-                ? `, fixed floor at ${fmtUsd(rules.startBalance - rules.maxLoss)}`
-                : `, locks at ${fmtUsd(rules.startBalance)}`}
-              ).
-            </li>
-            <li>Each bullet is one full-size loss. Sage is full size, amber is half, and rose is quarter size.</li>
-            <li>Size steps down immediately under a line, and steps back up only after clearing the cushion.</li>
-            <li>Under {fmtUsd(plan.stepDownBelow.stop)} of buffer, pause and review your journal.</li>
-          </ul>
-          <div className="overflow-x-auto">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Drawdown scaling ({PHASE_LABELS[rules.phase]})</summary>
+        <div className="space-y-2.5 px-4 pb-4 text-xs text-muted">
+          <p>
+            Drawdown: <b className="text-fg">{DRAWDOWN_LABELS[rules.drawdownType]}</b> ({fmtUsd(rules.maxLoss)} max loss
+            {rules.drawdownType === "static"
+              ? `, fixed floor at ${fmtUsd(rules.startBalance - rules.maxLoss)}`
+              : `, locks at ${fmtUsd(rules.startBalance)}`}
+            ).
+          </p>
+          {plan.enabled ? (
             <table className="w-full text-xs tabular-nums">
               <thead>
                 <tr className="border-b border-line text-left text-muted">
@@ -134,56 +154,53 @@ export function MnqStatsTab({
                 </tr>
               </thead>
               <tbody>
-                {(
-                  [
-                    ["full", "Full", `${fmtUsd(plan.stepDownBelow.half)}+`, "-", 1],
-                    ["half", "Half", `${fmtUsd(plan.stepDownBelow.quarter)} – ${fmtUsd(plan.stepDownBelow.half - 1)}`, fmtUsd(plan.stepUpAt.full), 0.5],
-                    ["quarter", "Quarter", `${fmtUsd(plan.stepDownBelow.stop)} – ${fmtUsd(plan.stepDownBelow.quarter - 1)}`, fmtUsd(plan.stepUpAt.half), 0.25],
-                    ["stop", "Pause", `Under ${fmtUsd(plan.stepDownBelow.stop)}`, fmtUsd(plan.stepUpAt.quarter), 0.25],
-                  ] as const
-                ).map(([tKey, name, range, upAt, mult]) => (
-                  <tr
-                    key={tKey}
-                    className="border-b border-line last:border-0"
-                    style={!breached && !dailyBreached && tier === tKey ? { background: "var(--surface-2)", fontWeight: 700 } : undefined}
-                  >
-                    <td className="py-1.5 pr-2">{name}</td>
-                    <td className="py-1.5 pr-2">{range}</td>
-                    <td className="py-1.5 pr-2">{upAt}</td>
-                    <td className="py-1.5 text-right">{fmtUsd(base * mult)}</td>
-                  </tr>
-                ))}
+                <tr className="border-b border-line" style={!hardLocked && tier === "full" ? { background: "var(--surface-2)", fontWeight: 700 } : undefined}>
+                  <td className="py-1.5 pr-2 text-fg">Full (1.0x)</td>
+                  <td className="py-1.5 pr-2">{fmtUsd(plan.stepDownBelow)}+</td>
+                  <td className="py-1.5 pr-2">—</td>
+                  <td className="py-1.5 text-right text-fg">{fmtUsd(base)}</td>
+                </tr>
+                <tr style={!hardLocked && tier === plan.reducedTier ? { background: "var(--surface-2)", fontWeight: 700 } : undefined}>
+                  <td className="py-1.5 pr-2 text-fg">
+                    {plan.reducedTier === "half" ? "Protective (0.5x)" : "Safety (0.75x)"}
+                  </td>
+                  <td className="py-1.5 pr-2">Under {fmtUsd(plan.stepDownBelow)}</td>
+                  <td className="py-1.5 pr-2">{fmtUsd(plan.stepUpAt)}</td>
+                  <td className="py-1.5 text-right text-fg">{fmtUsd(base * plan.riskMultiplier[plan.reducedTier])}</td>
+                </tr>
               </tbody>
             </table>
-          </div>
+          ) : (
+            <p className="text-fg">Flat 1.0x evaluation sizing ({fmtUsd(base)} / trade). Enable Eval Drawdown Buffer in Account settings for optional 0.75x safety scaling.</p>
+          )}
         </div>
       </details>
 
       <details className="rounded-[24px] border border-line" style={{ background: "var(--surface)" }}>
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Size by stop distance</summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Size by stop distance ({spec.symbol})</summary>
         <div className="space-y-2 px-4 pb-4">
           <div className="overflow-x-auto">
             <table className="w-full text-xs tabular-nums">
               <thead>
                 <tr className="border-b border-line text-right text-muted">
                   <th className="py-1.5 text-left">Stop</th>
-                  <th className="py-1.5">Micros</th>
+                  <th className="py-1.5">{spec.unitPlural}</th>
                   <th className="py-1.5">Risk</th>
-                  <th className="py-1.5">1.5 : 1</th>
-                  <th className="py-1.5">2 : 1</th>
+                  <th className="py-1.5">RT Fee</th>
+                  <th className="py-1.5">Auto R:R</th>
                 </tr>
               </thead>
               <tbody>
                 {STOP_TABLE.map((st) => {
-                  const r1 = sizeByStop(budget, st, fee, 1.5, rules);
-                  const r2 = sizeByStop(budget, st, fee, 2, rules);
+                  const rr = st > 20 ? 1.5 : 2;
+                  const r = sizeByStop(budget, st, fee, rr, rules, instrument);
                   return (
                     <tr key={st} className="border-b border-line text-right last:border-0">
                       <td className="py-1.5 text-left">{st} pts</td>
-                      <td className="py-1.5">{r1?.n ?? 0}</td>
-                      <td className="py-1.5">{r1 && r1.n ? `-${fmtUsd(r1.risk)}` : "-"}</td>
-                      <td className="py-1.5">{r1 && r1.n ? `+${fmtUsd(r1.reward)}` : "-"}</td>
-                      <td className="py-1.5">{r2 && r2.n ? `+${fmtUsd(r2.reward)}` : "-"}</td>
+                      <td className="py-1.5">{r?.n ?? 0}</td>
+                      <td className="py-1.5">{r && r.n ? `-${fmtUsd(r.risk)}` : "-"}</td>
+                      <td className="py-1.5 text-muted">{r && r.n ? fmtUsd(r.commission) : "-"}</td>
+                      <td className="py-1.5">{r && r.n ? `+${fmtUsd(r.reward)} (${rr}R)` : "-"}</td>
                     </tr>
                   );
                 })}

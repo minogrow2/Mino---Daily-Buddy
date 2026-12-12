@@ -527,6 +527,34 @@ export function TradeZellaView({
                   ))}
                 </div>
               </div>
+              {(() => {
+                const entryTimePH = typeof trade.extra?.entryTimePH === "string" ? trade.extra.entryTimePH : null;
+                const clcGrade = trade.extra?.clcGrade === "A+" || trade.extra?.clcGrade === "Forced" ? trade.extra.clcGrade : null;
+                if (!entryTimePH && !clcGrade) return null;
+                return (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    {clcGrade && (
+                      <button
+                        type="button"
+                        title="Toggle C-L-C grade"
+                        onClick={() => patchExtraField("clcGrade", clcGrade === "A+" ? "Forced" : "A+")}
+                        className="rounded-full px-2 py-0.5 font-bold"
+                        style={{
+                          background: clcGrade === "A+" ? "color-mix(in srgb, var(--good) 20%, var(--surface))" : "color-mix(in srgb, var(--rose) 20%, var(--surface))",
+                          color: clcGrade === "A+" ? "var(--good)" : "var(--rose)",
+                        }}
+                      >
+                        C-L-C: {clcGrade}
+                      </button>
+                    )}
+                    {entryTimePH && (
+                      <span className="rounded-full px-2 py-0.5 font-medium text-muted" style={{ background: "var(--surface)" }}>
+                        {entryTimePH}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Pill Sub-tabs */}

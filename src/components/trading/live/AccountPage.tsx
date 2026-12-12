@@ -22,6 +22,7 @@ import {
   type MnqStoreState,
   type MnqStrategyPrefs,
 } from "@/lib/trading/mnq-store";
+import { defaultPrefsForAccount } from "@/lib/trading/mnq-rules";
 
 const TabLoader = () => <div className="glass rounded-[24px] p-10 text-center text-sm text-muted">Loading…</div>;
 const AccountForm = dynamic(() => import("./AccountForm").then((m) => m.AccountForm), { ssr: false });
@@ -92,12 +93,16 @@ export function AccountPage({ id }: { id: string }) {
   }, []);
 
   const prefKey = `live:${id}`;
-  const mnqPrefs: MnqStrategyPrefs = mnqStore.byStrategy[prefKey] ?? DEFAULT_MNQ_PREFS;
+  const accountDefaultPrefs = useMemo(
+    () => (account ? defaultPrefsForAccount(account) : DEFAULT_MNQ_PREFS),
+    [account],
+  );
+  const mnqPrefs: MnqStrategyPrefs = mnqStore.byStrategy[prefKey] ?? accountDefaultPrefs;
 
   const updateMnqPrefs = useCallback(
     (patch: Partial<MnqStrategyPrefs>) => {
       setMnqStore((prev) => {
-        const cur = prev.byStrategy[prefKey] ?? DEFAULT_MNQ_PREFS;
+        const cur = prev.byStrategy[prefKey] ?? accountDefaultPrefs;
         const next: MnqStoreState = {
           ...prev,
           byStrategy: {
@@ -112,7 +117,7 @@ export function AccountPage({ id }: { id: string }) {
         return next;
       });
     },
-    [prefKey],
+    [accountDefaultPrefs, prefKey],
   );
 
   const rows = useMemo(() => trades.rows ?? [], [trades.rows]);
