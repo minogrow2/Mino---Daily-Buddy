@@ -5,8 +5,8 @@ import type { Account } from "./useLiveData";
 import { useLiveMnqModel } from "./useLiveMnqModel";
 import {
   DRAWDOWN_LABELS,
+  PHASE_LABELS,
   TIER_NAMES,
-  TIER_ORDER,
   TIER_TITLES,
   fmtPts,
   fmtSignedUsd,
@@ -20,8 +20,9 @@ import { monthlyTotals, sessionStats, summarize, type TradeRow } from "@/lib/tra
 import { money, numText } from "@/lib/trading/columns";
 import { MonthlyChart, SessionChart } from "../analytics/Charts";
 import { BalanceSvg, BuddySvg, type BuddyMood } from "../mnq/MnqVisuals";
+import { FundedPayoutCard } from "../mnq/FundedPayoutCard";
 
-/** Cute, uncluttered Account Statistics powered by the MNQ buffer, bullets, and balance graph math. */
+/** Account Statistics powered by the v2 NQ/MNQ risk engine, phase scaling, consistency shield, and funded payout tracker. */
 export function LiveStatsView({
   account,
   trades,
@@ -45,26 +46,30 @@ export function LiveStatsView({
   const months = useMemo(() => monthlyTotals(m.netTrades), [m.netTrades]);
 
   const tierColor =
-    m.tier === "full" ? "var(--good)" : m.tier === "half" ? "var(--warn)" : m.tier === "quarter" ? "var(--rose)" : "var(--muted)";
+    m.hardLocked
+      ? "var(--rose)"
+      : m.tier === "full"
+        ? "var(--good)"
+        : m.tier === "caution"
+          ? "var(--warn)"
+          : "var(--rose)";
   const buddyMood: BuddyMood =
-    m.breached || m.dailyBreached ? "sleepy" : m.tier === "full" ? "happy" : m.tier === "half" ? "calm" : "worried";
+    m.hardLocked ? "sleepy" : m.tier === "full" ? "happy" : m.tier === "caution" ? "calm" : "worried";
 
   const unit = Math.max(m.base, m.rules.maxLoss / 40);
   const bulletCount = Math.ceil(m.rules.maxLoss / unit);
   const filledBullets = Math.min(bulletCount, Math.max(0, Math.floor(m.snap.buffer / unit + 1e-9)));
 
-  const tierIdx = TIER_ORDER.indexOf(m.tier);
   const stepLines: string[] = [];
-  if (!m.breached && !m.dailyBreached) {
-    if (tierIdx < 3) {
-      const nextT = TIER_ORDER[tierIdx + 1] as "half" | "quarter" | "stop";
-      const dn = m.plan.stepDownBelow[nextT];
-      stepLines.push(`Step down → ${TIER_NAMES[nextT]} in ${fmtUsd(Math.max(0, m.snap.buffer - dn))} (under ${fmtUsd(dn)})`);
-    }
-    if (tierIdx > 0) {
-      const prevT = TIER_ORDER[tierIdx - 1] as "full" | "half" | "quarter";
-      const up = m.plan.stepUpAt[prevT];
-      stepLines.push(`Back to ${TIER_NAMES[prevT]} at ${fmtUsd(up)} buffer (${fmtUsd(Math.max(0, up - m.snap.buffer))} to go)`);
+  if (!m.hardLocked && m.plan.enabled) {
+    if (m.tier === "full") {
+      stepLines.push(
+        `Step down → ${TIER_NAMES[m.plan.reducedTier]} in ${fmtUsd(Math.max(0, m.snap.buffer - m.plan.stepDownBelow))} (under ${fmtUsd(m.plan.stepDownBelow)})`,
+      );
+    } else {
+      stepLines.push(
+        `Back to Full (1.0x) at ${fmtUsd(m.plan.stepUpAt)} buffer (${fmtUsd(Math.max(0, m.plan.stepUpAt - m.snap.buffer))} to go)`,
+      );
     }
   }
 
@@ -79,12 +84,36 @@ export function LiveStatsView({
               ? ` Fits the ${consPctLabel}% rule once profit reaches ${fmtUsd(m.replay.best / m.rules.consistency)}.`
               : ` Under the ${consPctLabel}% limit.`
           }`
-        : `${consPctLabel}% rule: keep your best day under ${fmtUsd(m.rules.profitTarget * m.rules.consistency)} for a ${fmtUsd(m.rules.profitTarget)} target.`;
+        : `${consPctLabel}% consistency: keep best day under ${fmtUsd(m.rules.profitTarget * m.rules.consistency)} for ${fmtUsd(m.rules.profitTarget)} target.`;
 
   const pf = sum.profitFactor === "infinite" ? "∞" : sum.profitFactor === null ? "—" : numText(sum.profitFactor);
 
   return (
     <div className="space-y-4">
+      {m.lockout.locked && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-xs font-semibold"
+          style={{
+            background: "color-mix(in srgb, var(--rose) 18%, var(--surface))",
+            color: "var(--rose)",
+            border: "1px solid color-mix(in srgb, var(--rose) 35%, var(--line))",
+          }}
+        >
+          <span>HARD LOCKOUT: {m.lockout.reason}</span>
+          {!m.breached && (
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[11px] font-semibold text-fg">
+              <input
+                type="checkbox"
+                className="h-3.5 w-3.5 accent-[var(--rose)]"
+                checked={prefs.overrideLockout}
+                onChange={(e) => onUpdatePrefs({ overrideLockout: e.target.checked })}
+              />
+              Override lockout
+            </label>
+          )}
+        </div>
+      )}
+
       <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
         <section
           className="glass flex flex-col justify-between rounded-[26px] p-5"
@@ -97,8 +126,11 @@ export function LiveStatsView({
             <div className="flex items-center gap-3.5">
               <BuddySvg mood={buddyMood} color={tierColor} />
               <div className="min-w-0 flex-1">
-                <div className="font-display text-2xl leading-tight" style={{ color: tierColor }}>
-                  {m.breached ? "Floor reached" : m.dailyBreached ? "Daily limit hit" : TIER_TITLES[m.tier]}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-display text-2xl leading-tight" style={{ color: tierColor }}>
+                    {m.hardLocked ? "Locked out" : TIER_TITLES[m.tier]}
+                  </span>
+                  <span className="tag text-[10px]">{PHASE_LABELS[m.rules.phase]}</span>
                 </div>
                 <div className="mt-0.5 text-xs text-muted">
                   {DRAWDOWN_LABELS[m.rules.drawdownType]} · Floor <b className="text-fg">{fmtUsd(m.snap.floor)}</b>
@@ -126,6 +158,16 @@ export function LiveStatsView({
               </div>
             </div>
 
+            {m.lockout.remainingDailyProfitRoom !== null && m.lockout.effectiveDailyProfitCeiling !== null && (
+              <div className="rounded-2xl bg-surface/85 px-3 py-2 text-xs tabular-nums">
+                <span className="text-muted">Daily profit room left: </span>
+                <b style={{ color: m.lockout.remainingDailyProfitRoom <= 0 ? "var(--rose)" : "var(--good)" }}>
+                  {fmtUsd(m.lockout.remainingDailyProfitRoom)}
+                </b>
+                <span className="text-muted"> / {fmtUsd(m.lockout.effectiveDailyProfitCeiling)} cap</span>
+              </div>
+            )}
+
             <div>
               <div className="mb-1.5 flex items-center justify-between text-xs text-muted">
                 <span>Bullets remaining</span>
@@ -138,7 +180,12 @@ export function LiveStatsView({
                   const i = idx + 1;
                   const lv = i * unit;
                   const on = i <= filledBullets;
-                  const zColor = lv > m.plan.stepDownBelow.half ? "var(--good)" : lv > m.plan.stepDownBelow.quarter ? "var(--warn)" : "var(--rose)";
+                  const zColor =
+                    m.plan.enabled && lv <= m.plan.stepDownBelow
+                      ? m.plan.reducedTier === "half"
+                        ? "var(--rose)"
+                        : "var(--warn)"
+                      : "var(--good)";
                   return (
                     <i
                       key={i}
@@ -161,7 +208,7 @@ export function LiveStatsView({
 
           <div className="mt-4 flex flex-wrap gap-2 border-t border-line/60 pt-3">
             <button type="button" className="btn btn-sage btn-sm flex-1" onClick={onOpenCalculator}>
-              Open MNQ Sizer
+              Open NQ / MNQ Sizer
             </button>
             <button type="button" className="btn btn-sm" onClick={onOpenCalendar}>
               Calendar →
@@ -221,6 +268,17 @@ export function LiveStatsView({
         </section>
       </div>
 
+      {/* Funded Payout & Buffer Tracker (shown in funded phase) */}
+      {m.rules.phase === "funded" && (
+        <FundedPayoutCard
+          balance={m.effectiveBal}
+          rules={m.rules}
+          status={m.fundedStatus}
+          payoutDraft={prefs.payoutDraft}
+          onPayoutDraftChange={(v) => onUpdatePrefs({ payoutDraft: v })}
+        />
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Kpi label="Current Balance" value={money(m.effectiveBal, account.currency)} sub={`Start ${money(m.rules.startBalance, account.currency)}`} />
         <Kpi
@@ -254,39 +312,36 @@ export function LiveStatsView({
 
       <div className="grid gap-3 lg:grid-cols-2">
         <details className="glass rounded-[22px]">
-          <summary className="cursor-pointer px-5 py-3.5 text-sm font-semibold">Buffer step-down zones</summary>
-          <div className="px-5 pb-4">
-            <table className="w-full text-xs tabular-nums">
-              <thead>
-                <tr className="border-b border-line text-left text-muted">
-                  <th className="py-1.5 pr-2">Zone</th>
-                  <th className="py-1.5 pr-2">Buffer</th>
-                  <th className="py-1.5 pr-2">Step up at</th>
-                  <th className="py-1.5 text-right">Risk</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(
-                  [
-                    ["full", "Full", `${fmtUsd(m.plan.stepDownBelow.half)}+`, "—", 1],
-                    ["half", "Half", `${fmtUsd(m.plan.stepDownBelow.quarter)} – ${fmtUsd(m.plan.stepDownBelow.half - 1)}`, fmtUsd(m.plan.stepUpAt.full), 0.5],
-                    ["quarter", "Quarter", `${fmtUsd(m.plan.stepDownBelow.stop)} – ${fmtUsd(m.plan.stepDownBelow.quarter - 1)}`, fmtUsd(m.plan.stepUpAt.half), 0.25],
-                    ["stop", "Pause", `Under ${fmtUsd(m.plan.stepDownBelow.stop)}`, fmtUsd(m.plan.stepUpAt.quarter), 0.25],
-                  ] as const
-                ).map(([tKey, name, range, upAt, mult]) => (
-                  <tr
-                    key={tKey}
-                    className="border-b border-line last:border-0"
-                    style={!m.breached && !m.dailyBreached && m.tier === tKey ? { background: "var(--surface-2)", fontWeight: 700 } : undefined}
-                  >
-                    <td className="py-1.5 pr-2">{name}</td>
-                    <td className="py-1.5 pr-2">{range}</td>
-                    <td className="py-1.5 pr-2">{upAt}</td>
-                    <td className="py-1.5 text-right">{fmtUsd(m.base * mult)}</td>
+          <summary className="cursor-pointer px-5 py-3.5 text-sm font-semibold">Drawdown scaling ({PHASE_LABELS[m.rules.phase]})</summary>
+          <div className="px-5 pb-4 text-xs text-muted">
+            {m.plan.enabled ? (
+              <table className="w-full text-xs tabular-nums">
+                <thead>
+                  <tr className="border-b border-line text-left text-muted">
+                    <th className="py-1.5 pr-2">Zone</th>
+                    <th className="py-1.5 pr-2">Buffer</th>
+                    <th className="py-1.5 pr-2">Step up at</th>
+                    <th className="py-1.5 text-right">Risk</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  <tr className="border-b border-line" style={!m.hardLocked && m.tier === "full" ? { background: "var(--surface-2)", fontWeight: 700 } : undefined}>
+                    <td className="py-1.5 pr-2 text-fg">Full (1.0x)</td>
+                    <td className="py-1.5 pr-2">{fmtUsd(m.plan.stepDownBelow)}+</td>
+                    <td className="py-1.5 pr-2">—</td>
+                    <td className="py-1.5 text-right text-fg">{fmtUsd(m.base)}</td>
+                  </tr>
+                  <tr style={!m.hardLocked && m.tier === m.plan.reducedTier ? { background: "var(--surface-2)", fontWeight: 700 } : undefined}>
+                    <td className="py-1.5 pr-2 text-fg">{m.plan.reducedTier === "half" ? "Protective (0.5x)" : "Safety (0.75x)"}</td>
+                    <td className="py-1.5 pr-2">Under {fmtUsd(m.plan.stepDownBelow)}</td>
+                    <td className="py-1.5 pr-2">{fmtUsd(m.plan.stepUpAt)}</td>
+                    <td className="py-1.5 text-right text-fg">{fmtUsd(m.base * m.plan.riskMultiplier[m.plan.reducedTier])}</td>
+                  </tr>
+                </tbody>
+              </table>
+            ) : (
+              <p className="text-fg">Flat 1.0x evaluation sizing ({fmtUsd(m.base)} / trade). Enable Eval Drawdown Buffer in Risk &amp; Rules for optional 0.75x scaling.</p>
+            )}
           </div>
         </details>
 
@@ -299,21 +354,21 @@ export function LiveStatsView({
                   <th className="py-1.5 text-left">Stop</th>
                   <th className="py-1.5">Micros</th>
                   <th className="py-1.5">Risk</th>
-                  <th className="py-1.5">1.5 : 1</th>
-                  <th className="py-1.5">2 : 1</th>
+                  <th className="py-1.5">RT Fee</th>
+                  <th className="py-1.5">Auto R:R</th>
                 </tr>
               </thead>
               <tbody>
                 {STOP_TABLE.map((st) => {
-                  const r1 = sizeByStop(m.budget, st, m.fee, 1.5, m.rules);
-                  const r2 = sizeByStop(m.budget, st, m.fee, 2, m.rules);
+                  const rr = st > 20 ? 1.5 : 2;
+                  const r = sizeByStop(m.budget, st, m.fee, rr, m.rules, "MNQ");
                   return (
                     <tr key={st} className="border-b border-line text-right last:border-0">
                       <td className="py-1.5 text-left">{fmtPts(st)} pts</td>
-                      <td className="py-1.5">{r1?.n ?? 0}</td>
-                      <td className="py-1.5">{r1 && r1.n ? `-${fmtUsd(r1.risk)}` : "—"}</td>
-                      <td className="py-1.5">{r1 && r1.n ? `+${fmtUsd(r1.reward)}` : "—"}</td>
-                      <td className="py-1.5">{r2 && r2.n ? `+${fmtUsd(r2.reward)}` : "—"}</td>
+                      <td className="py-1.5">{r?.n ?? 0}</td>
+                      <td className="py-1.5">{r && r.n ? `-${fmtUsd(r.risk)}` : "—"}</td>
+                      <td className="py-1.5 text-muted">{r && r.n ? fmtUsd(r.commission) : "—"}</td>
+                      <td className="py-1.5">{r && r.n ? `+${fmtUsd(r.reward)} (${rr}R)` : "—"}</td>
                     </tr>
                   );
                 })}

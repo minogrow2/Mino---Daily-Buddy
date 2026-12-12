@@ -5,6 +5,7 @@ import { useDraft } from "@/lib/drafts";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Modal, ErrorNote } from "@/components/ui/Modal";
+import { PROP_PRESETS } from "@/lib/trading/mnq";
 
 export type Strategy = {
   id: string;
@@ -22,7 +23,14 @@ export type Strategy = {
 const CURRENCIES = ["USD", "EUR", "GBP", "AUD", "JPY", "PHP"];
 
 export function StrategyForm({ strategy, onClose, onSaved }: { strategy: Strategy | null; onClose: () => void; onSaved: (id: string) => void }) {
-  const draft = useDraft(`strategy:${strategy?.id ?? "new"}`, { name: strategy?.name ?? "", description: strategy?.description ?? "", category: strategy?.category ?? "", currency: strategy?.currency ?? "USD" as string, start: strategy ? String(strategy.starting_balance) : "10000", target: strategy?.target_pl != null ? String(strategy.target_pl) : "" });
+  const draft = useDraft(`strategy:${strategy?.id ?? "new"}`, {
+    name: strategy?.name ?? "",
+    description: strategy?.description ?? "",
+    category: strategy?.category ?? "",
+    currency: strategy?.currency ?? ("USD" as string),
+    start: strategy ? String(strategy.starting_balance) : "50000",
+    target: strategy?.target_pl != null ? String(strategy.target_pl) : "3000",
+  });
   const { name, description, category, currency, start, target } = draft.value;
   const setName = (v: string) => draft.set("name", v);
   const setDescription = (v: string) => draft.set("description", v);
@@ -64,6 +72,31 @@ export function StrategyForm({ strategy, onClose, onSaved }: { strategy: Strateg
     <Modal title={strategy ? "Edit strategy" : "New strategy"} onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
         <DraftNote show={draft.restored} onDiscard={draft.reset} />
+        <div>
+          <span className="label">EOD Account Preset</span>
+          <div className="grid grid-cols-2 gap-2">
+            {PROP_PRESETS.map((p) => {
+              const active = Number(start) === p.rules.startBalance && Number(target) === p.rules.profitTarget;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setStart(String(p.rules.startBalance));
+                    setTarget(String(p.rules.profitTarget));
+                  }}
+                  className={`rounded-2xl border p-2.5 text-left transition ${
+                    active ? "border-[var(--rose)] shadow-sm" : "border-line hover:border-[var(--sage)]"
+                  }`}
+                  style={{ background: active ? "color-mix(in srgb, var(--rose) 12%, var(--surface))" : "var(--surface-2)" }}
+                >
+                  <div className="font-display text-base leading-tight text-fg">{p.label}</div>
+                  <div className="mt-0.5 text-[11px] text-muted">{p.note}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div>
           <label className="label" htmlFor="s-name">Strategy name</label>
           <input id="s-name" className="input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} autoFocus />

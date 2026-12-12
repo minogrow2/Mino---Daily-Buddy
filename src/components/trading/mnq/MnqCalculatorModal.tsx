@@ -5,22 +5,30 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Modal, ErrorNote } from "@/components/ui/Modal";
 import {
-  FLEX_50K,
+  EOD_50K,
+  INSTRUMENTS,
+  PHASE_LABELS,
   TIER_NAMES,
-  TIER_ORDER,
   TIER_TITLES,
   accountSnapshot,
+  autoRrForStop,
   bufferPlanFor,
   cmeTradingDate,
+  evaluateDailyLockout,
+  evaluateMiniSwitch,
   fmtCompactUsd,
   fmtPts,
   fmtSignedUsd,
   fmtUsd,
+  formatManilaTimestamp,
+  presetForBalance,
   replayStrategyTrades,
   round2,
   sizeByStop,
   sizeByTarget,
+  type AccountPhase,
   type Direction,
+  type Instrument,
   type PropPreset,
   type ReplayTradeInput,
   type Rules,
@@ -35,7 +43,7 @@ import {
   type MnqStoreState,
   type MnqStrategyPrefs,
 } from "@/lib/trading/mnq-store";
-import { buildLiveAccountRules, defaultsForAccount, parseNum } from "@/lib/trading/mnq-rules";
+import { buildLiveAccountRules, defaultPrefsForAccount, parseNum } from "@/lib/trading/mnq-rules";
 import { BuddySvg } from "./MnqVisuals";
 import { MnqStatsTab } from "./MnqStatsTab";
 import { MnqRulesTab } from "./MnqRulesTab";
@@ -223,15 +231,31 @@ export function MnqCalculatorModal({
   const hasTarget = isLive ? !!liveAccount : !!strategy;
   const prefKey = isLive ? (liveAccount ? `live:${liveAccount.id}` : "__live_default__") : (strategy?.id ?? "__default__");
   const savedPrefs = store.byStrategy[prefKey];
+
   const defaultPrefsForTarget = useMemo<MnqStrategyPrefs>(() => {
-    if (isLive && liveAccount) {
+    if (isLive && liveAccount) return defaultPrefsForAccount(liveAccount);
+    if (strategy && strategy.starting_balance > 0) {
+      const p = presetForBalance(strategy.starting_balance);
       return {
         ...DEFAULT_MNQ_PREFS,
-        rules: defaultsForAccount(liveAccount),
+        baseRisk: String(p.evalBaseRisk),
+        fundedBaseRisk: String(p.fundedBaseRisk),
+        rules: {
+          ...DEFAULT_MNQ_PREFS.rules,
+          maxLoss: p.rules.maxLoss,
+          dailyLossLimit: p.evalDailyLossLimit,
+          dailyProfitCap: p.rules.dailyProfitCap,
+          maxMicros: p.rules.maxMicros,
+          wideStopWarningPts: p.rules.wideStopWarningPts,
+          fundedBufferTarget: p.rules.fundedBufferTarget,
+          minPostPayoutBuffer: p.rules.minPostPayoutBuffer,
+          qualifyingDayMin: p.rules.qualifyingDayMin,
+          qualifyingDaysTarget: p.rules.qualifyingDaysTarget,
+        },
       };
     }
     return DEFAULT_MNQ_PREFS;
-  }, [isLive, liveAccount]);
+  }, [isLive, liveAccount, strategy]);
 
   const prefs: MnqStrategyPrefs = savedPrefs ?? defaultPrefsForTarget;
   const rulePrefs: MnqRuleOverrides = savedPrefs?.rules ?? defaultPrefsForTarget.rules;
@@ -266,27 +290,6 @@ export function MnqCalculatorModal({
     [rulePrefs, updatePrefs],
   );
 
-  function applyPreset(p: PropPreset) {
-    updatePrefs({
-      baseRisk: String(p.baseRisk),
-      balanceOffset: 0,
-      highOverride: null,
-      bestOverride: null,
-      rules: {
-        startBalance: p.rules.startBalance,
-        profitTarget: p.rules.profitTarget,
-        maxLoss: p.rules.maxLoss,
-        drawdownType: p.rules.drawdownType,
-        dailyLossLimit: p.rules.dailyLossLimit,
-        consistencyPct: Math.round(p.rules.consistency * 100),
-        maxMicros: p.rules.maxMicros,
-        maxTradesPerDay: p.rules.maxTradesPerDay,
-        maxLossesPerDay: p.rules.maxLossesPerDay,
-        dailyCapR: p.rules.dailyCapR,
-      },
-    });
-  }
-
   const strategyTrades = useMemo(() => {
     if (isLive) {
       if (!liveAccount) return [];
@@ -305,26 +308,81 @@ export function MnqCalculatorModal({
     if (isLive && liveAccount) return buildLiveAccountRules(liveAccount, prefs);
     const startBalance =
       rulePrefs.startBalance ??
-      (strategy && strategy.starting_balance > 0 ? strategy.starting_balance : FLEX_50K.startBalance);
+      (strategy && strategy.starting_balance > 0 ? strategy.starting_balance : EOD_50K.startBalance);
+    const preset = presetForBalance(startBalance);
     const profitTarget =
       rulePrefs.profitTarget ??
-      (strategy && strategy.target_pl && strategy.target_pl > 0 ? strategy.target_pl : FLEX_50K.profitTarget);
+      (strategy && strategy.target_pl && strategy.target_pl > 0 ? strategy.target_pl : preset.rules.profitTarget);
     return {
-      ...FLEX_50K,
+      ...preset.rules,
       startBalance,
       profitTarget,
       maxLoss: Math.max(50, rulePrefs.maxLoss),
       drawdownType: rulePrefs.drawdownType,
+      phase: rulePrefs.phase,
+      evalDrawdownBuffer: !!rulePrefs.evalDrawdownBuffer,
       dailyLossLimit: Math.max(0, rulePrefs.dailyLossLimit),
+      dailyProfitCap: Math.max(0, rulePrefs.dailyProfitCap),
       consistency: Math.max(0, Math.min(1, rulePrefs.consistencyPct / 100)),
       maxMicros: Math.max(1, rulePrefs.maxMicros),
       maxTradesPerDay: Math.max(0, rulePrefs.maxTradesPerDay),
       maxLossesPerDay: Math.max(0, rulePrefs.maxLossesPerDay),
-      dailyCapR: Math.max(0, rulePrefs.dailyCapR),
+      wideStopWarningPts: Math.max(1, rulePrefs.wideStopWarningPts || preset.rules.wideStopWarningPts),
+      fundedBufferTarget: Math.max(0, rulePrefs.fundedBufferTarget),
+      minPostPayoutBuffer: Math.max(0, rulePrefs.minPostPayoutBuffer),
+      qualifyingDayMin: Math.max(0, rulePrefs.qualifyingDayMin),
+      qualifyingDaysTarget: Math.max(1, rulePrefs.qualifyingDaysTarget),
     };
   }, [isLive, liveAccount, prefs, rulePrefs, strategy]);
 
-  const plan = useMemo(() => bufferPlanFor(rules.maxLoss), [rules.maxLoss]);
+  const preset = useMemo(() => presetForBalance(rules.startBalance), [rules.startBalance]);
+
+  function applyPreset(p: PropPreset) {
+    const isFunded = rulePrefs.phase === "funded";
+    updatePrefs({
+      baseRisk: String(p.evalBaseRisk),
+      fundedBaseRisk: String(p.fundedBaseRisk),
+      instrument: p.id === "25k" ? "MNQ" : prefs.instrument,
+      balanceOffset: 0,
+      highOverride: null,
+      bestOverride: null,
+      rules: {
+        startBalance: p.rules.startBalance,
+        profitTarget: p.rules.profitTarget,
+        maxLoss: p.rules.maxLoss,
+        drawdownType: p.rules.drawdownType,
+        phase: rulePrefs.phase,
+        evalDrawdownBuffer: rulePrefs.evalDrawdownBuffer,
+        dailyLossLimit: isFunded ? p.fundedDailyLossLimit : p.evalDailyLossLimit,
+        dailyProfitCap: p.rules.dailyProfitCap,
+        consistencyPct: Math.round(p.rules.consistency * 100),
+        maxMicros: p.rules.maxMicros,
+        maxTradesPerDay: p.rules.maxTradesPerDay,
+        maxLossesPerDay: p.rules.maxLossesPerDay,
+        wideStopWarningPts: p.rules.wideStopWarningPts,
+        fundedBufferTarget: p.rules.fundedBufferTarget,
+        minPostPayoutBuffer: p.rules.minPostPayoutBuffer,
+        qualifyingDayMin: p.rules.qualifyingDayMin,
+        qualifyingDaysTarget: p.rules.qualifyingDaysTarget,
+      },
+    });
+  }
+
+  function switchPhase(nextPhase: AccountPhase) {
+    if (rulePrefs.phase === nextPhase) return;
+    const nextDll =
+      rulePrefs.dailyLossLimit === preset.evalDailyLossLimit || rulePrefs.dailyLossLimit === preset.fundedDailyLossLimit
+        ? nextPhase === "funded"
+          ? preset.fundedDailyLossLimit
+          : preset.evalDailyLossLimit
+        : rulePrefs.dailyLossLimit;
+    updateRules({ phase: nextPhase, dailyLossLimit: nextDll });
+  }
+
+  const plan = useMemo(
+    () => bufferPlanFor(rules.maxLoss, rules.phase, rules.evalDrawdownBuffer),
+    [rules.maxLoss, rules.phase, rules.evalDrawdownBuffer],
+  );
 
   const replay = useMemo(
     () =>
@@ -336,44 +394,56 @@ export function MnqCalculatorModal({
     [strategyTrades, rules, nowTs, prefs.balanceOffset, prefs.highOverride, prefs.bestOverride],
   );
 
-  const baseRiskRaw = parseNum(prefs.baseRisk);
-  const feeRaw = parseNum(prefs.fee);
-  const fee = Number.isFinite(feeRaw) && feeRaw >= 0 ? feeRaw : 0;
+  const activeBaseStr = rules.phase === "funded" ? prefs.fundedBaseRisk : prefs.baseRisk;
+  const baseRiskRaw = parseNum(activeBaseStr);
   const baseValid = Number.isFinite(baseRiskRaw) && baseRiskRaw > 0;
-  const base = baseValid ? baseRiskRaw : 75;
+  const base = baseValid ? baseRiskRaw : rules.phase === "funded" ? preset.fundedBaseRisk : preset.evalBaseRisk;
+
+  const feeMnqRaw = parseNum(prefs.fee);
+  const feeNqRaw = parseNum(prefs.feeNq);
+  const feeMnq = Number.isFinite(feeMnqRaw) && feeMnqRaw >= 0 ? feeMnqRaw : INSTRUMENTS.MNQ.defaultFee;
+  const feeNq = Number.isFinite(feeNqRaw) && feeNqRaw >= 0 ? feeNqRaw : INSTRUMENTS.NQ.defaultFee;
+
+  const floating = isLive && liveAccount?.include_floating ? liveAccount.unrealized_pl : 0;
+  const effectiveBal = round2(replay.balance + floating);
 
   const snap = useMemo(
-    () => accountSnapshot(replay.balance, replay.high, replay.best, rules),
-    [replay.balance, replay.high, replay.best, rules],
+    () => accountSnapshot(effectiveBal, replay.high, replay.best, rules),
+    [effectiveBal, replay.high, replay.best, rules],
   );
 
   const today = replay.today;
   const todayTrades = useMemo(() => replay.trades.filter((t) => t.date === today), [replay.trades, today]);
-  const dayPnl = useMemo(() => round2(todayTrades.reduce((s, t) => s + t.pnl, 0)), [todayTrades]);
+  const dayPnl = useMemo(() => round2(todayTrades.reduce((s, t) => s + t.pnl, 0) + floating), [todayTrades, floating]);
   const dayN = todayTrades.length;
   const dayL = todayTrades.filter((t) => t.pnl < 0).length;
 
-  const dailyLossUsed = Math.max(0, -dayPnl);
-  const dailyLossLeft = rules.dailyLossLimit > 0 ? round2(Math.max(0, rules.dailyLossLimit - dailyLossUsed)) : null;
-  const dailyBreached = rules.dailyLossLimit > 0 && dailyLossUsed >= rules.dailyLossLimit;
+  const lockout = useMemo(
+    () =>
+      evaluateDailyLockout({
+        buffer: snap.buffer,
+        dayPnl,
+        dayTrades: dayN,
+        dayLosses: dayL,
+        rules,
+      }),
+    [snap.buffer, dayPnl, dayN, dayL, rules],
+  );
 
-  const breached = snap.buffer <= 0;
-  const tier: Tier = breached || dailyBreached ? "stop" : replay.tier;
-  const rawBudget = breached || dailyBreached ? 0 : round2(base * plan.riskMultiplier[tier]);
-  const budget = dailyLossLeft !== null ? Math.min(rawBudget, dailyLossLeft) : rawBudget;
+  const breached = lockout.code === "floor_breached";
+  const hardLocked = lockout.locked && (!prefs.overrideLockout || breached);
+  const tier: Tier = hardLocked ? "stop" : replay.tier;
 
-  const capAmt = rules.dailyCapR > 0 ? round2(rules.dailyCapR * (rawBudget || base * 0.25)) : 0;
-  const stopReason: "daily_breach" | "cap" | "loss" | "trades" | null = dailyBreached
-    ? "daily_breach"
-    : rules.dailyCapR > 0 && dayPnl >= capAmt
-      ? "cap"
-      : rules.maxLossesPerDay > 0 && dayL >= rules.maxLossesPerDay
-        ? "loss"
-        : rules.maxTradesPerDay > 0 && dayN >= rules.maxTradesPerDay
-          ? "trades"
-          : null;
+  const scaledBase = round2(base * plan.riskMultiplier[replay.tier === "stop" ? "full" : replay.tier]);
+  const rawBudget = hardLocked ? 0 : Math.min(scaledBase, Math.max(0, snap.buffer));
+  const budget =
+    hardLocked
+      ? 0
+      : lockout.dailyLossLeft !== null && !prefs.overrideLockout
+        ? round2(Math.min(rawBudget, lockout.dailyLossLeft))
+        : round2(rawBudget);
 
-  // Sizing calculation
+  // Sizing inputs
   const entry = parseNum(prefs.entry);
   const byT = prefs.by === "target";
   const word = byT ? "target" : "stop";
@@ -391,16 +461,47 @@ export function MnqCalculatorModal({
     pts = parseNum(byT ? prefs.tgtPts : prefs.stopPts);
   }
 
+  const effectiveStopPts = byT ? (pts > 0 ? pts / prefs.rr : NaN) : pts;
+
+  // Smart Micro-to-Mini Commission Switch (50K / budget >= $200 only)
+  const miniSwitch = useMemo(
+    () =>
+      evaluateMiniSwitch({
+        startBalance: rules.startBalance,
+        budget,
+        stopPts: effectiveStopPts,
+        feeMnq,
+        feeNq,
+        rules,
+      }),
+    [rules, budget, effectiveStopPts, feeMnq, feeNq],
+  );
+
+  // Strictly MNQ on $25K or whenever budget < $200
+  const allowNq = rules.startBalance > 35000 && budget >= 200;
+  const activeInstrument: Instrument = allowNq ? prefs.instrument : "MNQ";
+  const activeSpec = INSTRUMENTS[activeInstrument];
+  const activeFee = activeInstrument === "NQ" ? feeNq : feeMnq;
+
   const altRr: 1.5 | 2 = prefs.rr === 2 ? 1.5 : 2;
   const sizeFn = byT ? sizeByTarget : sizeByStop;
-  const sOn = pts > 0 && !breached && !dailyBreached && baseValid ? sizeFn(budget, pts, fee, prefs.rr, rules) : null;
-  const sAlt = pts > 0 && !breached && !dailyBreached && baseValid ? sizeFn(budget, pts, fee, altRr, rules) : null;
+  const sOn = pts > 0 && !hardLocked && baseValid ? sizeFn(budget, pts, activeFee, prefs.rr, rules, activeInstrument) : null;
+  const sAlt = pts > 0 && !hardLocked && baseValid ? sizeFn(budget, pts, activeFee, altRr, rules, activeInstrument) : null;
   const ok = !!sOn && sOn.n >= 1;
+
+  const isWideStop = Number.isFinite(effectiveStopPts) && effectiveStopPts > rules.wideStopWarningPts;
+
+  if (isWideStop) {
+    tradeMsgs.push({
+      tone: "warn",
+      text: "Stop too wide for early orderflow entry — wait for a cleaner level or skip.",
+    });
+  }
 
   if (sOn && !ok) {
     tradeMsgs.push({
       tone: "warn",
-      text: `One micro risks ${fmtUsd(sOn.oneRisk)}, which is over your ${fmtUsd(budget)} budget. Skip this trade or find a tighter stop.`,
+      text: `One ${activeSpec.unitSingular} risks ${fmtUsd(sOn.oneRisk)}, which is over your ${fmtUsd(budget)} budget. Skip this trade or find a tighter stop.`,
     });
   }
   if (ok && sOn) {
@@ -409,14 +510,14 @@ export function MnqCalculatorModal({
       if (Math.abs(real - prefs.rr) > 0.005) {
         tradeMsgs.push({
           tone: "info",
-          text: `Stop rounded to ${fmtPts(sOn.stop)} pts, so your real reward to risk is ${(Math.round(real * 100) / 100).toFixed(2)} : 1.`,
+          text: `Stop rounded to ${fmtPts(sOn.stop)} pts, so real R:R is ${(Math.round(real * 100) / 100).toFixed(2)} : 1.`,
         });
       }
     } else if (Math.abs(sOn.stop - pts) > 1e-9) {
-      tradeMsgs.push({ tone: "info", text: `Stop rounded to the nearest tick: ${fmtPts(sOn.stop)} pts.` });
+      tradeMsgs.push({ tone: "info", text: `Stop rounded to nearest tick: ${fmtPts(sOn.stop)} pts.` });
     }
-    if (dailyLossLeft !== null && rawBudget > dailyLossLeft) {
-      tradeMsgs.push({ tone: "info", text: `Risk trimmed to ${fmtUsd(dailyLossLeft)} so this trade cannot cross your daily loss limit.` });
+    if (lockout.dailyLossLeft !== null && !prefs.overrideLockout && rawBudget > lockout.dailyLossLeft) {
+      tradeMsgs.push({ tone: "info", text: `Risk trimmed to ${fmtUsd(lockout.dailyLossLeft)} to stay inside your daily loss limit.` });
     }
   }
 
@@ -426,16 +527,48 @@ export function MnqCalculatorModal({
   const copyText =
     ok && sOn
       ? stopPriceStr && tgtPriceStr
-        ? `${sOn.n} MNQ · stop ${stopPriceStr} · target ${tgtPriceStr}`
-        : `${sOn.n} MNQ · stop ${fmtPts(sOn.stop)} pts · target ${fmtPts(sOn.tgt)} pts`
+        ? `${sOn.n} ${activeSpec.symbol} · stop ${stopPriceStr} · target ${tgtPriceStr}`
+        : `${sOn.n} ${activeSpec.symbol} · stop ${fmtPts(sOn.stop)} pts · target ${fmtPts(sOn.tgt)} pts`
       : "";
 
   const altText =
     ok && sAlt && sAlt.n >= 1
       ? byT
-        ? `At ${altRr}:1 with this target: stop ${fmtPts(sAlt.stop)} pts, ${sAlt.n} ${sAlt.n === 1 ? "micro" : "micros"}, ${fmtSignedUsd(sAlt.reward)}.`
-        : `At ${altRr}:1 you would use ${sAlt.n} ${sAlt.n === 1 ? "micro" : "micros"}, target ${fmtPts(sAlt.tgt)} pts, ${fmtSignedUsd(sAlt.reward)}.`
+        ? `At ${altRr}:1: stop ${fmtPts(sAlt.stop)} pts, ${sAlt.n} ${sAlt.n === 1 ? activeSpec.unitSingular : activeSpec.unitPlural}, ${fmtSignedUsd(sAlt.reward)}.`
+        : `At ${altRr}:1: ${sAlt.n} ${sAlt.n === 1 ? activeSpec.unitSingular : activeSpec.unitPlural}, target ${fmtPts(sAlt.tgt)} pts, ${fmtSignedUsd(sAlt.reward)}.`
       : "";
+
+  function onStopPtsChange(val: string) {
+    const parsed = parseNum(val);
+    const patch: Partial<MnqStrategyPrefs> = { stopPts: val, touched: true };
+    if (Number.isFinite(parsed) && parsed > 0) {
+      patch.rr = autoRrForStop(parsed);
+    }
+    updatePrefs(patch);
+  }
+
+  function onStopPriceChange(val: string) {
+    const sp = parseNum(val);
+    const patch: Partial<MnqStrategyPrefs> = { stopPrice: val, touched: true };
+    if (Number.isFinite(entry) && Number.isFinite(sp)) {
+      const dist = Math.abs(entry - sp);
+      if (dist > 0) patch.rr = autoRrForStop(dist);
+    }
+    updatePrefs(patch);
+  }
+
+  function onEntryChange(val: string) {
+    const nextEntry = parseNum(val);
+    const patch: Partial<MnqStrategyPrefs> = { entry: val, touched: true };
+    if (!byT && prefs.mode === "price") {
+      const sp = parseNum(prefs.stopPrice);
+      if (Number.isFinite(nextEntry) && Number.isFinite(sp)) {
+        const dist = Math.abs(nextEntry - sp);
+        if (dist > 0) patch.rr = autoRrForStop(dist);
+      }
+    }
+    updatePrefs(patch);
+  }
 
   function switchSetBy(nextBy: "stop" | "target") {
     if (prefs.by === nextBy) return;
@@ -469,9 +602,21 @@ export function MnqCalculatorModal({
       const now = nowMs();
       setNowTs(now);
       const tradeDate = cmeTradingDate(now);
+      const entryTimePH = formatManilaTimestamp(now);
       const cleanPnl = round2(pnl);
       const result = cleanPnl > 0 ? "Win" : cleanPnl < 0 ? "Loss" : "Breakeven";
-      const mnqMeta: Record<string, unknown> = { source: "mnq_sizer", ts: now, tier, fee };
+      const totalFee = fromSetup && ok && sOn && activeFee > 0 ? sOn.commission : 0;
+
+      const mnqMeta: Record<string, unknown> = {
+        source: "mnq_sizer",
+        ts: now,
+        entryTimePH,
+        phase: rules.phase,
+        instrument: activeInstrument,
+        tier,
+        fee: activeFee,
+        commission: totalFee,
+      };
       if (fromSetup && ok && sOn) {
         mnqMeta.entry = Number.isFinite(entry) ? entry : null;
         mnqMeta.stopPts = sOn.stop;
@@ -483,8 +628,12 @@ export function MnqCalculatorModal({
         mnqMeta.plannedRR = prefs.rr;
       }
 
+      const extraPayload: Record<string, unknown> = {
+        mnq: mnqMeta,
+        entryTimePH,
+      };
+
       if (isLive && liveAccount) {
-        const totalFee = fromSetup && ok && sOn && fee > 0 ? round2(sOn.n * fee) : 0;
         // If the account subtracts fees in countedPL, store gross pl + totalFee so net matches the calculator exactly.
         const storedPl = liveAccount.include_fees && totalFee > 0 ? round2(cleanPnl + totalFee) : cleanPnl;
         const stopVal = stopPriceStr ? Number(stopPriceStr) : null;
@@ -493,7 +642,7 @@ export function MnqCalculatorModal({
           account_id: liveAccount.id,
           trade_date: tradeDate,
           position: strategyTrades.length,
-          market: "MNQ",
+          market: activeInstrument,
           direction: fromSetup ? (prefs.dir === "long" ? "Buy" : "Sell") : "",
           lot_size: fromSetup && ok && sOn ? sOn.n : null,
           stop_loss: fromSetup && stopVal && stopVal > 0 ? stopVal : null,
@@ -502,7 +651,7 @@ export function MnqCalculatorModal({
           result,
           pl: storedPl,
           fee: totalFee,
-          extra: { mnq: mnqMeta },
+          extra: extraPayload,
         });
         if (err) throw new Error(err.message);
       } else if (strategy) {
@@ -510,142 +659,124 @@ export function MnqCalculatorModal({
           strategy_id: strategy.id,
           trade_date: tradeDate,
           position: strategyTrades.length,
-          market: "MNQ",
+          market: activeInstrument,
           direction: fromSetup ? (prefs.dir === "long" ? "Buy" : "Sell") : "",
           lot_size: fromSetup && ok && sOn ? sOn.n : null,
           rr: fromSetup && ok ? prefs.rr : null,
           result,
           pl: cleanPnl,
-          extra: { mnq: mnqMeta },
+          extra: extraPayload,
         });
         if (err) throw new Error(err.message);
       }
-      if (onTradesChanged) await onTradesChanged();
-      else await fetchStandalone();
+      await Promise.all([onTradesChanged?.(), fetchStandalone()]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not log the trade.");
+      setError(e instanceof Error ? e.message : "Could not log trade.");
     } finally {
       setBusy(false);
     }
   }
 
-  const lastTrade = replay.trades[replay.trades.length - 1] ?? null;
-  const canUndo = !!lastTrade && lastTrade.date === today;
-
   async function undoLast() {
-    if (!canUndo || !lastTrade) return;
+    const last = replay.trades[replay.trades.length - 1];
+    if (!last || last.date !== today) return;
     setBusy(true);
     setError(null);
     try {
       const table = isLive ? "live_trades" : "backtest_trades";
-      const { error: err } = await sb.from(table).delete().eq("id", lastTrade.id);
+      const { error: err } = await sb.from(table).delete().eq("id", last.id);
       if (err) throw new Error(err.message);
-      if (onTradesChanged) await onTradesChanged();
-      else await fetchStandalone();
+      await Promise.all([onTradesChanged?.(), fetchStandalone()]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not undo the last trade.");
+      setError(e instanceof Error ? e.message : "Could not undo trade.");
     } finally {
       setBusy(false);
     }
   }
 
-  function handleCopy() {
+  async function handleCopy() {
     if (!copyText) return;
-    const finish = (good: boolean) => {
-      setCopied(good ? "ok" : "fail");
-      setTimeout(() => setCopied("idle"), 1400);
-    };
     try {
-      void navigator.clipboard.writeText(copyText).then(
-        () => finish(true),
-        () => finish(false),
-      );
+      await navigator.clipboard.writeText(copyText);
+      setCopied("ok");
     } catch {
-      finish(false);
+      setCopied("fail");
     }
+    setTimeout(() => setCopied("idle"), 1500);
   }
 
   function handleResetTap() {
-    if (resetArmed) {
+    if (!resetArmed) {
+      setResetArmed(true);
       if (armTimer.current) clearTimeout(armTimer.current);
-      setResetArmed(false);
-      updatePrefs({ ...defaultPrefsForTarget, rules: { ...defaultPrefsForTarget.rules } });
+      armTimer.current = setTimeout(() => setResetArmed(false), 3000);
       return;
     }
-    setResetArmed(true);
-    armTimer.current = setTimeout(() => setResetArmed(false), 3500);
+    setResetArmed(false);
+    if (armTimer.current) clearTimeout(armTimer.current);
+    updatePrefs({
+      ...defaultPrefsForTarget,
+      rules: { ...defaultPrefsForTarget.rules },
+    });
   }
 
-  // Bullets calculation scaled dynamically to rules.maxLoss
+  const tierColor =
+    hardLocked
+      ? "var(--rose)"
+      : tier === "full"
+        ? "var(--good)"
+        : tier === "caution"
+          ? "var(--warn)"
+          : "var(--rose)";
+  const buddyMood: "happy" | "calm" | "worried" | "sleepy" =
+    hardLocked ? "sleepy" : tier === "full" ? "happy" : tier === "caution" ? "calm" : "worried";
+
   const unit = Math.max(base, rules.maxLoss / 40);
   const bulletCount = Math.ceil(rules.maxLoss / unit);
   const filledBullets = Math.min(bulletCount, Math.max(0, Math.floor(snap.buffer / unit + 1e-9)));
 
-  const tierIdx = TIER_ORDER.indexOf(tier);
   const stepLines: string[] = [];
-  if (!breached && !dailyBreached) {
-    if (tierIdx < 3) {
-      const nextT = TIER_ORDER[tierIdx + 1] as "half" | "quarter" | "stop";
-      const dn = plan.stepDownBelow[nextT];
-      stepLines.push(`Step down → ${TIER_NAMES[nextT]} in ${fmtUsd(Math.max(0, snap.buffer - dn))} (under ${fmtUsd(dn)})`);
-    }
-    if (tierIdx > 0) {
-      const prevT = TIER_ORDER[tierIdx - 1] as "full" | "half" | "quarter";
-      const up = plan.stepUpAt[prevT];
-      stepLines.push(`Back to ${TIER_NAMES[prevT]} at ${fmtUsd(up)} buffer (${fmtUsd(Math.max(0, up - snap.buffer))} to go)`);
-    }
-  }
-
-  const banners: Array<{ tone: "warn" | "cap" | "info"; text: string }> = [];
-  if (breached) {
-    banners.push({ tone: "warn", text: "Balance is at or under the max loss floor. This account would be breached." });
-  } else if (dailyBreached) {
-    banners.push({ tone: "warn", text: `Daily loss limit (${fmtUsd(rules.dailyLossLimit)}) reached. Done for today.` });
-  } else {
-    if (stopReason === "cap") banners.push({ tone: "cap", text: "Daily profit cap reached. Lock it in and close the chart." });
-    if (stopReason === "loss") banners.push({ tone: "info", text: `${rules.maxLossesPerDay} losses in. That is the plan working. Done for today.` });
-    if (stopReason === "trades") banners.push({ tone: "info", text: `${rules.maxTradesPerDay} trades taken. Done for today.` });
-    if (tier === "stop") {
-      banners.push({
-        tone: "warn",
-        text: `Buffer is under ${fmtUsd(plan.stepDownBelow.stop)}. Pause and review your journal. If you trade anyway, stay at quarter size.`,
-      });
+  if (!hardLocked && plan.enabled) {
+    if (tier === "full") {
+      stepLines.push(
+        `Step down → ${TIER_NAMES[plan.reducedTier]} in ${fmtUsd(Math.max(0, snap.buffer - plan.stepDownBelow))} (under ${fmtUsd(plan.stepDownBelow)})`,
+      );
+    } else {
+      stepLines.push(
+        `Back to Full (1.0x) at ${fmtUsd(plan.stepUpAt)} buffer (${fmtUsd(Math.max(0, plan.stepUpAt - snap.buffer))} to go)`,
+      );
     }
   }
 
-  const tradesNet = round2(strategyTrades.reduce((s, t) => s + (Number.isFinite(Number(t.pl)) ? Number(t.pl) : 0), 0));
-  const tierColor =
-    tier === "full" ? "var(--good)" : tier === "half" ? "var(--warn)" : tier === "quarter" ? "var(--rose)" : "var(--muted)";
-  const buddyMood: "happy" | "calm" | "worried" | "sleepy" =
-    stopReason ? "sleepy" : tier === "full" ? "happy" : tier === "half" ? "calm" : "worried";
+  const lastTrade = replay.trades[replay.trades.length - 1];
+  const canUndo = !!lastTrade && lastTrade.date === today;
 
   const prog = snap.need > 0 ? Math.max(0, Math.min(1, snap.profit / snap.need)) : 0;
   const consPctLabel = Math.round(rules.consistency * 100);
   const consText =
     rules.consistency <= 0
-      ? "Consistency rule is turned off for this account."
+      ? "Consistency rule is off for this account."
       : snap.share !== null && replay.best > 0
-        ? `Best day ${fmtUsd(replay.best)} is ${Math.round(snap.share * 100)}% of profit.${
+        ? `Best day ${fmtUsd(replay.best)} is ${Math.round(snap.share * 100)}% of total profit.${
             snap.share > rules.consistency
-              ? ` Fits the ${consPctLabel}% rule once total profit passes ${fmtUsd(replay.best / rules.consistency)}. Target: ${fmtUsd(snap.need)}.`
+              ? ` Fits the ${consPctLabel}% rule once profit reaches ${fmtUsd(replay.best / rules.consistency)}.`
               : ` Under the ${consPctLabel}% limit.`
           }`
-        : `${consPctLabel}% consistency rule: keep your best day under ${fmtUsd(rules.profitTarget * rules.consistency)} for a ${fmtUsd(rules.profitTarget)} target.`;
+        : `${consPctLabel}% consistency: keep best day under ${fmtUsd(rules.profitTarget * rules.consistency)} for ${fmtUsd(rules.profitTarget)} target.`;
 
-  const summaryPill = `${fmtCompactUsd(rules.startBalance)} · ${fmtCompactUsd(rules.maxLoss)} ${
-    rules.drawdownType === "static" ? "Static" : rules.drawdownType === "intraday_trailing" ? "Intraday" : "EOD"
-  } · Goal ${fmtCompactUsd(rules.profitTarget)}`;
+  const tradesNet = useMemo(() => round2(strategyTrades.reduce((s, t) => s + Number(t.pl ?? 0), 0)), [strategyTrades]);
+  const quickRiskOptions = rules.phase === "funded" ? preset.fundedRiskOptions : preset.evalRiskOptions;
 
   return (
-    <Modal title="MNQ Position Sizer" eyebrow="MNQ · $2 / point" onClose={onClose} wide>
+    <Modal title="NQ / MNQ Position Sizer" onClose={onClose} wide>
       <div className="space-y-3.5">
-        {/* Slim Strategy / Account + Rule Pill Bar */}
+        {/* Account / Strategy + Phase Pill Header */}
         <div className="flex flex-wrap items-center gap-2">
           {isLive ? (
             liveAccounts.length > 0 ? (
               <select
-                aria-label="Live account"
-                className="w-auto min-w-36 flex-1 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-fg outline-none focus:border-[var(--rose)]"
+                aria-label="Active live account"
+                className="input max-w-52 py-1.5 text-sm font-medium"
                 value={liveAccount?.id ?? ""}
                 onChange={(e) => {
                   setChosenId(e.target.value);
@@ -664,22 +795,34 @@ export function MnqCalculatorModal({
             )
           ) : strategies.length > 0 ? (
             <select
-              aria-label="Strategy"
-              className="w-auto min-w-36 flex-1 rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-fg outline-none focus:border-[var(--rose)]"
+              aria-label="Active strategy"
+              className="input max-w-48 py-1.5 text-sm font-medium"
               value={strategy?.id ?? ""}
               onChange={(e) => {
                 setChosenId(e.target.value);
                 onSelectStrategy?.(e.target.value);
-                persistStore({ ...store, lastStrategyId: e.target.value });
               }}
             >
               {strategies.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
               ))}
             </select>
           ) : (
             <span className="flex-1 text-xs text-muted">No strategy yet</span>
           )}
+
+          {/* Phase Toggle (Eval | Funded) */}
+          <SegGroup
+            label="Account phase"
+            value={rules.phase}
+            options={[
+              { value: "eval", label: "Eval" },
+              { value: "funded", label: "Funded" },
+            ]}
+            onChange={(v) => switchPhase(v as AccountPhase)}
+          />
 
           <button
             type="button"
@@ -687,14 +830,14 @@ export function MnqCalculatorModal({
               if (isLive && onOpenRules) {
                 onOpenRules();
                 onClose();
-              } else if (!isLive) {
+              } else {
                 setTab("rules");
               }
             }}
-            title={isLive ? "Edit rules in Account Risk & Rules" : "Edit account size, target, max loss, and firm rules"}
             className="rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted transition hover:border-[var(--rose)] hover:text-fg"
+            title="Edit account size, profit target & prop firm rules"
           >
-            {summaryPill} {isLive && !onOpenRules ? "" : "✎"}
+            {fmtCompactUsd(rules.startBalance)} · Tgt {fmtCompactUsd(rules.profitTarget)} · DD {fmtCompactUsd(rules.maxLoss)} ✎
           </button>
 
           {showAnalyticsLink && (
@@ -711,7 +854,7 @@ export function MnqCalculatorModal({
 
         <ErrorNote error={error} />
 
-        {/* Tabs: Live mode keeps only Size & Log (Stats & Rules live on the Account page); Backtest keeps all 4 */}
+        {/* Tabs */}
         <nav className="flex gap-1 rounded-full p-1" style={{ background: "var(--surface-2)" }} role="tablist" aria-label="Calculator sections">
           {(isLive
             ? ([
@@ -740,7 +883,7 @@ export function MnqCalculatorModal({
           ))}
         </nav>
 
-        {/* Cute Persistent Buffer Card (hidden on Account/Rules tab for breathing room) */}
+        {/* Persistent Buffer + Consistency Room Card */}
         {tab !== "rules" && (
           <section
             className="rounded-[24px] p-4 transition-colors"
@@ -752,13 +895,25 @@ export function MnqCalculatorModal({
             <div className="flex items-center gap-3.5">
               <BuddySvg mood={buddyMood} color={tierColor} />
               <div className="min-w-0 flex-1">
-                <div className="font-display text-xl leading-tight" style={{ color: tierColor }}>
-                  {!baseValid ? "Set your risk" : breached ? "Floor reached" : dailyBreached ? "Daily limit hit" : TIER_TITLES[tier]}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-display text-xl leading-tight" style={{ color: tierColor }}>
+                    {!baseValid ? "Set your risk" : hardLocked ? "Locked out" : TIER_TITLES[tier]}
+                  </span>
+                  <span className="tag text-[10px]">{PHASE_LABELS[rules.phase]}</span>
                 </div>
-                <div className="mt-0.5 text-xs text-muted">
+                <div className="mt-0.5 text-xs text-muted tabular-nums">
                   Buffer <b className="text-fg">{fmtUsd(snap.buffer)}</b> · floor {fmtUsd(snap.floor)}
-                  {dailyLossLeft !== null && <> · daily left <b className="text-fg">{fmtUsd(dailyLossLeft)}</b></>}
+                  {lockout.dailyLossLeft !== null && <> · DLL left <b className="text-fg">{fmtUsd(lockout.dailyLossLeft)}</b></>}
                 </div>
+                {lockout.remainingDailyProfitRoom !== null && lockout.effectiveDailyProfitCeiling !== null && (
+                  <div className="mt-0.5 text-xs text-muted tabular-nums">
+                    Daily profit room left:{" "}
+                    <b style={{ color: lockout.remainingDailyProfitRoom <= 0 ? "var(--rose)" : "var(--good)" }}>
+                      {fmtUsd(lockout.remainingDailyProfitRoom)}
+                    </b>{" "}
+                    / {fmtUsd(lockout.effectiveDailyProfitCeiling)} cap
+                  </div>
+                )}
               </div>
               <div className="text-right">
                 <div className="font-display text-2xl leading-none text-fg tabular-nums">{fmtUsd(budget)}</div>
@@ -766,12 +921,17 @@ export function MnqCalculatorModal({
               </div>
             </div>
 
-            <div className="mt-3.5 flex flex-wrap gap-1" role="img" aria-label={`${filledBullets} of ${bulletCount} bullets left, each worth ${fmtUsd(unit)}`}>
+            <div className="mt-3 flex flex-wrap gap-1" role="img" aria-label={`${filledBullets} of ${bulletCount} bullets left`}>
               {Array.from({ length: bulletCount }, (_, idx) => {
                 const i = idx + 1;
                 const lv = i * unit;
                 const on = i <= filledBullets;
-                const zColor = lv > plan.stepDownBelow.half ? "var(--good)" : lv > plan.stepDownBelow.quarter ? "var(--warn)" : "var(--rose)";
+                const zColor =
+                  plan.enabled && lv <= plan.stepDownBelow
+                    ? plan.reducedTier === "half"
+                      ? "var(--rose)"
+                      : "var(--warn)"
+                    : "var(--good)";
                 return (
                   <i
                     key={i}
@@ -783,7 +943,7 @@ export function MnqCalculatorModal({
             </div>
 
             {stepLines.length > 0 && (
-              <div className="mt-2.5 space-y-0.5 text-[11px] text-muted">
+              <div className="mt-2 space-y-0.5 text-[11px] text-muted">
                 {stepLines.map((l) => (
                   <div key={l}>{l}</div>
                 ))}
@@ -792,67 +952,111 @@ export function MnqCalculatorModal({
           </section>
         )}
 
-        {/* Discipline & Buffer Banners */}
-        {tab !== "rules" && banners.length > 0 && (
-          <div className="space-y-1.5" aria-live="polite">
-            {banners.map((b, i) => (
-              <div
-                key={i}
-                className="rounded-2xl px-3.5 py-2 text-xs font-semibold"
-                style={{
-                  background:
-                    b.tone === "cap"
-                      ? "color-mix(in srgb, var(--good) 20%, var(--surface))"
-                      : b.tone === "warn"
-                        ? "color-mix(in srgb, var(--rose) 18%, var(--surface))"
-                        : "var(--surface-2)",
-                  color: b.tone === "cap" ? "var(--good)" : b.tone === "warn" ? "var(--rose)" : "var(--fg)",
-                }}
-              >
-                {b.text}
-              </div>
-            ))}
+        {/* Hard Lockout Banner + Explicit Override Toggle */}
+        {tab !== "rules" && lockout.locked && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-semibold"
+            style={{
+              background: "color-mix(in srgb, var(--rose) 18%, var(--surface))",
+              color: "var(--rose)",
+              border: "1px solid color-mix(in srgb, var(--rose) 35%, var(--line))",
+            }}
+            aria-live="polite"
+          >
+            <span>HARD LOCKOUT: {lockout.reason}</span>
+            {!breached && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[11px] font-semibold text-fg">
+                <input
+                  type="checkbox"
+                  className="h-3.5 w-3.5 accent-[var(--rose)]"
+                  checked={prefs.overrideLockout}
+                  onChange={(e) => updatePrefs({ overrideLockout: e.target.checked })}
+                />
+                Override lockout
+              </label>
+            )}
           </div>
         )}
 
         {/* TAB 1: SIZE */}
         {tab === "size" && (
-          <section className="rounded-[24px] border border-line p-4" style={{ background: "var(--surface)" }}>
+          <section className="rounded-[24px] border border-line p-4 space-y-3.5" style={{ background: "var(--surface)" }}>
+            {/* Quick Risk Buttons + Direction + Auto R:R */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <SegGroup
-                label="Direction"
-                value={prefs.dir}
-                options={[
-                  { value: "long", label: "Long" },
-                  { value: "short", label: "Short" },
-                ]}
-                onChange={(v) => updatePrefs({ dir: v as Direction })}
-              />
-              <SegGroup
-                label="Reward to risk"
-                value={String(prefs.rr)}
-                options={[
-                  { value: "1.5", label: "1.5 : 1" },
-                  { value: "2", label: "2 : 1" },
-                ]}
-                onChange={(v) => updatePrefs({ rr: v === "1.5" ? 1.5 : 2 })}
-              />
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-muted">Risk:</span>
+                {quickRiskOptions.map((amt) => {
+                  const active = parseNum(activeBaseStr) === amt;
+                  return (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() =>
+                        rules.phase === "funded"
+                          ? updatePrefs({ fundedBaseRisk: String(amt) })
+                          : updatePrefs({ baseRisk: String(amt) })
+                      }
+                      className={`rounded-full px-2.5 py-1 text-xs font-bold transition ${
+                        active ? "bg-[var(--rose)] text-white shadow-sm" : "bg-surface-2 text-muted hover:text-fg"
+                      }`}
+                    >
+                      ${amt}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <SegGroup
+                  label="Direction"
+                  value={prefs.dir}
+                  options={[
+                    { value: "long", label: "Long" },
+                    { value: "short", label: "Short" },
+                  ]}
+                  onChange={(v) => updatePrefs({ dir: v as Direction })}
+                />
+                <SegGroup
+                  label="Reward to risk"
+                  value={String(prefs.rr)}
+                  options={[
+                    { value: "1.5", label: "1.5 : 1" },
+                    { value: "2", label: "2 : 1" },
+                  ]}
+                  onChange={(v) => updatePrefs({ rr: v === "1.5" ? 1.5 : 2 })}
+                />
+              </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-muted">Set by</span>
-              <SegGroup
-                label="Set the trade by"
-                value={prefs.by}
-                options={[
-                  { value: "stop", label: "Stop" },
-                  { value: "target", label: "Target" },
-                ]}
-                onChange={(v) => switchSetBy(v as "stop" | "target")}
-              />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-muted">Set by</span>
+                <SegGroup
+                  label="Set the trade by"
+                  value={prefs.by}
+                  options={[
+                    { value: "stop", label: "Stop" },
+                    { value: "target", label: "Target" },
+                  ]}
+                  onChange={(v) => switchSetBy(v as "stop" | "target")}
+                />
+              </div>
+
+              {allowNq && (
+                <SegGroup
+                  label="Instrument"
+                  value={activeInstrument}
+                  options={[
+                    { value: "MNQ", label: "MNQ" },
+                    { value: "NQ", label: "NQ Mini" },
+                  ]}
+                  onChange={(v) => updatePrefs({ instrument: v as Instrument })}
+                />
+              )}
             </div>
 
-            <div className="mt-3.5 grid grid-cols-2 gap-3">
+            {/* Entry & Stop / Target Inputs */}
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="label" htmlFor="mnq-entry">Entry price</label>
                 <input
@@ -861,7 +1065,7 @@ export function MnqCalculatorModal({
                   type="text"
                   inputMode="decimal"
                   value={prefs.entry}
-                  onChange={(e) => updatePrefs({ entry: e.target.value, touched: true })}
+                  onChange={(e) => onEntryChange(e.target.value)}
                 />
               </div>
 
@@ -879,7 +1083,7 @@ export function MnqCalculatorModal({
                     type="text"
                     inputMode="decimal"
                     value={prefs.stopPts}
-                    onChange={(e) => updatePrefs({ stopPts: e.target.value, touched: true })}
+                    onChange={(e) => onStopPtsChange(e.target.value)}
                   />
                 </div>
               )}
@@ -898,7 +1102,7 @@ export function MnqCalculatorModal({
                     type="text"
                     inputMode="decimal"
                     value={prefs.stopPrice}
-                    onChange={(e) => updatePrefs({ stopPrice: e.target.value, touched: true })}
+                    onChange={(e) => onStopPriceChange(e.target.value)}
                   />
                 </div>
               )}
@@ -940,14 +1144,35 @@ export function MnqCalculatorModal({
                   />
                 </div>
               )}
-
-              {!prefs.touched && (
-                <p className="col-span-2 text-xs text-muted">Example trade loaded. Replace it with yours.</p>
-              )}
             </div>
 
+            {/* Smart Micro-to-Mini Commission Switch Banner (50K / budget >= $200 only) */}
+            {miniSwitch.eligible && (
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-semibold"
+                style={{
+                  background: "color-mix(in srgb, var(--good) 16%, var(--surface))",
+                  border: "1px solid color-mix(in srgb, var(--good) 32%, var(--line))",
+                }}
+              >
+                <span className="text-fg">
+                  {activeInstrument === "MNQ"
+                    ? `Tight stop detected — switch to 1 NQ Mini instead of ${miniSwitch.mnqMicros} MNQ to save ~${miniSwitch.savingsPct || 60}% in commissions.`
+                    : `Using 1 NQ Mini (${fmtUsd(miniSwitch.nqCommission)} RT vs ${fmtUsd(miniSwitch.mnqCommission)} for ${miniSwitch.mnqMicros} MNQ).`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => updatePrefs({ instrument: activeInstrument === "MNQ" ? "NQ" : "MNQ" })}
+                  className="btn btn-sage btn-sm shrink-0"
+                >
+                  {activeInstrument === "MNQ" ? "Switch to 1 NQ Mini" : "Use MNQ"}
+                </button>
+              </div>
+            )}
+
+            {/* Warnings & Rounding Messages */}
             {tradeMsgs.length > 0 && (
-              <div className="mt-3 space-y-1.5">
+              <div className="space-y-1.5">
                 {tradeMsgs.map((m, i) => (
                   <div
                     key={i}
@@ -963,13 +1188,16 @@ export function MnqCalculatorModal({
               </div>
             )}
 
-            <div className={stopReason && ok ? "opacity-45 transition-opacity" : "transition-opacity"}>
-              <div className="mt-5 flex items-end justify-between gap-4">
+            {/* Output Card */}
+            <div className={hardLocked ? "opacity-45 transition-opacity" : "transition-opacity"}>
+              <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
                 <div className="font-display text-6xl leading-none tabular-nums" style={{ color: "var(--rose)" }}>
                   {ok && sOn ? sOn.n : 0}
-                  <small className="ml-2 font-sans text-sm font-semibold text-muted">micros</small>
+                  <small className="ml-2 font-sans text-sm font-semibold text-muted">
+                    {activeSpec.symbol} {ok && sOn && sOn.n === 1 ? activeSpec.unitSingular : activeSpec.unitPlural}
+                  </small>
                 </div>
-                <div className="flex gap-5 tabular-nums">
+                <div className="flex gap-4 tabular-nums">
                   <div className="text-right">
                     <div className="text-[11px] font-semibold text-muted">Risk</div>
                     <div className="text-lg font-bold" style={{ color: "var(--rose)" }}>
@@ -982,10 +1210,16 @@ export function MnqCalculatorModal({
                       {ok && sOn ? `+${fmtUsd(sOn.reward)}` : "-"}
                     </div>
                   </div>
+                  <div className="text-right">
+                    <div className="text-[11px] font-semibold text-muted">RT Fee</div>
+                    <div className="text-lg font-bold text-muted">
+                      {ok && sOn ? fmtUsd(sOn.commission) : "-"}
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 tabular-nums">
+              <div className="mt-3.5 grid grid-cols-2 gap-3 tabular-nums">
                 <div
                   className="rounded-2xl p-3.5"
                   style={{
@@ -1017,9 +1251,14 @@ export function MnqCalculatorModal({
                   </div>
                 </div>
               </div>
+
+              {/* Execution Reminder */}
+              <div className="mt-3 rounded-xl px-3 py-2 text-[11px] font-medium text-muted" style={{ background: "var(--surface-2)" }}>
+                Use pre-set OCO bracket. Move SL to BE only at +1R or clear opposing absorption.
+              </div>
             </div>
 
-            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-muted">{altText}</span>
               <button type="button" className="font-semibold text-rose hover:underline disabled:opacity-40" disabled={!copyText} onClick={handleCopy}>
                 {copied === "ok" ? "Copied ✓" : copied === "fail" ? "Copy failed" : "Copy order"}
@@ -1031,14 +1270,17 @@ export function MnqCalculatorModal({
         {/* TAB 2: LOG */}
         {tab === "log" && (
           <div className="space-y-3.5">
-            <section className="rounded-[24px] border border-line p-4" style={{ background: "var(--surface)" }}>
-              <h3 className="font-display text-lg">Log a result</h3>
-              <p className="mt-0.5 text-xs text-muted">
-                {ok && sOn
-                  ? `From Size tab: ${sOn.n} ${sOn.n === 1 ? "micro" : "micros"}, stop ${fmtPts(sOn.stop)} pts, target ${fmtPts(sOn.tgt)} pts.`
-                  : "Set up a trade on the Size tab, or log any amount below."}
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-3 tabular-nums">
+            <section className="rounded-[24px] border border-line p-4 space-y-3" style={{ background: "var(--surface)" }}>
+              <div>
+                <h3 className="font-display text-lg">Log a result</h3>
+                <p className="mt-0.5 text-xs text-muted">
+                  {ok && sOn
+                    ? `${sOn.n} ${activeSpec.symbol}, stop ${fmtPts(sOn.stop)} pts, target ${fmtPts(sOn.tgt)} pts`
+                    : "Set up a trade on the Size tab, or log any amount below."}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 tabular-nums">
                 <button
                   type="button"
                   disabled={!ok || busy || !hasTarget}
@@ -1061,7 +1303,7 @@ export function MnqCalculatorModal({
                 </button>
               </div>
 
-              <div className="mt-3 flex gap-2">
+              <div className="flex gap-2">
                 <input
                   className="input flex-1 tabular-nums"
                   type="text"
@@ -1095,8 +1337,10 @@ export function MnqCalculatorModal({
                 </button>
               </div>
 
-              <div className="mt-2.5 flex min-h-5 items-center justify-between gap-2 text-xs">
-                <span className="text-muted">{canUndo && lastTrade ? `Last: ${fmtSignedUsd(lastTrade.pnl)}` : ""}</span>
+              <div className="flex min-h-5 items-center justify-between gap-2 text-xs">
+                <span className="text-muted">
+                  {canUndo && lastTrade ? `Last: ${fmtSignedUsd(lastTrade.pnl)}` : `Logs with PH time (${formatManilaTimestamp(nowTs)})`}
+                </span>
                 {canUndo && (
                   <button type="button" className="font-semibold text-rose hover:underline disabled:opacity-40" disabled={busy} onClick={() => void undoLast()}>
                     Undo last
@@ -1123,12 +1367,12 @@ export function MnqCalculatorModal({
                   </div>
                 </div>
               </div>
-              <p className="mt-2.5 text-xs text-muted">
+              <p className="mt-2.5 text-xs text-muted tabular-nums">
                 {[
-                  rules.maxLossesPerDay > 0 ? `${rules.maxLossesPerDay} losses` : null,
-                  rules.maxTradesPerDay > 0 ? `${rules.maxTradesPerDay} trades` : null,
-                  rules.dailyCapR > 0 ? `${fmtSignedUsd(capAmt)} (${rules.dailyCapR}R)` : null,
-                  rules.dailyLossLimit > 0 ? `-${fmtUsd(rules.dailyLossLimit)} daily limit` : null,
+                  rules.maxLossesPerDay > 0 ? `${rules.maxLossesPerDay} losses lockout` : null,
+                  rules.maxTradesPerDay > 0 ? `${rules.maxTradesPerDay} trades lockout` : null,
+                  lockout.effectiveDailyProfitCeiling !== null ? `+${fmtUsd(lockout.effectiveDailyProfitCeiling)} profit cap` : null,
+                  rules.dailyLossLimit > 0 ? `-${fmtUsd(rules.dailyLossLimit)} DLL` : null,
                 ]
                   .filter(Boolean)
                   .join(" · ") || "No daily caps set"}
@@ -1139,7 +1383,7 @@ export function MnqCalculatorModal({
                   {todayTrades.map((t) => (
                     <div key={t.id} className="flex justify-between py-2 text-sm font-semibold tabular-nums">
                       <span className="text-muted">
-                        {new Date(t.ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                        {formatManilaTimestamp(t.ts)}
                       </span>
                       <span style={{ color: t.pnl >= 0 ? "var(--good)" : "var(--rose)" }}>{fmtSignedUsd(t.pnl)}</span>
                     </div>
@@ -1148,7 +1392,7 @@ export function MnqCalculatorModal({
               )}
 
               <p className="mt-2.5 text-[11px] text-muted">
-                Session closes automatically at 5:00 PM CT (7:00 AM Manila/Singapore).
+                Session closes automatically at 5:00 PM CT (7:00 AM Manila).
               </p>
             </section>
           </div>
@@ -1158,35 +1402,38 @@ export function MnqCalculatorModal({
         {tab === "stats" && (
           <MnqStatsTab
             trades={replay.trades}
-            balance={replay.balance}
+            balance={effectiveBal}
             snap={snap}
             rules={rules}
             plan={plan}
             tier={tier}
-            breached={breached}
-            dailyBreached={dailyBreached}
+            hardLocked={hardLocked}
             base={base}
             budget={budget}
-            fee={fee}
+            fee={activeFee}
+            instrument={activeInstrument}
             zoom={prefs.zoom}
             prog={prog}
             consText={consText}
+            payoutDraft={prefs.payoutDraft}
+            onPayoutDraftChange={(v) => updatePrefs({ payoutDraft: v })}
             onZoomChange={(z) => updatePrefs({ zoom: z })}
           />
         )}
 
-        {/* TAB 4: ADJUSTABLE PROP-FIRM ACCOUNT & RULES */}
+        {/* TAB 4: ACCOUNT & RULES */}
         {tab === "rules" && (
           <MnqRulesTab
             rules={rules}
             rulePrefs={rulePrefs}
             prefs={prefs}
-            balance={replay.balance}
+            balance={effectiveBal}
             high={replay.high}
             best={replay.best}
             tradesNet={tradesNet}
             resetArmed={resetArmed}
             onApplyPreset={applyPreset}
+            onSwitchPhase={switchPhase}
             onUpdateRules={updateRules}
             onUpdatePrefs={updatePrefs}
             onResetTap={handleResetTap}

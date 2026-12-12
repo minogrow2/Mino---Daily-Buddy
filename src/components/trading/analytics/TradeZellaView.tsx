@@ -58,6 +58,25 @@ type Props = {
 
 type SideTab = "stats" | "notes" | "photos";
 
+const SETUP_GRADES = ["A+", "B", "Mid", "Force", "F"] as const;
+type SetupGrade = (typeof SETUP_GRADES)[number];
+
+function normalizeGrade(raw: unknown): SetupGrade | null {
+  if (raw === "Forced") return "Force";
+  if (typeof raw === "string" && (SETUP_GRADES as readonly string[]).includes(raw)) {
+    return raw as SetupGrade;
+  }
+  return null;
+}
+
+function gradeColor(g: SetupGrade): string {
+  if (g === "A+") return "var(--good)";
+  if (g === "B") return "var(--sage-deep)";
+  if (g === "Mid") return "var(--warn)";
+  if (g === "Force") return "var(--rose)";
+  return "#b3261e";
+}
+
 export function TradeZellaView({
   scope = "backtest",
   strategyName,
@@ -76,6 +95,7 @@ export function TradeZellaView({
 }: Props) {
   const [q, setQ] = useState("");
   const [resultFilter, setResultFilter] = useState("");
+  const [gradeFilter, setGradeFilter] = useState<"" | SetupGrade>("");
   const [showFilters, setShowFilters] = useState(false);
   const [moreMenu, setMoreMenu] = useState(false);
   const [sideTab, setSideTab] = useState<SideTab>("stats");
@@ -95,13 +115,16 @@ export function TradeZellaView({
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     let list = rows.filter((r) => !resultFilter || r.result === resultFilter);
+    if (gradeFilter) {
+      list = list.filter((r) => normalizeGrade(r.extra?.clcGrade) === gradeFilter);
+    }
     if (needle) {
       list = list.filter((r) =>
         textCols.some((c) => plainOf(String(readValue(r, c) ?? "")).toLowerCase().includes(needle)),
       );
     }
     return list;
-  }, [rows, resultFilter, q, textCols]);
+  }, [rows, resultFilter, gradeFilter, q, textCols]);
 
   const currentIdx = useMemo(() => {
     if (!shown.length) return -1;
@@ -259,10 +282,9 @@ export function TradeZellaView({
   const mnqMeta = (trade?.extra?.mnq as Record<string, unknown> | undefined) ?? {};
   const displayTarget = scope === "live" ? (trade?.take_profit ?? mnqMeta.tgtPrice) : mnqMeta.tgtPrice;
   const displayStop = scope === "live" ? (trade?.stop_loss ?? mnqMeta.stopPrice) : mnqMeta.stopPrice;
-  const rating = typeof trade?.extra?.rating === "number" ? trade.extra.rating : 0;
   const pctChange = trade ? pctById[trade.id] : null;
   const tradeNumber = trade ? rows.findIndex((r) => r.id === trade.id) + 1 : 0;
-  const hasFilters = Boolean(q.trim() || resultFilter);
+  const hasFilters = Boolean(q.trim() || resultFilter || gradeFilter);
   const hasExplanation = trade ? plainOf(trade.explanation).length > 0 : false;
 
   return (
@@ -401,6 +423,19 @@ export function TradeZellaView({
               <option key={r}>{r}</option>
             ))}
           </select>
+          <select
+            className="input w-auto py-1.5 text-sm"
+            aria-label="Filter by setup grade"
+            value={gradeFilter}
+            onChange={(e) => setGradeFilter(e.target.value as "" | SetupGrade)}
+          >
+            <option value="">All grades</option>
+            {SETUP_GRADES.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
           {hasFilters && (
             <button
               type="button"
@@ -408,6 +443,7 @@ export function TradeZellaView({
               onClick={() => {
                 setQ("");
                 setResultFilter("");
+                setGradeFilter("");
               }}
             >
               Clear
@@ -510,22 +546,13 @@ export function TradeZellaView({
                 {trade.pl > 0 ? "+" : ""}
                 {money(trade.pl, currency)}
               </div>
-              <div className="mt-2.5 flex items-center justify-between gap-2">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="tag max-w-[140px] truncate px-2.5 py-0.5 text-xs font-semibold">{strategyName}</span>
-                <div className="flex items-center gap-0.5" role="group" aria-label="Trade rating">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      aria-label={`Rate ${star} out of 5`}
-                      onClick={() => patchExtraField("rating", rating === star ? 0 : star)}
-                      className="px-0.5 text-lg leading-none transition hover:scale-110"
-                      style={{ color: star <= rating ? "var(--butter-deep)" : "var(--line)" }}
-                    >
-                      ★
-                    </button>
-                  ))}
-                </div>
+                {typeof trade.extra?.entryTimePH === "string" && trade.extra.entryTimePH && (
+                  <span className="rounded-full px-2 py-0.5 text-[11px] font-medium text-muted" style={{ background: "var(--surface)" }}>
+                    {trade.extra.entryTimePH}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -560,6 +587,41 @@ export function TradeZellaView({
                   {statCols.map((c) => (
                     <SideField key={`${trade.id}-${c.id}`} col={c} value={readValue(trade, c)} onCommit={(v) => patchCol(c, v)} />
                   ))}
+
+                  {/* Setup Grade Toggle below Emotion */}
+                  {(() => {
+                    const currentGrade = normalizeGrade(trade.extra?.clcGrade);
+                    return (
+                      <div className="pt-1">
+                        <div className="mb-1 px-1 text-xs font-medium text-muted">Grade</div>
+                        <div
+                          className="grid grid-cols-5 gap-0.5 rounded-full p-0.5"
+                          style={{ background: "var(--surface-2)" }}
+                          role="group"
+                          aria-label="Setup grade"
+                        >
+                          {SETUP_GRADES.map((g) => {
+                            const active = currentGrade === g;
+                            return (
+                              <button
+                                key={g}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => patchExtraField("clcGrade", active ? null : g)}
+                                className="rounded-full py-1 text-[11px] font-bold transition"
+                                style={{
+                                  background: active ? gradeColor(g) : "transparent",
+                                  color: active ? "#fff" : "var(--muted)",
+                                }}
+                              >
+                                {g}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Price Levels — Always Visible by Default in Compact Cute Pastel Cards */}
