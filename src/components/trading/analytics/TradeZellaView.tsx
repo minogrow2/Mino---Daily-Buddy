@@ -76,6 +76,7 @@ export function TradeZellaView({
 }: Props) {
   const [q, setQ] = useState("");
   const [resultFilter, setResultFilter] = useState("");
+  const [gradeFilter, setGradeFilter] = useState<"" | "A+" | "Forced">("");
   const [showFilters, setShowFilters] = useState(false);
   const [moreMenu, setMoreMenu] = useState(false);
   const [sideTab, setSideTab] = useState<SideTab>("stats");
@@ -95,13 +96,16 @@ export function TradeZellaView({
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     let list = rows.filter((r) => !resultFilter || r.result === resultFilter);
+    if (gradeFilter) {
+      list = list.filter((r) => r.extra?.clcGrade === gradeFilter);
+    }
     if (needle) {
       list = list.filter((r) =>
         textCols.some((c) => plainOf(String(readValue(r, c) ?? "")).toLowerCase().includes(needle)),
       );
     }
     return list;
-  }, [rows, resultFilter, q, textCols]);
+  }, [rows, resultFilter, gradeFilter, q, textCols]);
 
   const currentIdx = useMemo(() => {
     if (!shown.length) return -1;
@@ -262,7 +266,7 @@ export function TradeZellaView({
   const rating = typeof trade?.extra?.rating === "number" ? trade.extra.rating : 0;
   const pctChange = trade ? pctById[trade.id] : null;
   const tradeNumber = trade ? rows.findIndex((r) => r.id === trade.id) + 1 : 0;
-  const hasFilters = Boolean(q.trim() || resultFilter);
+  const hasFilters = Boolean(q.trim() || resultFilter || gradeFilter);
   const hasExplanation = trade ? plainOf(trade.explanation).length > 0 : false;
 
   return (
@@ -401,6 +405,16 @@ export function TradeZellaView({
               <option key={r}>{r}</option>
             ))}
           </select>
+          <select
+            className="input w-auto py-1.5 text-sm"
+            aria-label="Filter by setup grade"
+            value={gradeFilter}
+            onChange={(e) => setGradeFilter(e.target.value as "" | "A+" | "Forced")}
+          >
+            <option value="">All grades</option>
+            <option value="A+">A+</option>
+            <option value="Forced">Forced</option>
+          </select>
           {hasFilters && (
             <button
               type="button"
@@ -408,6 +422,7 @@ export function TradeZellaView({
               onClick={() => {
                 setQ("");
                 setResultFilter("");
+                setGradeFilter("");
               }}
             >
               Clear
@@ -530,23 +545,32 @@ export function TradeZellaView({
               {(() => {
                 const entryTimePH = typeof trade.extra?.entryTimePH === "string" ? trade.extra.entryTimePH : null;
                 const clcGrade = trade.extra?.clcGrade === "A+" || trade.extra?.clcGrade === "Forced" ? trade.extra.clcGrade : null;
-                if (!entryTimePH && !clcGrade) return null;
                 return (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-                    {clcGrade && (
-                      <button
-                        type="button"
-                        title="Toggle C-L-C grade"
-                        onClick={() => patchExtraField("clcGrade", clcGrade === "A+" ? "Forced" : "A+")}
-                        className="rounded-full px-2 py-0.5 font-bold"
-                        style={{
-                          background: clcGrade === "A+" ? "color-mix(in srgb, var(--good) 20%, var(--surface))" : "color-mix(in srgb, var(--rose) 20%, var(--surface))",
-                          color: clcGrade === "A+" ? "var(--good)" : "var(--rose)",
-                        }}
-                      >
-                        C-L-C: {clcGrade}
-                      </button>
-                    )}
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                    <div className="inline-flex rounded-full p-0.5" style={{ background: "var(--surface)" }} role="group" aria-label="Setup grade">
+                      {(["A+", "Forced"] as const).map((g) => {
+                        const active = clcGrade === g;
+                        return (
+                          <button
+                            key={g}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => patchExtraField("clcGrade", active ? null : g)}
+                            className="rounded-full px-2.5 py-0.5 font-bold transition"
+                            style={{
+                              background: active
+                                ? g === "A+"
+                                  ? "var(--good)"
+                                  : "var(--rose)"
+                                : "transparent",
+                              color: active ? "#fff" : "var(--muted)",
+                            }}
+                          >
+                            {g}
+                          </button>
+                        );
+                      })}
+                    </div>
                     {entryTimePH && (
                       <span className="rounded-full px-2 py-0.5 font-medium text-muted" style={{ background: "var(--surface)" }}>
                         {entryTimePH}

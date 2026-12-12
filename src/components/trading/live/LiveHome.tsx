@@ -3,12 +3,14 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useRows } from "../useRows";
 import { ACCOUNT_TYPE_LABEL, useLiveSettings, type Account } from "./useLiveData";
 import { MnqCalculatorModal } from "../mnq/MnqModalLazy";
 import { money } from "@/lib/trading/columns";
+import { PHASE_LABELS } from "@/lib/trading/mnq";
+import { loadRemoteMnqStore, readLocalMnqStore, type MnqStoreState } from "@/lib/trading/mnq-store";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 
 const PanelLoader = () => <div className="py-10 text-center text-sm text-muted">Loading…</div>;
@@ -21,6 +23,7 @@ const STATUS_TAG: Record<Account["status"], string> = { active: "Active", passed
 export function LiveHome() {
   const { settings, error: setErr, reload, setError } = useLiveSettings();
   const accounts = useRows<Account>("prop_accounts", null, [{ column: "created_at" }]);
+  const [mnqStore, setMnqStore] = useState<MnqStoreState>(() => readLocalMnqStore());
   const [section, setSection] = useState<"accounts" | "journal">("accounts");
   const [openJournalId, setOpenJournalId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -29,6 +32,16 @@ export function LiveHome() {
   const [showArchived, setShowArchived] = useState(false);
   const router = useRouter();
   const { ask, dialog } = useConfirm();
+
+  useEffect(() => {
+    let alive = true;
+    void loadRemoteMnqStore().then((remote) => {
+      if (alive) setMnqStore(remote);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   async function setActivated(on: boolean) {
     const { error } = await createClient()
@@ -196,6 +209,20 @@ export function LiveHome() {
                             <span className="tag shrink-0">{STATUS_TAG[a.status]}</span>
                           </div>
                           <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {(() => {
+                              const phase = mnqStore.byStrategy[`live:${a.id}`]?.rules.phase === "funded" ? "funded" : "eval";
+                              return (
+                                <span
+                                  className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                                  style={{
+                                    background: phase === "funded" ? "color-mix(in srgb, var(--good) 20%, var(--surface))" : "var(--surface-2)",
+                                    color: phase === "funded" ? "var(--good)" : "var(--fg)",
+                                  }}
+                                >
+                                  {PHASE_LABELS[phase]}
+                                </span>
+                              );
+                            })()}
                             <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-muted" style={{ background: "var(--surface-2)" }}>
                               {ACCOUNT_TYPE_LABEL[a.account_type ?? "prop_firm"]}
                             </span>

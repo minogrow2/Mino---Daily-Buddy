@@ -32,6 +32,7 @@ export function LiveRiskRulesView({
   onUnrealized,
   onConfirmBreach,
   onAddHistoryNote,
+  onGraduateToFunded,
 }: {
   account: Account;
   trades: (TradeRow & ReplayTradeInput & { fee?: number })[];
@@ -44,6 +45,7 @@ export function LiveRiskRulesView({
   onUnrealized: (v: number) => Promise<void>;
   onConfirmBreach: () => Promise<void>;
   onAddHistoryNote: (text: string) => Promise<void>;
+  onGraduateToFunded?: () => Promise<void>;
 }) {
   const m = useLiveMnqModel(account, trades, prefs, nowTs);
   const [saving, setSaving] = useState(false);
@@ -641,6 +643,29 @@ export function LiveRiskRulesView({
                 }}
               >
                 Update
+              </button>
+            </div>
+          )}
+
+          {m.rules.phase === "eval" && onGraduateToFunded && account.status !== "breached" && account.status !== "archived" && (
+            <div
+              className="rounded-2xl p-3.5"
+              style={{
+                background: "color-mix(in srgb, var(--good) 14%, var(--surface))",
+                border: "1px solid color-mix(in srgb, var(--good) 28%, var(--line))",
+              }}
+            >
+              <p className="text-xs font-semibold text-fg">Passed this Evaluation?</p>
+              <p className="mt-0.5 text-[11px] text-muted">
+                Marks this Eval as Passed and opens a fresh Funded account with $0 P/L, {fmtUsd(m.preset.fundedBaseRisk)} base risk, and {fmtUsd(m.preset.fundedDailyLossLimit)} DLL.
+              </p>
+              <button
+                type="button"
+                disabled={saving}
+                className="btn btn-sage btn-sm mt-2"
+                onClick={() => void onGraduateToFunded()}
+              >
+                Graduate to Funded →
               </button>
             </div>
           )}

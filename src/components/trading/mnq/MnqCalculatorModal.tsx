@@ -27,7 +27,6 @@ import {
   sizeByStop,
   sizeByTarget,
   type AccountPhase,
-  type ClcGrade,
   type Direction,
   type Instrument,
   type PropPreset,
@@ -608,12 +607,6 @@ export function MnqCalculatorModal({
       const result = cleanPnl > 0 ? "Win" : cleanPnl < 0 ? "Loss" : "Breakeven";
       const totalFee = fromSetup && ok && sOn && activeFee > 0 ? sOn.commission : 0;
 
-      const clcPayload = {
-        context: prefs.clcContext,
-        location: prefs.clcLocation,
-        confirmation: prefs.clcConfirmation,
-      };
-
       const mnqMeta: Record<string, unknown> = {
         source: "mnq_sizer",
         ts: now,
@@ -623,8 +616,6 @@ export function MnqCalculatorModal({
         tier,
         fee: activeFee,
         commission: totalFee,
-        clcGrade: prefs.clcGrade,
-        clc: clcPayload,
       };
       if (fromSetup && ok && sOn) {
         mnqMeta.entry = Number.isFinite(entry) ? entry : null;
@@ -640,8 +631,6 @@ export function MnqCalculatorModal({
       const extraPayload: Record<string, unknown> = {
         mnq: mnqMeta,
         entryTimePH,
-        clcGrade: prefs.clcGrade,
-        clc: clcPayload,
       };
 
       if (isLive && liveAccount) {
@@ -1269,46 +1258,6 @@ export function MnqCalculatorModal({
               </div>
             </div>
 
-            {/* C-L-C Pre-Trade Checklist + Grade */}
-            <div className="rounded-2xl border border-line p-3 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
-                  <span className="text-muted">C-L-C:</span>
-                  {(
-                    [
-                      ["clcContext", "Context"],
-                      ["clcLocation", "Location"],
-                      ["clcConfirmation", "Confirmation"],
-                    ] as const
-                  ).map(([k, label]) => (
-                    <label key={k} className="inline-flex cursor-pointer items-center gap-1.5">
-                      <input
-                        type="checkbox"
-                        className="h-3.5 w-3.5 accent-[var(--sage-deep)]"
-                        checked={prefs[k]}
-                        onChange={(e) => updatePrefs({ [k]: e.target.checked })}
-                      />
-                      <span>{label}</span>
-                    </label>
-                  ))}
-                </div>
-                <SegGroup
-                  label="Setup grade"
-                  value={prefs.clcGrade}
-                  options={[
-                    { value: "A+", label: "A+" },
-                    { value: "Forced", label: "Forced" },
-                  ]}
-                  onChange={(v) => updatePrefs({ clcGrade: v as ClcGrade })}
-                />
-              </div>
-              {!prefs.clcConfirmation && (
-                <p className="text-[11px] font-semibold" style={{ color: "var(--warn)" }}>
-                  Confirmation is unchecked — wait for orderflow confirmation before entering.
-                </p>
-              )}
-            </div>
-
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-muted">{altText}</span>
               <button type="button" className="font-semibold text-rose hover:underline disabled:opacity-40" disabled={!copyText} onClick={handleCopy}>
@@ -1322,31 +1271,14 @@ export function MnqCalculatorModal({
         {tab === "log" && (
           <div className="space-y-3.5">
             <section className="rounded-[24px] border border-line p-4 space-y-3" style={{ background: "var(--surface)" }}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-display text-lg">Log a result</h3>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {ok && sOn
-                      ? `${sOn.n} ${activeSpec.symbol}, stop ${fmtPts(sOn.stop)} pts, target ${fmtPts(sOn.tgt)} pts · ${prefs.clcGrade}`
-                      : "Set up a trade on the Size tab, or log any amount below."}
-                  </p>
-                </div>
-                <SegGroup
-                  label="Setup grade"
-                  value={prefs.clcGrade}
-                  options={[
-                    { value: "A+", label: "A+" },
-                    { value: "Forced", label: "Forced" },
-                  ]}
-                  onChange={(v) => updatePrefs({ clcGrade: v as ClcGrade })}
-                />
+              <div>
+                <h3 className="font-display text-lg">Log a result</h3>
+                <p className="mt-0.5 text-xs text-muted">
+                  {ok && sOn
+                    ? `${sOn.n} ${activeSpec.symbol}, stop ${fmtPts(sOn.stop)} pts, target ${fmtPts(sOn.tgt)} pts`
+                    : "Set up a trade on the Size tab, or log any amount below."}
+                </p>
               </div>
-
-              {!prefs.clcConfirmation && (
-                <div className="rounded-xl px-3 py-1.5 text-[11px] font-semibold" style={{ background: "color-mix(in srgb, var(--warn) 18%, var(--surface))", color: "var(--warn)" }}>
-                  C-L-C Confirmation unchecked — grade as Forced if entered early.
-                </div>
-              )}
 
               <div className="grid grid-cols-2 gap-3 tabular-nums">
                 <button

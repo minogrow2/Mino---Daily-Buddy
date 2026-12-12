@@ -13,7 +13,7 @@ import { TradeZellaView, type TradeViewRow } from "../analytics/TradeZellaView";
 import { MnqCalculatorModal } from "../mnq/MnqModalLazy";
 import { countedPL, dailyStats, equitySeries, tradingDay, type TradeRow } from "@/lib/trading/metrics";
 import { money, resolveColumns, type ColumnDef } from "@/lib/trading/columns";
-import { tradeImageIds } from "@/lib/trading/mnq";
+import { PHASE_LABELS, presetForBalance, tradeImageIds } from "@/lib/trading/mnq";
 import {
   DEFAULT_MNQ_PREFS,
   loadRemoteMnqStore,
@@ -198,6 +198,81 @@ export function AccountPage({ id }: { id: string }) {
       setError(e instanceof Error ? e.message : "Could not save the note.");
     }
   }
+  async function graduateToFunded() {
+    if (!account) return;
+    if (!(await ask(`Mark “${account.firm_name}” Eval as Passed and create a fresh Funded account with $0 P/L?`, "Graduate to Funded"))) return;
+    try {
+      const startBal = account.starting_balance > 0 ? account.starting_balance : account.account_size;
+      const preset = presetForBalance(startBal);
+      const baseLabel = account.account_label.replace(/\s*\(?(eval|evaluation)\)?/gi, "").trim();
+      const fundedLabel = baseLabel ? `${baseLabel} · Funded` : `${preset.label} Funded`;
+
+      fail((await sb.from("prop_accounts").update({ status: "passed" }).eq("id", id)).error);
+      await logEvent("status_change", "Passed Evaluation — graduated to Funded account");
+
+      const { data: created, error: createErr } = await sb
+        .from("prop_accounts")
+        .insert({
+          firm_name: account.firm_name,
+          account_label: fundedLabel,
+          account_type: account.account_type ?? "prop_firm",
+          currency: account.currency,
+          account_size: account.account_size,
+          starting_balance: startBal,
+          max_daily_loss: preset.fundedDailyLossLimit,
+          max_daily_loss_pct: null,
+          max_overall_loss: account.max_overall_loss ?? preset.rules.maxLoss,
+          max_overall_loss_pct: null,
+          drawdown_type: account.drawdown_type,
+          daily_loss_basis: "account_size",
+          include_floating: account.include_floating,
+          include_fees: true,
+          profit_target: preset.rules.fundedBufferTarget,
+          max_trades_per_day: account.max_trades_per_day ?? preset.rules.maxTradesPerDay,
+          reset_timezone: account.reset_timezone || "America/Chicago",
+          reset_time: account.reset_time || "17:00",
+          warn_low: account.warn_low,
+          warn_high: account.warn_high,
+          notes: account.notes,
+        })
+        .select("id")
+        .single();
+      fail(createErr);
+      const newId = created?.id ? String(created.id) : "";
+      if (!newId) return;
+
+      const fundedPrefs: MnqStrategyPrefs = {
+        ...mnqPrefs,
+        baseRisk: String(preset.evalBaseRisk),
+        fundedBaseRisk: String(preset.fundedBaseRisk),
+        overrideLockout: false,
+        balanceOffset: 0,
+        highOverride: null,
+        bestOverride: null,
+        rules: {
+          ...mnqPrefs.rules,
+          startBalance: startBal,
+          profitTarget: preset.rules.fundedBufferTarget,
+          maxLoss: account.max_overall_loss ?? preset.rules.maxLoss,
+          phase: "funded",
+          dailyLossLimit: preset.fundedDailyLossLimit,
+          dailyProfitCap: preset.rules.dailyProfitCap,
+          fundedBufferTarget: preset.rules.fundedBufferTarget,
+          minPostPayoutBuffer: preset.rules.minPostPayoutBuffer,
+          qualifyingDayMin: preset.rules.qualifyingDayMin,
+          qualifyingDaysTarget: preset.rules.qualifyingDaysTarget,
+        },
+      };
+      const nextStore: MnqStoreState = {
+        ...mnqStore,
+        byStrategy: { ...mnqStore.byStrategy, [`live:${newId}`]: fundedPrefs },
+      };
+      await saveRemoteMnqStore(nextStore);
+      router.push(`/goals/finance-trading/live/accounts/${newId}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not graduate account to Funded.");
+    }
+  }
   async function removeAccount() {
     if (!account) return;
     if (!(await ask(`Delete “${account.firm_name}” and all its trades, docs, and history? This can’t be undone.`))) return;
@@ -255,6 +330,7 @@ export function AccountPage({ id }: { id: string }) {
                 ← Live Trading
               </Link>
               <div className="flex flex-wrap items-center gap-2">
+                <span className="tag">{PHASE_LABELS[mnqPrefs.rules.phase]}</span>
                 <span className="tag">{accTypeLabel}</span>
                 <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize text-muted" style={{ background: "var(--surface-2)" }}>
                   {account.status}
@@ -593,6 +669,7 @@ export function AccountPage({ id }: { id: string }) {
                 onUnrealized={setUnrealized}
                 onConfirmBreach={confirmBreach}
                 onAddHistoryNote={addHistoryNote}
+                onGraduateToFunded={graduateToFunded}
               />
             )}
           </>
