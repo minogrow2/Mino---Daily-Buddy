@@ -33,11 +33,11 @@ const BOTTOM_LINKS = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/goals", label: "Goals", icon: "goals" },
   { href: "/journal", label: "Journal", icon: "journal" },
-  { href: "/mood", label: "Mood", icon: "mood" },
+  { href: "/calendar", label: "Calendar", icon: "calendar" },
 ];
 
 const MORE_LINKS = [
-  { href: "/calendar", label: "Calendar", icon: "calendar" },
+  { href: "/mood", label: "Mood", icon: "mood" },
   { href: "/goals/finance-trading", label: "Trading", icon: "trading" },
   { href: "/metime", label: "Me Time", icon: "metime" },
   { href: "/history", label: "History", icon: "history" },

@@ -214,7 +214,7 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
       ${calNavHtml}
     </section>
 
-    <!-- Day Page Header + Summary Chips -->
+    <!-- Day Header + Summary Chips -->
     <section class="card" id="day-panel">
       <div class="card-head">
         <div>
@@ -223,12 +223,77 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
         </div>
         ${moodObj ? `<span class="tag tag-rose">${esc(moodObj.label)}</span>` : ""}
       </div>
-      <div class="day-chips">
+      <div class="day-chips" style="margin-bottom:0">
         ${summaryChips.map((s) => `<span class="day-chip">${esc(s)}</span>`).join("")}
       </div>
+    </section>
 
-      <!-- Daily Checklist (always visible) -->
-      <div class="card-head mt8">
+    <!-- Mood & Explanation (before Daily Checklist, matching modern Calendar) -->
+    <section class="card">
+      <div class="card-head">
+        <h3>Mood</h3>
+        ${moodObj ? `<span class="tag tag-rose">${esc(moodObj.label)}</span>` : ""}
+      </div>
+      <div class="mood-grid">
+        ${MOODS.map((m) => {
+          const on = dayMood?.mood === m.key;
+          return `<form method="post" action="/classic/calendar">
+            <input type="hidden" name="act" value="mood_set">
+            ${hiddenState}
+            <input type="hidden" name="mood" value="${m.key}">
+            <button type="submit" class="mood-btn${on ? " on" : ""}">${moodIconSvg(m.icon, 18)}<span>${esc(m.label)}</span></button>
+          </form>`;
+        }).join("")}
+      </div>
+      ${moodHint ? `<p class="xs rose mt8">${esc(moodHint)}</p>` : ""}
+      ${dayMood?.html || dayMood?.note ? `<div class="rt-body mt8">${sanitizeRichHtml(dayMood.html || `<p>${esc(dayMood.note)}</p>`)}</div>` : ""}
+      <form method="post" action="/classic/calendar" class="mt8">
+        <input type="hidden" name="act" value="mood_note">
+        ${hiddenState}
+        <textarea name="note" class="inp" placeholder="What is behind this mood?">${esc(stripHtml(dayMood?.html || dayMood?.note || ""))}</textarea>
+        <div class="mt8"><button type="submit" class="btn btn-primary btn-sm">Save Note</button></div>
+      </form>
+    </section>
+
+    <!-- Photos -->
+    <section class="card">
+      <div class="card-head">
+        <h3>Photos</h3>
+        ${photos.length ? `<span class="tag">${photos.length}</span>` : ""}
+      </div>
+      ${
+        photos.length
+          ? `<div class="photo-grid mb8">${photos
+              .map((p) => {
+                const url = photoUrls[p.media_id];
+                if (!url) return "";
+                return `<div class="photo-card">
+                  <a href="${escAttr(url)}" target="_blank"><img src="${escAttr(url)}" alt="Day photo"></a>
+                  <form method="post" action="/classic/calendar" class="mt4" data-confirm="Remove this photo?">
+                    <input type="hidden" name="act" value="photo_del">
+                    ${hiddenState}
+                    <input type="hidden" name="media_id" value="${escAttr(p.media_id)}">
+                    <button type="submit" class="btn btn-xs btn-danger">Remove</button>
+                  </form>
+                </div>`;
+              })
+              .join("")}</div>`
+          : `<p class="muted small mb8">No photo for this day yet.</p>`
+      }
+      <details>
+        <summary>+ Add photo</summary>
+        <form method="post" action="/classic/calendar" enctype="multipart/form-data" class="mt8">
+          <input type="hidden" name="act" value="photo_add">
+          ${hiddenState}
+          <input type="file" name="photo" accept="image/*" required class="inp">
+          <div class="mt8"><button type="submit" class="btn btn-primary btn-sm">Upload Photo</button></div>
+        </form>
+      </details>
+    </section>
+
+    <!-- Daily Checklist (separate card) -->
+    <section class="card">
+      <div class="card-head">
         <h3>Daily Checklist</h3>
         <span class="tag tag-good">${coreDone}/${core.length}</span>
       </div>
@@ -251,10 +316,13 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
               .join("")}</ul>`
           : `<p class="muted small">No habits yet.</p>`
       }
+    </section>
 
-      ${
-        glowHabits.length
-          ? `<div class="card-head mt12">
+    ${
+      glowHabits.length
+        ? `<!-- Self Care (separate card) -->
+          <section class="card">
+            <div class="card-head">
               <h3>Self Care</h3>
               <span class="tag tag-rose">${glowHabits.filter((h) => checkedSet.has(h.id)).length}/${glowHabits.length}</span>
             </div>
@@ -272,12 +340,14 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
                   <span class="item-grow">${esc(h.title)}</span>
                 </li>`;
               })
-              .join("")}</ul>`
-          : ""
-      }
+              .join("")}</ul>
+          </section>`
+        : ""
+    }
 
-      <!-- Me Time (always visible) -->
-      <div class="card-head mt12">
+    <!-- Me Time (separate card) -->
+    <section class="card">
+      <div class="card-head">
         <h3>Me Time</h3>
         <span class="tag">${meKeys.size}/${ME_TIME.length}</span>
       </div>
@@ -295,7 +365,7 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
       </div>
     </section>
 
-    <!-- Tasks, Events & Manual Activities -->
+    <!-- Tasks (separate card) -->
     <section class="card">
       <div class="card-head">
         <h3>Tasks</h3>
@@ -338,8 +408,11 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
         <input name="title" type="text" placeholder="Add task for this day…" required class="inp" style="flex:1;min-width:130px">
         <button type="submit" class="btn btn-primary btn-sm">Add</button>
       </form>
+    </section>
 
-      <div class="card-head mt12">
+    <!-- Events (separate card) -->
+    <section class="card">
+      <div class="card-head">
         <h3>Events</h3>
         <span class="tag">${dayEvents.length}</span>
       </div>
@@ -370,8 +443,11 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
           <button type="submit" class="btn btn-sm">Add Event</button>
         </div>
       </form>
+    </section>
 
-      <div class="card-head mt12">
+    <!-- Activities (separate card) -->
+    <section class="card">
+      <div class="card-head">
         <h3>Activities</h3>
         <span class="tag">${manualActs.length}</span>
       </div>
@@ -409,53 +485,6 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
             <div class="field"><label class="lbl">Minutes</label><input name="minutes" type="number" min="0" value="30" class="inp"></div>
           </div>
           <button type="submit" class="btn btn-sage btn-sm">Log Activity</button>
-        </form>
-      </details>
-    </section>
-
-    <!-- Mood & Photos -->
-    <section class="card">
-      <h3 class="mb8">Mood &amp; Photos</h3>
-      <div class="mood-grid">
-        ${MOODS.map((m) => {
-          const on = dayMood?.mood === m.key;
-          return `<form method="post" action="/classic/calendar">
-            <input type="hidden" name="act" value="mood_set">
-            ${hiddenState}
-            <input type="hidden" name="mood" value="${m.key}">
-            <button type="submit" class="mood-btn${on ? " on" : ""}">${moodIconSvg(m.icon, 18)}<span>${esc(m.label)}</span></button>
-          </form>`;
-        }).join("")}
-      </div>
-      ${moodHint ? `<p class="xs rose mt8">${esc(moodHint)}</p>` : ""}
-      ${dayMood?.html || dayMood?.note ? `<div class="rt-body mt8">${sanitizeRichHtml(dayMood.html || `<p>${esc(dayMood.note)}</p>`)}</div>` : ""}
-      ${
-        photos.length
-          ? `<div class="photo-grid mt8">${photos
-              .map((p) => {
-                const url = photoUrls[p.media_id];
-                if (!url) return "";
-                return `<div class="photo-card">
-                  <a href="${escAttr(url)}" target="_blank"><img src="${escAttr(url)}" alt="Day photo"></a>
-                  <form method="post" action="/classic/calendar" class="mt4" data-confirm="Remove this photo?">
-                    <input type="hidden" name="act" value="photo_del">
-                    ${hiddenState}
-                    <input type="hidden" name="media_id" value="${escAttr(p.media_id)}">
-                    <button type="submit" class="btn btn-xs btn-danger">Remove</button>
-                  </form>
-                </div>`;
-              })
-              .join("")}</div>`
-          : ""
-      }
-      <details class="mt8">
-        <summary>${dayMood?.html || dayMood?.note ? "Edit mood note or add photo" : "+ Write mood note or add photo"}</summary>
-        <form method="post" action="/classic/calendar" enctype="multipart/form-data" class="mt8">
-          <input type="hidden" name="act" value="mood_note">
-          ${hiddenState}
-          <textarea name="note" class="inp" placeholder="What is behind this mood?">${esc(stripHtml(dayMood?.html || dayMood?.note || ""))}</textarea>
-          <div class="field mt8"><label class="lbl">Add photo</label><input type="file" name="photo" accept="image/*" class="inp"></div>
-          <button type="submit" class="btn btn-primary btn-sm">Save</button>
         </form>
       </details>
     </section>
@@ -655,13 +684,17 @@ export async function postCalendar(ctx: ClassicContext, fd: FormData): Promise<R
       const raw = fRaw(fd, "note");
       const { error } = await sb.from("day_moods").upsert({ day, html: simpleTextToRichHtml(raw), note: raw.trim() }, { onConflict: "user_id,day" });
       if (error) throw new Error(error.message);
+      return go("Note saved");
+    }
+    if (act === "photo_add") {
       const photo = fFile(fd, "photo");
       if (photo) {
         const mediaId = await uploadClassicImage(sb, userId, photo);
         const { data: ex } = await sb.from("mood_photos").select("position").eq("day", day).order("position", { ascending: false }).limit(1);
         await sb.from("mood_photos").insert({ day, media_id: mediaId, position: Number(ex?.[0]?.position ?? -1) + 1 });
+        return go("Photo uploaded");
       }
-      return go("Saved");
+      return go();
     }
     if (act === "photo_del") {
       const mediaId = fStr(fd, "media_id");
