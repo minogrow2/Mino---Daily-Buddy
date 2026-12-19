@@ -2,7 +2,15 @@ import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { GoalKey } from "@/lib/willow/constants";
 import { loadServerSettings } from "@/lib/classic/settings";
-import { classicRedirect, htmlResponse, renderClassicPage, verifySameOrigin } from "@/lib/classic/shell";
+import {
+  classicRedirect,
+  htmlResponse,
+  jsonAjaxResponse,
+  renderClassicPage,
+  renderFlashHtml,
+  verifySameOrigin,
+} from "@/lib/classic/shell";
+import { buildThemeStyleTag } from "@/lib/classic/styles";
 import type { ClassicContext, ClassicPageResult } from "@/lib/classic/types";
 
 import { postClassicLogin, renderClassicLogin } from "@/lib/classic/pages/login";
@@ -29,12 +37,17 @@ const STD_GOALS = new Set<Exclude<GoalKey, "trading">>(["ai", "glow", "tech", "m
 
 type RouteParams = { params: Promise<{ slug?: string[] }> };
 
+function isAjax(request: NextRequest): boolean {
+  return request.headers.get("x-classic-ajax") === "1";
+}
+
 async function buildContext(request: NextRequest, slug: string[]): Promise<ClassicContext | Response> {
   const sb = await createClient();
   const {
     data: { user },
   } = await sb.auth.getUser();
   if (!user) {
+    if (isAjax(request)) return jsonAjaxResponse({ redirect: "/login" });
     return classicRedirect(request.url, "/login");
   }
   const { settings, extra, moneyActive } = await loadServerSettings(sb);
@@ -120,10 +133,26 @@ async function dispatchGet(ctx: ClassicContext, slug: string[]): Promise<Classic
   };
 }
 
+function buildAjaxPayload(ctx: ClassicContext, page: ClassicPageResult, urlPath: string) {
+  const { isDark, sceneKey, styleCss } = buildThemeStyleTag(ctx.settings, ctx.pathname);
+  return {
+    ok: true,
+    title: `${page.title} — Willow`,
+    pathname: ctx.pathname,
+    url: urlPath,
+    main: page.body,
+    flash: renderFlashHtml(ctx.notice, ctx.error),
+    style: styleCss,
+    isDark,
+    sceneKey,
+  };
+}
+
 export async function GET(request: NextRequest, { params }: RouteParams) {
   const { slug = [] } = await params;
 
   if (slug.length === 1 && slug[0] === "login") {
+    if (isAjax(request)) return jsonAjaxResponse({ redirect: "/login" });
     return renderClassicLogin(request.nextUrl.searchParams.get("err"));
   }
 
@@ -132,6 +161,11 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
   try {
     const page = await dispatchGet(ctx, slug);
+    if (isAjax(request)) {
+      const qs = ctx.searchParams.toString();
+      const urlPath = qs ? `${ctx.pathname}?${qs}` : ctx.pathname;
+      return jsonAjaxResponse(buildAjaxPayload(ctx, page, urlPath));
+    }
     return htmlResponse(
       renderClassicPage({
         title: page.title,
@@ -145,6 +179,12 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     );
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Unexpected error loading page.";
+    if (isAjax(request)) {
+      return jsonAjaxResponse({
+        ok: false,
+        flash: renderFlashHtml(null, msg),
+      });
+    }
     return htmlResponse(
       renderClassicPage({
         title: "Error",
@@ -157,20 +197,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   }
 }
 
-export async function POST(request: NextRequest, { params }: RouteParams) {
-  if (!verifySameOrigin(request)) {
-    return new Response("Forbidden", { status: 403 });
-  }
-
-  const { slug = [] } = await params;
-  if (slug.length === 1 && slug[0] === "login") {
-    return postClassicLogin(request);
-  }
-
-  const ctx = await buildContext(request, slug);
-  if (ctx instanceof Response) return ctx;
-
-  const fd = await request.formData();
+async function dispatchPost(ctx: ClassicContext, slug: string[], fd: FormData): Promise<Response> {
   const [a, b, c, d, e] = slug;
 
   if (!a) return postHome(ctx, fd);
@@ -192,8 +219,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     if (b === "finance-trading") {
       if (!c) return postTradingHub(ctx, fd);
       if (c === "mnq") {
-        const res = await handleMnqPost(ctx, fd, `/goals/finance-trading/mnq${request.nextUrl.search}`);
-        return res ?? classicRedirect(request.url, "/goals/finance-trading/mnq");
+        const res = await handleMnqPost(ctx, fd, `/goals/finance-trading/mnq${ctx.request.nextUrl.search}`);
+        return res ?? classicRedirect(ctx.request.url, "/goals/finance-trading/mnq");
       }
       if (c === "analytics") return postTradingAnalytics(ctx, fd);
       if (c === "live") {
@@ -216,5 +243,91 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
   }
 
-  return classicRedirect(request.url, "/");
+  return classicRedirect(ctx.request.url, "/");
+}
+
+export async function POST(request: NextRequest, { params }: RouteParams) {
+  if (!verifySameOrigin(request)) {
+    return new Response("Forbidden", { status: 403 });
+  }
+
+  const { slug = [] } = await params;
+  if (slug.length === 1 && slug[0] === "login") {
+    return postClassicLogin(request);
+  }
+
+  const ctx = await buildContext(request, slug);
+  if (ctx instanceof Response) return ctx;
+
+  try {
+    const fd = await request.formData();
+    const res = await dispatchPost(ctx, slug, fd);
+
+    // Single-round-trip AJAX: resolve the 303 redirect in-process and return the updated <main> JSON immediately!
+    if (isAjax(request) && res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      if (loc) {
+        const targetUrl = new URL(loc, request.url);
+        const targetPath = targetUrl.pathname;
+        if (targetPath === "/login" || targetPath.startsWith("/auth/")) {
+          return jsonAjaxResponse({ redirect: targetPath + targetUrl.search });
+        }
+        // Refresh settings if this POST could have mutated user_settings (theme, colors, scenes, MNQ prefs, moneyActive)
+        const act = String(fd.get("act") ?? "");
+        const mayMutateSettings =
+          slug[0] === "settings" ||
+          act === "goal_scene" ||
+          act === "money_toggle" ||
+          act === "chat_journal_toggle" ||
+          act === "graduate_funded" ||
+          act === "acc_add" ||
+          act === "strat_add" ||
+          act.startsWith("mnq_");
+        const fresh = mayMutateSettings
+          ? await loadServerSettings(ctx.sb)
+          : { settings: ctx.settings, extra: ctx.extra, moneyActive: ctx.moneyActive };
+
+        const targetSlug = targetPath
+          .replace(/^\/classic\/?/, "")
+          .replace(/^\/+/, "")
+          .split("/")
+          .filter(Boolean)
+          .map((seg) => decodeURIComponent(seg));
+
+        const notice = targetUrl.searchParams.get("ok");
+        const error = targetUrl.searchParams.get("err");
+        // Keep clean URL without transient flash params for browser history
+        const cleanParams = new URLSearchParams(targetUrl.searchParams);
+        cleanParams.delete("ok");
+        cleanParams.delete("err");
+        const cleanQs = cleanParams.toString();
+        const cleanPath = targetSlug.length ? `/${targetSlug.join("/")}` : "/";
+        const nextUrl = cleanQs ? `${cleanPath}?${cleanQs}` : cleanPath;
+
+        const nextCtx: ClassicContext = {
+          ...ctx,
+          pathname: cleanPath,
+          searchParams: targetUrl.searchParams,
+          settings: fresh.settings,
+          extra: fresh.extra,
+          moneyActive: fresh.moneyActive,
+          notice,
+          error,
+        };
+        const page = await dispatchGet(nextCtx, targetSlug);
+        return jsonAjaxResponse(buildAjaxPayload(nextCtx, page, nextUrl));
+      }
+    }
+
+    return res;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Could not save change.";
+    if (isAjax(request)) {
+      return jsonAjaxResponse({
+        ok: false,
+        flash: renderFlashHtml(null, msg),
+      });
+    }
+    return classicRedirect(request.url, ctx.pathname, { err: msg });
+  }
 }

@@ -53,10 +53,8 @@ export async function renderSavings(ctx: ClassicContext): Promise<ClassicPageRes
             <input name="amount" type="number" min="1" step="1" required class="inp">
           </div>
         </div>
-        <div class="g2">
-          <div class="field"><label class="lbl">Date</label><input name="day" type="date" value="${today}" class="inp"></div>
-          <div class="field"><label class="lbl">Note</label><input name="note" placeholder="Optional note…" class="inp"></div>
-        </div>
+        <div class="field"><label class="lbl">Date</label><input name="day" type="date" value="${today}" class="inp"></div>
+        <div class="field"><label class="lbl">Note</label><input name="note" placeholder="Optional note…" class="inp"></div>
         <button type="submit" class="btn btn-primary btn-sm">Save Entry</button>
       </form>
     </section>

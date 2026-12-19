@@ -151,10 +151,8 @@ export async function renderTradingHub(ctx: ClassicContext): Promise<ClassicPage
         <form method="post" action="/classic/goals/finance-trading" class="mt8">
           <input type="hidden" name="act" value="ms_add">
           <div class="field"><label class="lbl">Title</label><input name="title" required class="inp"></div>
-          <div class="g2">
-            <div class="field"><label class="lbl">Horizon</label><select name="horizon" class="inp">${MILESTONE_HORIZONS.map((h) => `<option value="${escAttr(h)}">${esc(h)}</option>`).join("")}</select></div>
-            <div class="field"><label class="lbl">Due</label><input name="due_day" type="date" class="inp"></div>
-          </div>
+          <div class="field"><label class="lbl">Horizon</label><select name="horizon" class="inp">${MILESTONE_HORIZONS.map((h) => `<option value="${escAttr(h)}">${esc(h)}</option>`).join("")}</select></div>
+          <div class="field"><label class="lbl">Due Date</label><input name="due_day" type="date" class="inp"></div>
           <button type="submit" class="btn btn-primary btn-sm">Add</button>
         </form>
       </details>
@@ -168,10 +166,10 @@ export async function renderTradingHub(ctx: ClassicContext): Promise<ClassicPage
         <form method="post" action="/classic/goals/finance-trading" class="mt8">
           <input type="hidden" name="act" value="act_add">
           <div class="field"><label class="lbl">What did you do?</label><input name="title" required class="inp"></div>
-          <div class="g3">
+          <div class="field"><label class="lbl">Date</label><input name="day" type="date" value="${today}" class="inp"></div>
+          <div class="g2">
             <div class="field"><label class="lbl">Category</label><select name="category" class="inp">${ACTIVITY_CATEGORIES.map((c) => `<option value="${escAttr(c)}">${esc(c)}</option>`).join("")}</select></div>
-            <div class="field"><label class="lbl">Date</label><input name="day" type="date" value="${today}" class="inp"></div>
-            <div class="field"><label class="lbl">Min</label><input name="minutes" type="number" min="0" value="45" class="inp"></div>
+            <div class="field"><label class="lbl">Minutes</label><input name="minutes" type="number" min="0" value="45" class="inp"></div>
           </div>
           <button type="submit" class="btn btn-sage btn-sm">Log</button>
         </form>

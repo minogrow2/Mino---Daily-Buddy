@@ -59,7 +59,6 @@ export async function renderHome(ctx: ClassicContext): Promise<ClassicPageResult
     checksRes,
     tasksRes,
     eventsRes,
-    msRes,
     actsRes,
     moodsRes,
     photosRes,
@@ -74,7 +73,6 @@ export async function renderHome(ctx: ClassicContext): Promise<ClassicPageResult
     sb.from("habit_checks").select("day,habit_id").gte("day", wkFrom).lte("day", today),
     sb.from("tasks").select("id,day,title,done,priority,sort_order").gte("day", from).lte("day", to).order("sort_order"),
     sb.from("events").select("id,day,title,time_of_day").gte("day", from).lte("day", to),
-    sb.from("milestones").select("id,goal_id,title,due_day,done"),
     sb.from("activities").select("id,day,category,goal_id,title,minutes,offline,note,checklist,me_key").gte("day", from).lte("day", to),
     sb.from("day_moods").select("day,mood,note,html").gte("day", first).lte("day", last),
     sb.from("mood_photos").select("day,media_id,position").eq("day", today).order("position"),
@@ -438,12 +436,14 @@ export async function renderHome(ctx: ClassicContext): Promise<ClassicPageResult
               .join("")}</ul>`
           : `<p class="muted small mb8">No events scheduled today.</p>`
       }
-      <form method="post" action="/classic" class="row">
+      <form method="post" action="/classic" class="stack">
         <input type="hidden" name="act" value="event_add">
         <input type="hidden" name="day" value="${today}">
-        <input name="title" type="text" placeholder="Event title…" required class="inp" style="flex:1;min-width:120px">
-        <input name="time" type="time" class="inp" style="width:110px">
-        <button type="submit" class="btn btn-sm">Add</button>
+        <input name="title" type="text" placeholder="Event title…" required class="inp">
+        <div class="row">
+          <input name="time" type="time" class="inp" style="flex:1;min-width:120px">
+          <button type="submit" class="btn btn-sm">Add Event</button>
+        </div>
       </form>
     </section>
 
@@ -514,7 +514,6 @@ export async function renderHome(ctx: ClassicContext): Promise<ClassicPageResult
     </section>
   `;
 
-  void msRes;
   void moodOf;
   return { title: "Home", body };
 }

@@ -129,7 +129,7 @@ export async function renderLibrary(ctx: ClassicContext): Promise<ClassicPageRes
               <form method="post" action="/classic/library">
                 <input type="hidden" name="act" value="lib_status">
                 <input type="hidden" name="id" value="${escAttr(c.id)}">
-                <select name="status" class="inp" style="width:124px;padding:4px 6px;font-size:13px" onchange="this.form.submit()">
+                <select name="status" class="inp" style="width:146px;padding:6px 26px 6px 8px" data-autosubmit="1">
                   ${LIB_STATUS.map((s) => `<option value="${escAttr(s)}"${c.status === s ? " selected" : ""}>${esc(s)}</option>`).join("")}
                 </select>
               </form>

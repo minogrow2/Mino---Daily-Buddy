@@ -59,24 +59,29 @@ export type ShellOptions = {
   hideNav?: boolean;
 };
 
-/** Renders a complete Safari 12-safe HTML5 page for Willow Classic. */
+export function renderFlashHtml(notice?: string | null, error?: string | null): string {
+  return (
+    (error ? `<div class="flash flash-err" role="alert">${esc(error)}</div>` : "") +
+    (notice ? `<div class="flash flash-ok" role="status">${esc(notice)}</div>` : "")
+  );
+}
+
+/** Renders a complete Safari 12-safe HTML5 page for Willow Classic (iPhone 5s 320px). */
 export function renderClassicPage(opts: ShellOptions): string {
   const { isDark, sceneKey, styleCss } = buildThemeStyleTag(opts.settings, opts.pathname);
   const isActive = (href: string) =>
     href === "/" ? opts.pathname === "/" : opts.pathname === href || opts.pathname.startsWith(href + "/");
 
-  const flashHtml =
-    (opts.error ? `<div class="flash flash-err" role="alert">${esc(opts.error)}</div>` : "") +
-    (opts.notice ? `<div class="flash flash-ok" role="status">${esc(opts.notice)}</div>` : "");
+  const flashHtml = renderFlashHtml(opts.notice, opts.error);
 
   const navHtml = opts.hideNav
     ? ""
-    : `<nav class="bnav" aria-label="Main navigation">
+    : `<nav class="bnav" id="classic-bnav" aria-label="Main navigation">
         ${BOTTOM_LINKS.map(
           (l) =>
-            `<a href="${l.href}" class="bnav-item${isActive(l.href) ? " active" : ""}">${iconSvg(l.icon, 19)}<span>${esc(l.label)}</span></a>`,
+            `<a href="${l.href}" data-nav="${l.href}" class="bnav-item${isActive(l.href) ? " active" : ""}">${iconSvg(l.icon, 18)}<span>${esc(l.label)}</span></a>`,
         ).join("")}
-        <button type="button" class="bnav-item" id="more-open-btn" aria-controls="more-sheet">${iconSvg("more", 19)}<span>More</span></button>
+        <button type="button" class="bnav-item" id="more-open-btn" aria-controls="more-sheet">${iconSvg("more", 18)}<span>More</span></button>
       </nav>
       <div id="more-backdrop" class="sheet-bg" style="display:none"></div>
       <div id="more-sheet" class="sheet" style="display:none" role="dialog" aria-label="All sections">
@@ -84,10 +89,10 @@ export function renderClassicPage(opts: ShellOptions): string {
           <strong>All Sections</strong>
           <button type="button" class="btn btn-sm" id="more-close-btn">Close</button>
         </div>
-        <div class="more-grid">
+        <div class="more-grid" id="classic-more-grid">
           ${MORE_LINKS.map(
             (l) =>
-              `<a href="${l.href}" class="more-tile${isActive(l.href) ? " active" : ""}">${iconSvg(l.icon, 20)}<span>${esc(l.label)}</span></a>`,
+              `<a href="${l.href}" data-nav="${l.href}" class="more-tile${isActive(l.href) ? " active" : ""}">${iconSvg(l.icon, 19)}<span>${esc(l.label)}</span></a>`,
           ).join("")}
         </div>
         <div class="sheet-foot">
@@ -101,10 +106,6 @@ export function renderClassicPage(opts: ShellOptions): string {
     ? ""
     : `<header class="topbar">
         <a href="/" class="brand">Willow</a>
-        <div class="topbar-r">
-          <a href="/goals/finance-trading" class="top-pill">Trading</a>
-          <a href="/settings" class="top-pill">Settings</a>
-        </div>
       </header>`;
 
   return `<!DOCTYPE html>
@@ -116,18 +117,19 @@ export function renderClassicPage(opts: ShellOptions): string {
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Willow">
   <title>${esc(opts.title)} — Willow</title>
-  <link rel="stylesheet" href="/classic/assets/classic.css">
-  <style>${styleCss}</style>
+  <link rel="stylesheet" href="/classic/assets/classic.css?v=2">
+  <style id="classic-theme-style">${styleCss}</style>
 </head>
 <body>
+  <div id="classic-bar" aria-hidden="true"></div>
   <div id="scene" aria-hidden="true"><div id="scene-scrim"></div></div>
   <div class="wrap">
     ${topbarHtml}
-    ${flashHtml}
-    <main class="main">${opts.body}</main>
+    <div id="classic-flash">${flashHtml}</div>
+    <main class="main" id="classic-main">${opts.body}</main>
   </div>
   ${navHtml}
-  <script src="/classic/assets/classic.js"></script>
+  <script src="/classic/assets/classic.js?v=2"></script>
 </body>
 </html>`;
 }
@@ -137,6 +139,16 @@ export function htmlResponse(html: string, status = 200): Response {
     status,
     headers: {
       "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store, must-revalidate",
+    },
+  });
+}
+
+export function jsonAjaxResponse(payload: Record<string, unknown>, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store, must-revalidate",
     },
   });

@@ -57,17 +57,15 @@ export async function renderJournal(ctx: ClassicContext): Promise<ClassicPageRes
         <form method="post" action="/classic/journal" class="mt8">
           <input type="hidden" name="act" value="save">
           <input type="hidden" name="id" value="${escAttr(editing?.id ?? "")}">
-          <div class="g2">
-            <div class="field">
-              <label class="lbl">Date</label>
-              <input name="day" type="date" value="${escAttr(editing?.day ?? today)}" class="inp">
-            </div>
-            <div class="field">
-              <label class="lbl">Type</label>
-              <select name="type" class="inp">
-                ${JOURNAL_TYPES.map(([k, lbl]) => `<option value="${k}"${(editing?.type ?? "daily") === k ? " selected" : ""}>${esc(lbl)}</option>`).join("")}
-              </select>
-            </div>
+          <div class="field">
+            <label class="lbl">Date</label>
+            <input name="day" type="date" value="${escAttr(editing?.day ?? today)}" class="inp">
+          </div>
+          <div class="field">
+            <label class="lbl">Type</label>
+            <select name="type" class="inp">
+              ${JOURNAL_TYPES.map(([k, lbl]) => `<option value="${k}"${(editing?.type ?? "daily") === k ? " selected" : ""}>${esc(lbl)}</option>`).join("")}
+            </select>
           </div>
           <div class="field">
             <label class="lbl">Title</label>

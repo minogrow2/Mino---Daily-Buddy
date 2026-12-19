@@ -187,8 +187,8 @@ export function renderMnqCalculatorSection(params: {
         <p class="xs muted mt8">Use pre-set OCO bracket. Move SL to BE only at +1R or clear opposing absorption.</p>
       </div>
 
-      <!-- Interactive Sizing Controls (instant ES5) -->
-      <div class="g3">
+      <!-- Interactive Sizing Controls (instant ES5, 320px-safe 2-col rows) -->
+      <div class="g2">
         <div class="field">
           <label class="lbl">Side</label>
           <select id="mnq-dir" class="inp">
@@ -203,6 +203,9 @@ export function renderMnqCalculatorSection(params: {
             <option value="NQ"${prefs.instrument === "NQ" ? " selected" : ""}>NQ ($20/pt)</option>
           </select>
         </div>
+      </div>
+
+      <div class="g2">
         <div class="field">
           <label class="lbl">Target R:R</label>
           <select id="mnq-rr" class="inp">
@@ -210,9 +213,6 @@ export function renderMnqCalculatorSection(params: {
             <option value="1.5"${prefs.rr === 1.5 ? " selected" : ""}>1.5R</option>
           </select>
         </div>
-      </div>
-
-      <div class="g2">
         <div class="field">
           <label class="lbl">Entry Mode</label>
           <select id="mnq-mode" class="inp">
@@ -220,13 +220,13 @@ export function renderMnqCalculatorSection(params: {
             <option value="price"${prefs.mode === "price" ? " selected" : ""}>Stop by Price</option>
           </select>
         </div>
+      </div>
+
+      <div class="g2">
         <div class="field">
           <label class="lbl">Entry Price</label>
           <input id="mnq-entry" type="number" step="0.25" value="${escAttr(prefs.entry)}" class="inp">
         </div>
-      </div>
-
-      <div class="g2">
         <div class="field" id="mnq-stop-pts-wrap"${prefs.mode === "price" ? ' style="display:none"' : ""}>
           <label class="lbl">Stop (pts)</label>
           <input id="mnq-stop-pts" type="number" step="0.25" min="0.25" value="${escAttr(prefs.stopPts)}" class="inp">
@@ -235,10 +235,11 @@ export function renderMnqCalculatorSection(params: {
           <label class="lbl">Stop Price</label>
           <input id="mnq-stop-price" type="number" step="0.25" value="${escAttr(prefs.stopPrice)}" class="inp">
         </div>
-        <div class="field">
-          <label class="lbl">Base Risk ($)</label>
-          <input id="mnq-base-risk" type="number" step="5" min="10" value="${defaultRisk}" class="inp">
-        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Base Risk ($)</label>
+        <input id="mnq-base-risk" type="number" step="5" min="10" value="${defaultRisk}" class="inp">
       </div>
 
       <div class="row mb8">
@@ -295,17 +296,15 @@ export function renderMnqCalculatorSection(params: {
                     <input id="mnq-log-pl" name="pl" type="number" step="0.01" required class="inp" placeholder="e.g. 380 or -200">
                   </div>
                 </div>
-                <div class="g2">
-                  <div class="field"><label class="lbl">Date</label><input name="trade_date" type="date" value="${todayYMD()}" class="inp"></div>
-                  <div class="field">
-                    <label class="lbl">Session</label>
-                    <select name="session" class="inp">
-                      <option value="New York">New York</option>
-                      <option value="London">London</option>
-                      <option value="Asian">Asian</option>
-                      <option value="Sydney">Sydney</option>
-                    </select>
-                  </div>
+                <div class="field"><label class="lbl">Date</label><input name="trade_date" type="date" value="${todayYMD()}" class="inp"></div>
+                <div class="field">
+                  <label class="lbl">Session</label>
+                  <select name="session" class="inp">
+                    <option value="New York">New York</option>
+                    <option value="London">London</option>
+                    <option value="Asian">Asian</option>
+                    <option value="Sydney">Sydney</option>
+                  </select>
                 </div>
                 <button type="submit" class="btn btn-primary btn-sm">Log Trade to ${logTarget.scope === "live" ? "Account" : "Strategy"}</button>
               </form>

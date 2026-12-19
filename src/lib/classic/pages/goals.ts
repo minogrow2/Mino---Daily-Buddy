@@ -135,10 +135,8 @@ export async function renderGoalDetail(ctx: ClassicContext, goalKey: Exclude<Goa
           <summary>+ Log AI session</summary>
           <form method="post" action="${postUrl}" class="mt8">
             <input type="hidden" name="act" value="ai_session_add">
-            <div class="g2">
-              <div class="field"><label class="lbl">Date</label><input name="day" type="date" value="${today}" class="inp"></div>
-              <div class="field"><label class="lbl">Minutes</label><input name="minutes" type="number" min="0" value="45" class="inp"></div>
-            </div>
+            <div class="field"><label class="lbl">Date</label><input name="day" type="date" value="${today}" class="inp"></div>
+            <div class="field"><label class="lbl">Minutes</label><input name="minutes" type="number" min="0" value="45" class="inp"></div>
             <div class="field"><label class="lbl">Explored</label><input name="explored" required class="inp"></div>
             <div class="field"><label class="lbl">Learned</label><input name="learned" class="inp"></div>
             <div class="field"><label class="lbl">Configured</label><input name="configured" class="inp"></div>
@@ -223,8 +221,8 @@ export async function renderGoalDetail(ctx: ClassicContext, goalKey: Exclude<Goa
         </div>
         <form method="post" action="${postUrl}" class="mb8">
           <input type="hidden" name="act" value="sleep_save">
-          <div class="g3">
-            <div class="field"><label class="lbl">Day</label><input name="day" type="date" value="${today}" class="inp"></div>
+          <div class="field"><label class="lbl">Day</label><input name="day" type="date" value="${today}" class="inp"></div>
+          <div class="g2">
             <div class="field"><label class="lbl">Hours</label><input name="hours" type="number" min="0" max="24" value="${todaySleep ? Math.floor(todaySleep.minutes / 60) : 7}" class="inp"></div>
             <div class="field"><label class="lbl">Min</label><input name="mins" type="number" min="0" max="59" value="${todaySleep ? todaySleep.minutes % 60 : 30}" class="inp"></div>
           </div>
@@ -289,22 +287,27 @@ export async function renderGoalDetail(ctx: ClassicContext, goalKey: Exclude<Goa
             <button type="submit" class="btn btn-sm">Save Order</button>
           </form>
         </details>
-        <ul class="list">
-          ${orders.length ? orders.map((o) => `<li class="item">
-            <div class="item-grow">
-              <div><strong>${esc(o.item)}</strong></div>
-              <div class="xs muted">${esc(o.store || "—")} · ${esc(o.status)}</div>
-            </div>
-            <form method="post" action="${postUrl}" class="row">
-              <input type="hidden" name="act" value="order_status">
-              <input type="hidden" name="id" value="${escAttr(o.id)}">
-              <select name="status" class="inp" style="width:104px;padding:4px 6px;font-size:13px" onchange="this.form.submit()">
-                ${ORDER_STATUS.map((s) => `<option value="${s}"${o.status === s ? " selected" : ""}>${s}</option>`).join("")}
-              </select>
-            </form>
-            <form method="post" action="${postUrl}"><input type="hidden" name="act" value="order_del"><input type="hidden" name="id" value="${escAttr(o.id)}"><button type="submit" class="btn btn-ghost btn-xs">&times;</button></form>
-          </li>`).join("") : `<li class="item muted small">No clothing orders.</li>`}
-        </ul>
+        ${
+          orders.length
+            ? orders
+                .map(
+                  (o) => `<div class="scrap">
+                    <div class="between mb4">
+                      <div><strong>${esc(o.item)}</strong><div class="xs muted">${esc(o.store || "—")}</div></div>
+                      <form method="post" action="${postUrl}"><input type="hidden" name="act" value="order_del"><input type="hidden" name="id" value="${escAttr(o.id)}"><button type="submit" class="btn btn-ghost btn-xs">&times;</button></form>
+                    </div>
+                    <form method="post" action="${postUrl}">
+                      <input type="hidden" name="act" value="order_status">
+                      <input type="hidden" name="id" value="${escAttr(o.id)}">
+                      <select name="status" class="inp" data-autosubmit="1">
+                        ${ORDER_STATUS.map((s) => `<option value="${s}"${o.status === s ? " selected" : ""}>${s}</option>`).join("")}
+                      </select>
+                    </form>
+                  </div>`,
+                )
+                .join("")
+            : `<p class="muted small">No clothing orders.</p>`
+        }
       </section>
     `;
   } else if (goalKey === "cs") {
@@ -431,13 +434,11 @@ export async function renderGoalDetail(ctx: ClassicContext, goalKey: Exclude<Goa
         <form method="post" action="${postUrl}" class="mt8">
           <input type="hidden" name="act" value="ms_add">
           <div class="field"><label class="lbl">Title</label><input name="title" required class="inp"></div>
-          <div class="g2">
-            <div class="field">
-              <label class="lbl">Horizon</label>
-              <select name="horizon" class="inp">${HORIZONS.map((h) => `<option value="${h}">${h}</option>`).join("")}</select>
-            </div>
-            <div class="field"><label class="lbl">Due date</label><input name="due_day" type="date" class="inp"></div>
+          <div class="field">
+            <label class="lbl">Horizon</label>
+            <select name="horizon" class="inp">${HORIZONS.map((h) => `<option value="${h}">${h}</option>`).join("")}</select>
           </div>
+          <div class="field"><label class="lbl">Due date</label><input name="due_day" type="date" class="inp"></div>
           <button type="submit" class="btn btn-primary btn-sm">Add Milestone</button>
         </form>
       </details>
@@ -483,11 +484,13 @@ export async function renderGoalDetail(ctx: ClassicContext, goalKey: Exclude<Goa
     <!-- Activity Log -->
     <section class="card">
       <div class="card-head"><h2>Activity Log</h2><span class="tag">${activities.length}</span></div>
-      <form method="post" action="${postUrl}" class="row mb8">
+      <form method="post" action="${postUrl}" class="stack mb8">
         <input type="hidden" name="act" value="work_log">
-        <input name="title" placeholder="What did you work on?" required class="inp" style="flex:1;min-width:130px">
-        <input name="minutes" type="number" min="0" placeholder="Min" class="inp" style="width:74px">
-        <button type="submit" class="btn btn-sage btn-sm">Log</button>
+        <input name="title" placeholder="What did you work on?" required class="inp">
+        <div class="row">
+          <input name="minutes" type="number" min="0" placeholder="Minutes" class="inp" style="flex:1;min-width:90px">
+          <button type="submit" class="btn btn-sage btn-sm">Log</button>
+        </div>
       </form>
       <ul class="list">
         ${activities.slice(0, 15).map((a) => `<li class="item">

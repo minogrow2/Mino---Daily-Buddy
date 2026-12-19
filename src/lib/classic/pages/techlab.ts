@@ -63,7 +63,7 @@ export async function renderTechLab(ctx: ClassicContext): Promise<ClassicPageRes
           <form method="post" action="/classic/techlab">
             <input type="hidden" name="act" value="proj_stage">
             <input type="hidden" name="id" value="${escAttr(selected.id)}">
-            <select name="status" class="inp" style="width:140px;padding:5px 8px;font-size:14px" onchange="this.form.submit()">
+            <select name="status" class="inp" style="width:146px;padding:6px 26px 6px 8px" data-autosubmit="1">
               ${TECH_STAGES.map((st) => `<option value="${escAttr(st)}"${selected.status === st ? " selected" : ""}>${esc(st)}</option>`).join("")}
             </select>
           </form>
