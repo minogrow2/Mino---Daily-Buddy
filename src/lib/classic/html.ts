@@ -19,7 +19,7 @@ export function safeClassicUrl(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const s = raw.trim();
   if (!s) return null;
-  if (s.startsWith("/classic/img?") || s.startsWith("/img/")) return s;
+  if (s.startsWith("/_next/image?") || s.startsWith("/img/")) return s;
   try {
     const u = new URL(s);
     return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;

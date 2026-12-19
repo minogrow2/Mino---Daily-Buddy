@@ -11,7 +11,7 @@ import {
   replayStrategyTrades,
   tradeImageIds,
 } from "@/lib/trading/mnq";
-import { ACCOUNT_TYPE_LABEL, type Account, type AccountType } from "@/components/trading/live/useLiveData";
+import type { Account, AccountType } from "@/components/trading/live/useLiveData";
 import { esc, escAttr, simpleTextToRichHtml } from "../html";
 import { deleteClassicMedia, resolveClassicMediaUrls, uploadClassicImage } from "../media";
 import { mnqPrefsForPreset, readMnqPrefsFromExtra, saveServerMnqPrefs } from "../settings";
@@ -25,6 +25,12 @@ import {
   type ClassicTradeRow,
 } from "./trading-tradezella";
 import { renderAccountDocsTab } from "./trading-docs";
+
+const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
+  prop_firm: "Prop Firm",
+  demo: "Demo · Forward",
+  personal_live: "Personal Live",
+};
 
 /* ---------- /goals/finance-trading/live ---------- */
 

@@ -161,11 +161,13 @@ export function classicRedirect(
 /** Verifies same-origin Origin / Referer on POST requests to prevent cross-site form forgery. */
 export function verifySameOrigin(request: Request): boolean {
   const host = request.headers.get("host");
-  if (!host) return false;
+  const fwdHost = request.headers.get("x-forwarded-host");
+  const allowed = new Set([host, fwdHost].filter(Boolean));
+  if (!allowed.size) return false;
   const origin = request.headers.get("origin");
   if (origin) {
     try {
-      return new URL(origin).host === host;
+      return allowed.has(new URL(origin).host);
     } catch {
       return false;
     }
@@ -173,7 +175,7 @@ export function verifySameOrigin(request: Request): boolean {
   const referer = request.headers.get("referer");
   if (referer) {
     try {
-      return new URL(referer).host === host;
+      return allowed.has(new URL(referer).host);
     } catch {
       return false;
     }

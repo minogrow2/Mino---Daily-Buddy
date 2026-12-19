@@ -1,5 +1,5 @@
-import type { NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_SETTINGS } from "@/lib/willow/settings";
 import { esc } from "../html";
 import { classicRedirect, htmlResponse, renderClassicPage } from "../shell";
@@ -45,10 +45,32 @@ export async function postClassicLogin(request: NextRequest): Promise<Response> 
   if (!email || !password) {
     return classicRedirect(request.url, "/login", { err: "Please enter your email and password." });
   }
-  const sb = await createClient();
+
+  const dest = request.nextUrl.clone();
+  dest.pathname = "/";
+  dest.search = "";
+  const redirectRes = NextResponse.redirect(dest, { status: 303 });
+
+  const sb = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            redirectRes.cookies.set(name, value, options);
+          });
+        },
+      },
+    },
+  );
+
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) {
     return classicRedirect(request.url, "/login", { err: error.message });
   }
-  return classicRedirect(request.url, "/");
+  return redirectRes;
 }

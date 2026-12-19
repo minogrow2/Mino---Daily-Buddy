@@ -55,7 +55,6 @@ export async function proxy(request: NextRequest) {
     path === "/login" ||
     path.startsWith("/auth/") ||
     path.startsWith("/classic/assets/") ||
-    path === "/classic/img" ||
     path === "/classic/login";
 
   if (!user && !isPublic) {
@@ -91,7 +90,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!_next/static|_next/image|classic/assets|classic/img|favicon.ico|img/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+      source: "/((?!_next/static|_next/image|classic/assets|favicon.ico|img/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
       missing: [{ type: "header", key: "next-router-prefetch" }],
     },
   ],

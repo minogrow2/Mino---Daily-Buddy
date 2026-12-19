@@ -5,9 +5,7 @@ const MAX_BYTES = 10 * 1024 * 1024;
 const URL_LIFE_S = 60 * 60 * 6;
 
 /**
- * Resolves private Supabase Storage media IDs to Safari 12-safe URLs.
- * - JPEG / PNG / GIF -> direct signed Supabase Storage URL
- * - WebP -> /classic/img?media=<id> (transcoded to JPEG server-side via sharp)
+ * Resolves private Supabase Storage media IDs to signed URLs.
  */
 export async function resolveClassicMediaUrls(
   sb: SupabaseClient,
@@ -19,36 +17,24 @@ export async function resolveClassicMediaUrls(
 
   const { data: rows } = await sb
     .from("media")
-    .select("id,storage_path,mime_type")
+    .select("id,storage_path")
     .in("id", unique);
   if (!rows?.length) return out;
 
-  const directRows: { id: string; storage_path: string }[] = [];
-  for (const r of rows as { id: string; storage_path: string; mime_type: string | null }[]) {
-    const isWebp =
-      r.mime_type === "image/webp" || r.storage_path.toLowerCase().endsWith(".webp");
-    if (isWebp) {
-      out[r.id] = `/classic/img?media=${encodeURIComponent(r.id)}`;
-    } else {
-      directRows.push(r);
-    }
-  }
-
-  if (directRows.length) {
-    const { data: signed } = await sb.storage
-      .from("media")
-      .createSignedUrls(
-        directRows.map((r) => r.storage_path),
-        URL_LIFE_S,
-      );
-    const byPath = new Map<string, string>();
-    signed?.forEach((d) => {
-      if (d.path && d.signedUrl) byPath.set(d.path, d.signedUrl);
-    });
-    for (const r of directRows) {
-      const url = byPath.get(r.storage_path);
-      if (url) out[r.id] = url;
-    }
+  const list = rows as { id: string; storage_path: string }[];
+  const { data: signed } = await sb.storage
+    .from("media")
+    .createSignedUrls(
+      list.map((r) => r.storage_path),
+      URL_LIFE_S,
+    );
+  const byPath = new Map<string, string>();
+  signed?.forEach((d) => {
+    if (d.path && d.signedUrl) byPath.set(d.path, d.signedUrl);
+  });
+  for (const r of list) {
+    const url = byPath.get(r.storage_path);
+    if (url) out[r.id] = url;
   }
 
   return out;
@@ -106,7 +92,10 @@ export async function deleteClassicMedia(sb: SupabaseClient, id: string): Promis
   await sb.from("media").delete().eq("id", id);
 }
 
-/** Rewrites static /img/willow/*.webp and /img/ft/*.webp to JPEG for Safari 12. */
+/**
+ * Rewrites static /img/willow/*.webp and /img/ft/*.webp through Next.js /_next/image,
+ * which negotiates image/jpeg automatically for Safari 12 (when Accept lacks image/webp).
+ */
 export function classicStaticImg(path: string, width: 384 | 640 = 640): string {
-  return `/classic/img?src=${encodeURIComponent(path)}&w=${width}`;
+  return `/_next/image?url=${encodeURIComponent(path)}&w=${width}&q=75`;
 }
