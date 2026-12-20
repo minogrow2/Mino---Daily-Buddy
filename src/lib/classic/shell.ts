@@ -74,7 +74,7 @@ export function renderClassicPage(opts: ShellOptions): string {
 
   const flashHtml = renderFlashHtml(opts.notice, opts.error);
 
-  const navHtml = opts.hideNav
+  const bnavHtml = opts.hideNav
     ? ""
     : `<nav class="bnav" id="classic-bnav" aria-label="Main navigation">
         ${BOTTOM_LINKS.map(
@@ -82,8 +82,11 @@ export function renderClassicPage(opts: ShellOptions): string {
             `<a href="${l.href}" data-nav="${l.href}" class="bnav-item${isActive(l.href) ? " active" : ""}">${iconSvg(l.icon, 18)}<span>${esc(l.label)}</span></a>`,
         ).join("")}
         <button type="button" class="bnav-item" id="more-open-btn" aria-controls="more-sheet">${iconSvg("more", 18)}<span>More</span></button>
-      </nav>
-      <div id="more-backdrop" class="sheet-bg" style="display:none"></div>
+      </nav>`;
+
+  const moreSheetHtml = opts.hideNav
+    ? ""
+    : `<div id="more-backdrop" class="sheet-bg" style="display:none"></div>
       <div id="more-sheet" class="sheet" style="display:none" role="dialog" aria-label="All sections">
         <div class="sheet-head">
           <strong>All Sections</strong>
@@ -117,19 +120,24 @@ export function renderClassicPage(opts: ShellOptions): string {
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Willow">
   <title>${esc(opts.title)} — Willow</title>
-  <link rel="stylesheet" href="/classic/assets/classic.css?v=2">
+  <link rel="stylesheet" href="/classic/assets/classic.css?v=3">
   <style id="classic-theme-style">${styleCss}</style>
 </head>
 <body>
   <div id="classic-bar" aria-hidden="true"></div>
   <div id="scene" aria-hidden="true"><div id="scene-scrim"></div></div>
-  <div class="wrap">
-    ${topbarHtml}
-    <div id="classic-flash">${flashHtml}</div>
-    <main class="main" id="classic-main">${opts.body}</main>
+  <div id="classic-app">
+    <div id="classic-scroll">
+      <div class="wrap">
+        ${topbarHtml}
+        <div id="classic-flash">${flashHtml}</div>
+        <main class="main" id="classic-main">${opts.body}</main>
+      </div>
+    </div>
+    ${bnavHtml}
   </div>
-  ${navHtml}
-  <script src="/classic/assets/classic.js?v=2"></script>
+  ${moreSheetHtml}
+  <script src="/classic/assets/classic.js?v=3"></script>
 </body>
 </html>`;
 }

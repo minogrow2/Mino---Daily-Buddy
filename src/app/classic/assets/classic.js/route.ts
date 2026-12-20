@@ -284,7 +284,33 @@ const CLASSIC_JS = String.raw`(function () {
   }
   initWidgets();
 
-  /* 6. Apply AJAX JSON payload cleanly without full page reload */
+  /* 6. Scroll container helpers (#classic-scroll locked app-shell) & AJAX payload swap */
+  function getScroller() { return byId("classic-scroll"); }
+  function getScrollY() {
+    var sc = getScroller();
+    return sc ? sc.scrollTop : (window.pageYOffset || document.documentElement.scrollTop || 0);
+  }
+  function setScrollY(y) {
+    var sc = getScroller();
+    if (sc) sc.scrollTop = y;
+    else window.scrollTo(0, y);
+  }
+  function scrollToEl(el) {
+    if (!el) return;
+    var sc = getScroller();
+    if (sc) {
+      var top = 0;
+      var cur = el;
+      while (cur && cur !== sc) {
+        top += cur.offsetTop || 0;
+        cur = cur.offsetParent;
+      }
+      sc.scrollTop = Math.max(0, top - 8);
+    } else if (el.scrollIntoView) {
+      el.scrollIntoView();
+    }
+  }
+
   function applyAjaxPayload(data, opts) {
     if (!data) return false;
     if (data.redirect) {
@@ -329,12 +355,11 @@ const CLASSIC_JS = String.raw`(function () {
     initWidgets();
 
     if (opts && opts.keepScroll) {
-      window.scrollTo(0, opts.scrollY || 0);
+      setScrollY(opts.scrollY || 0);
     } else if (opts && opts.scrollToId) {
-      var target = byId(opts.scrollToId);
-      if (target && target.scrollIntoView) target.scrollIntoView();
+      scrollToEl(byId(opts.scrollToId));
     } else if (opts && opts.scrollTop) {
-      window.scrollTo(0, 0);
+      setScrollY(0);
     }
     return true;
   }
@@ -484,7 +509,7 @@ const CLASSIC_JS = String.raw`(function () {
           var data = JSON.parse(xhr.responseText);
           var curPath = window.location.pathname;
           var changedPage = typeof data.pathname === "string" && data.pathname !== curPath;
-          var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+          var scrollY = getScrollY();
           if (
             applyAjaxPayload(
               data,
@@ -570,7 +595,7 @@ const CLASSIC_JS = String.raw`(function () {
     var samePath = a.pathname === window.location.pathname;
     var scrollToDay = samePath && a.getAttribute("data-pick-day") === "1";
     var keepScroll = samePath && !scrollToDay && (href.indexOf("trade=") !== -1 || href.indexOf("page=") !== -1 || href.indexOf("m=") !== -1 || href.indexOf("y=") !== -1 || href.indexOf("mode=") !== -1);
-    var savedY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var savedY = getScrollY();
 
     ajaxNavigate(href, {
       push: true,
@@ -580,6 +605,12 @@ const CLASSIC_JS = String.raw`(function () {
       scrollTop: !keepScroll && !scrollToDay
     });
   });
+
+  /* Prevent dragging the bottom bar or backdrop from rubber-banding Safari 12 viewport */
+  var bnavEl = byId("classic-bnav");
+  function stopBgDrag(e) { e.preventDefault(); }
+  if (bnavEl) bnavEl.addEventListener("touchmove", stopBgDrag, { passive: false });
+  if (moreBg) moreBg.addEventListener("touchmove", stopBgDrag, { passive: false });
 
   /* Browser Back / Forward support */
   window.addEventListener("popstate", function () {

@@ -89,15 +89,15 @@ html[data-theme="dark"] {
 html, body {
   margin: 0;
   padding: 0;
-  min-height: 100%;
-  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   background: var(--bg);
   color: var(--fg);
   font-family: -apple-system, "SF Pro Rounded", "Helvetica Neue", Arial, sans-serif;
   font-size: 14px;
   line-height: 1.44;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
 }
 
 a { color: var(--rose); text-decoration: none; }
@@ -144,14 +144,35 @@ html[data-theme="dark"] #scene-scrim {
   background: linear-gradient(180deg, rgba(24, 20, 18, 0.28) 0%, rgba(24, 20, 18, 0.72) 72%);
 }
 
+/* Locked full-viewport flex shell: prevents iOS 12 Safari portrait bottom-bar scroll drift */
+#classic-app {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+#classic-scroll {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
 /* Main container sized cleanly for iPhone 5s (320px wide) */
 .wrap {
   position: relative;
-  z-index: 1;
   width: 100%;
   max-width: 540px;
+  min-height: calc(100% + 1px);
   margin: 0 auto;
-  padding: 6px 8px 74px 8px;
+  padding: 6px 8px 18px 8px;
 }
 
 .topbar {
@@ -860,18 +881,21 @@ textarea.inp { min-height: 76px; resize: vertical; }
 .scene-tile.on { border-color: var(--rose); background: var(--pink-soft); }
 .scene-tile img { display: block; width: 100%; height: 58px; object-fit: cover; border-radius: 7px; margin-bottom: 4px; }
 
-/* Compact Bottom Navigation Bar for 320x568 iPhone 5s */
+/* Compact Bottom Navigation Bar pinned as flex footer inside #classic-app (never floats on iOS 12 portrait scroll!) */
 .bnav {
-  position: fixed;
-  left: 0; right: 0; bottom: 0;
+  position: relative;
+  flex: 0 0 auto;
+  flex-shrink: 0;
   z-index: 30;
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  background: var(--glass-strong);
+  background: var(--surface);
   border-top: 1px solid var(--line);
   padding: 5px 3px 6px 3px;
   padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
-  -webkit-backdrop-filter: blur(10px);
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
 }
 .bnav-item {
   display: flex;
