@@ -34,11 +34,16 @@ import { postLiveAccount, postLiveHub, postLiveTools, renderLiveAccount, renderL
 import { postDocLibrary, postDocViewer, renderDocLibrary, renderDocViewer } from "@/lib/classic/pages/trading-docs";
 
 const STD_GOALS = new Set<Exclude<GoalKey, "trading">>(["ai", "glow", "tech", "money", "reading", "cs"]);
+const CLASSIC_SHELL_VERSION = "4";
 
 type RouteParams = { params: Promise<{ slug?: string[] }> };
 
 function isAjax(request: NextRequest): boolean {
   return request.headers.get("x-classic-ajax") === "1";
+}
+
+function isCurrentShell(request: NextRequest): boolean {
+  return request.headers.get("x-classic-ver") === CLASSIC_SHELL_VERSION;
 }
 
 async function buildContext(request: NextRequest, slug: string[]): Promise<ClassicContext | Response> {
@@ -159,6 +164,12 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   const ctx = await buildContext(request, slug);
   if (ctx instanceof Response) return ctx;
 
+  if (isAjax(request) && !isCurrentShell(request)) {
+    const qs = ctx.searchParams.toString();
+    const urlPath = qs ? `${ctx.pathname}?${qs}` : ctx.pathname;
+    return jsonAjaxResponse({ redirect: urlPath });
+  }
+
   try {
     const page = await dispatchGet(ctx, slug);
     if (isAjax(request)) {
@@ -269,7 +280,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       if (loc) {
         const targetUrl = new URL(loc, request.url);
         const targetPath = targetUrl.pathname;
-        if (targetPath === "/login" || targetPath.startsWith("/auth/")) {
+        if (targetPath === "/login" || targetPath.startsWith("/auth/") || !isCurrentShell(request)) {
           return jsonAjaxResponse({ redirect: targetPath + targetUrl.search });
         }
         // Refresh settings if this POST could have mutated user_settings (theme, colors, scenes, MNQ prefs, moneyActive)

@@ -115,12 +115,12 @@ export function renderClassicPage(opts: ShellOptions): string {
 <html lang="en"${isDark ? ' data-theme="dark"' : ""} data-scene="${escAttr(sceneKey)}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Willow">
   <title>${esc(opts.title)} — Willow</title>
-  <link rel="stylesheet" href="/classic/assets/classic.css?v=3">
+  <link rel="stylesheet" href="/classic/assets/classic.css?v=4">
   <style id="classic-theme-style">${styleCss}</style>
 </head>
 <body>
@@ -137,7 +137,7 @@ export function renderClassicPage(opts: ShellOptions): string {
     ${bnavHtml}
   </div>
   ${moreSheetHtml}
-  <script src="/classic/assets/classic.js?v=3"></script>
+  <script src="/classic/assets/classic.js?v=4"></script>
 </body>
 </html>`;
 }

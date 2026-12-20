@@ -452,6 +452,7 @@ const CLASSIC_JS = String.raw`(function () {
 
   /* 9. AJAX GET navigation */
   var activeGetXhr = null;
+  var SHELL_VER = "4";
   var navEpoch = 0;
   function ajaxNavigate(url, opts) {
     navEpoch += 1;
@@ -465,6 +466,7 @@ const CLASSIC_JS = String.raw`(function () {
     activeGetXhr = xhr;
     xhr.open("GET", url, true);
     xhr.setRequestHeader("X-Classic-Ajax", "1");
+    xhr.setRequestHeader("X-Classic-Ver", SHELL_VER);
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4) return;
       if (activeGetXhr === xhr) activeGetXhr = null;
@@ -494,6 +496,7 @@ const CLASSIC_JS = String.raw`(function () {
     var xhr = new XMLHttpRequest();
     xhr.open("POST", job.action, true);
     xhr.setRequestHeader("X-Classic-Ajax", "1");
+    xhr.setRequestHeader("X-Classic-Ver", SHELL_VER);
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4) return;
       postBusy = false;
@@ -606,11 +609,113 @@ const CLASSIC_JS = String.raw`(function () {
     });
   });
 
-  /* Prevent dragging the bottom bar or backdrop from rubber-banding Safari 12 viewport */
-  var bnavEl = byId("classic-bnav");
-  function stopBgDrag(e) { e.preventDefault(); }
-  if (bnavEl) bnavEl.addEventListener("touchmove", stopBgDrag, { passive: false });
-  if (moreBg) moreBg.addEventListener("touchmove", stopBgDrag, { passive: false });
+  /* 11. iOS 12 Home Screen WebClip viewport lock & overscroll boundary guard */
+  function isEditing() {
+    var a = document.activeElement;
+    if (!a || !a.tagName) return false;
+    var t = a.tagName.toUpperCase();
+    return t === "INPUT" || t === "TEXTAREA" || t === "SELECT";
+  }
+
+  function syncAppHeight() {
+    var app = byId("classic-app");
+    if (app) {
+      var h = window.innerHeight || document.documentElement.clientHeight;
+      if (h > 100) app.style.height = h + "px";
+    }
+    if (!isEditing() && (window.pageYOffset || document.documentElement.scrollTop || 0) !== 0) {
+      window.scrollTo(0, 0);
+    }
+  }
+  syncAppHeight();
+  window.addEventListener("resize", syncAppHeight);
+  window.addEventListener("orientationchange", function () {
+    syncAppHeight();
+    setTimeout(syncAppHeight, 150);
+    setTimeout(syncAppHeight, 400);
+  });
+  window.addEventListener("scroll", function () {
+    if (!isEditing() && (window.pageYOffset || 0) !== 0) {
+      window.scrollTo(0, 0);
+    }
+  });
+  document.addEventListener("focusout", function () {
+    setTimeout(syncAppHeight, 80);
+    setTimeout(syncAppHeight, 320);
+  });
+
+  function hasClass(el, cls) {
+    if (!el || !el.className || typeof el.className !== "string") return false;
+    return (" " + el.className + " ").indexOf(" " + cls + " ") !== -1;
+  }
+
+  function findHorizScroller(el) {
+    var cur = el;
+    while (cur && cur !== document && cur !== document.body) {
+      if (hasClass(cur, "tabs") || hasClass(cur, "heat-scroll") || hasClass(cur, "tbl-wrap")) return cur;
+      cur = cur.parentNode;
+    }
+    return null;
+  }
+
+  function findVertScroller(el) {
+    var cur = el;
+    while (cur && cur !== document && cur !== document.body) {
+      if (cur.id === "classic-scroll") return cur;
+      if (cur.id === "more-sheet") return cur;
+      if ((hasClass(cur, "chat-box") || (cur.tagName && cur.tagName.toUpperCase() === "TEXTAREA")) && cur.scrollHeight > cur.clientHeight + 1) {
+        return cur;
+      }
+      cur = cur.parentNode;
+    }
+    return null;
+  }
+
+  var touchStartX = 0;
+  var touchStartY = 0;
+  var touchVert = null;
+  var touchHoriz = null;
+
+  document.addEventListener("touchstart", function (e) {
+    if (!e.touches || e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchVert = findVertScroller(e.target);
+    touchHoriz = findHorizScroller(e.target);
+
+    /* 1px iOS 12 edge-nudge: keeps scroll gesture owned by #classic-scroll instead of root WebClip view */
+    if (touchVert && touchVert.scrollHeight > touchVert.clientHeight) {
+      var st = touchVert.scrollTop;
+      var maxSt = touchVert.scrollHeight - touchVert.clientHeight;
+      if (st <= 0) touchVert.scrollTop = 1;
+      else if (st >= maxSt) touchVert.scrollTop = Math.max(0, maxSt - 1);
+    }
+  }, { passive: true });
+
+  document.addEventListener("touchmove", function (e) {
+    if (!e.touches || e.touches.length !== 1) return;
+    var dx = e.touches[0].clientX - touchStartX;
+    var dy = e.touches[0].clientY - touchStartY;
+
+    /* Allow horizontal pill-bar / heatmap / table swipes */
+    if (touchHoriz && Math.abs(dx) >= Math.abs(dy)) return;
+
+    /* Block dragging bottom bar, backdrop, or non-scrollable chrome from lifting the WebClip viewport */
+    if (!touchVert) {
+      e.preventDefault();
+      return;
+    }
+
+    var st = touchVert.scrollTop;
+    var maxSt = touchVert.scrollHeight - touchVert.clientHeight;
+    if (maxSt <= 0) {
+      e.preventDefault();
+      return;
+    }
+    if ((dy > 0 && st <= 0) || (dy < 0 && st >= maxSt)) {
+      e.preventDefault();
+    }
+  }, { passive: false });
 
   /* Browser Back / Forward support */
   window.addEventListener("popstate", function () {

@@ -144,7 +144,7 @@ html[data-theme="dark"] #scene-scrim {
   background: linear-gradient(180deg, rgba(24, 20, 18, 0.28) 0%, rgba(24, 20, 18, 0.72) 72%);
 }
 
-/* Locked full-viewport flex shell: prevents iOS 12 Safari portrait bottom-bar scroll drift */
+/* Locked full-viewport flex shell: prevents iOS 12 Safari & Home-Screen WebClip portrait bottom-bar scroll drift */
 #classic-app {
   position: fixed;
   top: 0; right: 0; bottom: 0; left: 0;
@@ -154,6 +154,7 @@ html[data-theme="dark"] #scene-scrim {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  touch-action: manipulation;
 }
 #classic-scroll {
   position: relative;
@@ -170,7 +171,7 @@ html[data-theme="dark"] #scene-scrim {
   position: relative;
   width: 100%;
   max-width: 540px;
-  min-height: calc(100% + 1px);
+  min-height: calc(100% + 2px);
   margin: 0 auto;
   padding: 6px 8px 18px 8px;
 }
