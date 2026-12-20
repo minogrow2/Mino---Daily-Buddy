@@ -191,6 +191,97 @@ export async function renderHome(ctx: ClassicContext): Promise<ClassicPageResult
       <div class="small rose mt4">${esc(fmtDay(today, { weekday: "long", month: "long", day: "numeric", year: "numeric" }))}</div>
     </section>
 
+    <!-- Today's Mood -->
+    <section class="card" id="mood">
+      <div class="card-head">
+        <h2>Today's Mood</h2>
+        <a href="/mood" class="btn btn-sm">Scrapbook</a>
+      </div>
+      <div class="mood-grid">
+        ${MOODS.map((m) => {
+          const on = todayMood?.mood === m.key;
+          return `<form method="post" action="/classic">
+            <input type="hidden" name="act" value="mood_set">
+            <input type="hidden" name="day" value="${today}">
+            <input type="hidden" name="mood" value="${m.key}">
+            <button type="submit" class="mood-btn${on ? " on" : ""}">${moodIconSvg(m.icon, 20)}<span>${esc(m.label)}</span></button>
+          </form>`;
+        }).join("")}
+      </div>
+      ${todayMood?.html || todayMood?.note ? `<div class="rt-body mt8">${sanitizeRichHtml(todayMood.html || `<p>${esc(todayMood.note)}</p>`)}</div>` : ""}
+      ${
+        photos.length
+          ? `<div class="photo-grid mt8">${photos
+              .map((p) => {
+                const url = photoUrls[p.media_id];
+                if (!url) return "";
+                return `<div class="photo-card">
+                  <a href="${escAttr(url)}" target="_blank"><img src="${escAttr(url)}" alt="Mood photo"></a>
+                  <form method="post" action="/classic" class="mt4">
+                    <input type="hidden" name="act" value="mood_photo_del">
+                    <input type="hidden" name="day" value="${today}">
+                    <input type="hidden" name="media_id" value="${escAttr(p.media_id)}">
+                    <button type="submit" class="btn btn-xs btn-danger">Remove</button>
+                  </form>
+                </div>`;
+              })
+              .join("")}</div>`
+          : ""
+      }
+      <details class="mt8">
+        <summary>+ Write mood note or add photo</summary>
+        <form method="post" action="/classic" enctype="multipart/form-data" class="mt8">
+          <input type="hidden" name="act" value="mood_note">
+          <input type="hidden" name="day" value="${today}">
+          <textarea name="note" class="inp" placeholder="How is today feeling?">${esc(stripHtml(todayMood?.html || todayMood?.note || ""))}</textarea>
+          <div class="field mt8">
+            <label class="lbl">Optional photo</label>
+            <input type="file" name="photo" accept="image/*" class="inp">
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Save mood note</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- Daily Habits Checklist -->
+    <section class="card" id="habits">
+      <div class="card-head">
+        <h2>Daily Habits</h2>
+        <span class="tag tag-good">${core.filter((h) => checkedToday.has(h.id)).length}/${core.length}</span>
+      </div>
+      <ul class="list">
+        ${core
+          .map((h) => {
+            const on = checkedToday.has(h.id);
+            return `<li class="item${on ? " done" : ""}">
+              <form method="post" action="/classic">
+                <input type="hidden" name="act" value="habit_toggle">
+                <input type="hidden" name="habit_id" value="${escAttr(h.id)}">
+                <input type="hidden" name="day" value="${today}">
+                <input type="hidden" name="on" value="${on ? "0" : "1"}">
+                <button type="submit" class="chk-btn${on ? " on" : ""}" aria-label="Toggle habit">${on ? "&#10003;" : ""}</button>
+              </form>
+              <span class="item-grow">${esc(h.title)}</span>
+              ${
+                h.custom
+                  ? `<form method="post" action="/classic" data-confirm="Remove this habit?">
+                      <input type="hidden" name="act" value="habit_del">
+                      <input type="hidden" name="id" value="${escAttr(h.id)}">
+                      <button type="submit" class="btn btn-ghost btn-xs">&times;</button>
+                    </form>`
+                  : ""
+              }
+            </li>`;
+          })
+          .join("")}
+      </ul>
+      <form method="post" action="/classic" class="row mt8">
+        <input type="hidden" name="act" value="habit_add">
+        <input name="title" type="text" placeholder="Add custom habit…" required class="inp" style="flex:1;min-width:140px">
+        <button type="submit" class="btn btn-sm">Add</button>
+      </form>
+    </section>
+
     <!-- Priorities & Today's Tasks -->
     <section class="card" id="tasks">
       <div class="card-head">
@@ -259,45 +350,6 @@ export async function renderHome(ctx: ClassicContext): Promise<ClassicPageResult
       </form>
     </section>
 
-    <!-- Daily Habits Checklist -->
-    <section class="card" id="habits">
-      <div class="card-head">
-        <h2>Daily Habits</h2>
-        <span class="tag tag-good">${core.filter((h) => checkedToday.has(h.id)).length}/${core.length}</span>
-      </div>
-      <ul class="list">
-        ${core
-          .map((h) => {
-            const on = checkedToday.has(h.id);
-            return `<li class="item${on ? " done" : ""}">
-              <form method="post" action="/classic">
-                <input type="hidden" name="act" value="habit_toggle">
-                <input type="hidden" name="habit_id" value="${escAttr(h.id)}">
-                <input type="hidden" name="day" value="${today}">
-                <input type="hidden" name="on" value="${on ? "0" : "1"}">
-                <button type="submit" class="chk-btn${on ? " on" : ""}" aria-label="Toggle habit">${on ? "&#10003;" : ""}</button>
-              </form>
-              <span class="item-grow">${esc(h.title)}</span>
-              ${
-                h.custom
-                  ? `<form method="post" action="/classic" data-confirm="Remove this habit?">
-                      <input type="hidden" name="act" value="habit_del">
-                      <input type="hidden" name="id" value="${escAttr(h.id)}">
-                      <button type="submit" class="btn btn-ghost btn-xs">&times;</button>
-                    </form>`
-                  : ""
-              }
-            </li>`;
-          })
-          .join("")}
-      </ul>
-      <form method="post" action="/classic" class="row mt8">
-        <input type="hidden" name="act" value="habit_add">
-        <input name="title" type="text" placeholder="Add custom habit…" required class="inp" style="flex:1;min-width:140px">
-        <button type="submit" class="btn btn-sm">Add</button>
-      </form>
-    </section>
-
     <!-- Weekly Goals (7-day dots) -->
     <section class="card" id="goals">
       <div class="card-head">
@@ -332,58 +384,6 @@ export async function renderHome(ctx: ClassicContext): Promise<ClassicPageResult
           </div>
         </div>`;
       }).join("")}
-    </section>
-
-    <!-- Today's Mood -->
-    <section class="card" id="mood">
-      <div class="card-head">
-        <h2>Today's Mood</h2>
-        <a href="/mood" class="btn btn-sm">Scrapbook</a>
-      </div>
-      <div class="mood-grid">
-        ${MOODS.map((m) => {
-          const on = todayMood?.mood === m.key;
-          return `<form method="post" action="/classic">
-            <input type="hidden" name="act" value="mood_set">
-            <input type="hidden" name="day" value="${today}">
-            <input type="hidden" name="mood" value="${m.key}">
-            <button type="submit" class="mood-btn${on ? " on" : ""}">${moodIconSvg(m.icon, 20)}<span>${esc(m.label)}</span></button>
-          </form>`;
-        }).join("")}
-      </div>
-      ${todayMood?.html || todayMood?.note ? `<div class="rt-body mt8">${sanitizeRichHtml(todayMood.html || `<p>${esc(todayMood.note)}</p>`)}</div>` : ""}
-      ${
-        photos.length
-          ? `<div class="photo-grid mt8">${photos
-              .map((p) => {
-                const url = photoUrls[p.media_id];
-                if (!url) return "";
-                return `<div class="photo-card">
-                  <a href="${escAttr(url)}" target="_blank"><img src="${escAttr(url)}" alt="Mood photo"></a>
-                  <form method="post" action="/classic" class="mt4">
-                    <input type="hidden" name="act" value="mood_photo_del">
-                    <input type="hidden" name="day" value="${today}">
-                    <input type="hidden" name="media_id" value="${escAttr(p.media_id)}">
-                    <button type="submit" class="btn btn-xs btn-danger">Remove</button>
-                  </form>
-                </div>`;
-              })
-              .join("")}</div>`
-          : ""
-      }
-      <details class="mt8">
-        <summary>+ Write mood note or add photo</summary>
-        <form method="post" action="/classic" enctype="multipart/form-data" class="mt8">
-          <input type="hidden" name="act" value="mood_note">
-          <input type="hidden" name="day" value="${today}">
-          <textarea name="note" class="inp" placeholder="How is today feeling?">${esc(stripHtml(todayMood?.html || todayMood?.note || ""))}</textarea>
-          <div class="field mt8">
-            <label class="lbl">Optional photo</label>
-            <input type="file" name="photo" accept="image/*" class="inp">
-          </div>
-          <button type="submit" class="btn btn-primary btn-sm">Save mood note</button>
-        </form>
-      </details>
     </section>
 
     <!-- Quick Journal & Events -->
