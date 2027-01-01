@@ -17,6 +17,7 @@ export function MiniEditorBody({
   placeholder = "",
   readOnly = false,
   checklist = false,
+  autoFocus = false,
   onChange,
 }: {
   html: string;
@@ -25,6 +26,7 @@ export function MiniEditorBody({
   readOnly?: boolean;
   /** Adds tick boxes to the toolbar (used by the quick journal). */
   checklist?: boolean;
+  autoFocus?: boolean;
   onChange?: (html: string) => void;
 }) {
   // Switching pages hides this page and later builds the editor again; it must start from what was last typed.
@@ -37,6 +39,7 @@ export function MiniEditorBody({
     ],
     content: readOnly ? html : typed,
     editable: !readOnly,
+    autofocus: autoFocus ? "end" : false,
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     editorProps: {

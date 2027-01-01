@@ -8,6 +8,7 @@ import { PageBuddy } from "@/components/ui/PageBuddy";
 import { addDays, daysInMonth, fmtDay, fmtMonth, monthStartOf, todayYMD, weekday } from "@/lib/dates";
 import { moodOf, MOODS } from "@/lib/willow/constants";
 import { hm, pct } from "@/lib/willow/logic";
+import { cachedFetch, peekCache } from "@/lib/swrCache";
 import { isLogged, loadMoodPage, splitPages, textOf, type MoodPage } from "@/lib/willow/mood";
 import { setDayPin } from "@/lib/willow/mood-actions";
 import type { MoodPhoto } from "@/lib/willow/types";
@@ -39,14 +40,17 @@ export function MoodView() {
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
+    const d = todayYMD();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read the clock after mount
-    setToday(todayYMD());
+    setToday(d);
+    const hit = peekCache<MoodPage>(`mood:${d}`);
+    if (hit) setPage(hit);
   }, []);
 
   useEffect(() => {
     if (!today) return;
     let live = true;
-    loadMoodPage(addDays(today, -29))
+    cachedFetch(`mood:${today}`, () => loadMoodPage(addDays(today, -29)))
       .then((p) => {
         if (live) {
           setPage(p);
@@ -186,10 +190,7 @@ export function MoodView() {
       <div className="card page-hero-card tone-blush-butter">
         <div className="page-hero-left">
           <PageBuddy kind="mood" />
-          <div>
-            <div className="eyebrow">Mood &amp; memories</div>
-            <h1>Mood</h1>
-          </div>
+          <h1>Mood</h1>
         </div>
         <div className="mood-date-nav">
           <button type="button" className="wbtn ghost small" style={{ padding: "2px 8px", minHeight: 30 }} aria-label="Previous day" onClick={() => stepDay(-1)}>

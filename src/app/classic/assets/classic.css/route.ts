@@ -3,82 +3,82 @@
 
 const CLASSIC_CSS = `
 :root {
-  --bg: #FBF6EF;
-  --surface: #FFFDF9;
-  --surface-2: #F8F0E8;
-  --fg: #3D2E2A;
-  --muted: #7C6B68;
-  --line: #E3D6CB;
-  --pink: #F7D4D9;
-  --pink-soft: #FBE9EC;
-  --rose: #A9535F;
+  --bg: #F3F5FD;
+  --surface: #FFFFFF;
+  --surface-2: #F1F0FA;
+  --fg: #2B2735;
+  --muted: #6C6580;
+  --line: rgba(114, 102, 160, 0.16);
+  --pink: #FFD6E5;
+  --pink-soft: #FFF0F6;
+  --rose: #DF648E;
   --rose-ink: #FFFFFF;
-  --rose-tint: rgba(169, 83, 95, 0.14);
-  --butter: #FBEFB8;
-  --butter-deep: #E2BE5E;
-  --good: #3F6B50;
-  --good-soft: rgba(110, 156, 126, 0.18);
-  --warn: #B57424;
-  --warn-soft: rgba(226, 190, 94, 0.28);
-  --bad: #B3261E;
-  --bad-soft: rgba(179, 38, 30, 0.14);
-  --sage: #7E9B7C;
-  --sage-line: #5F7D5E;
-  --sage-edge: rgba(95, 125, 94, 0.42);
-  --fill-soft: rgba(166, 194, 159, 0.30);
-  --fill-deep: rgba(134, 168, 132, 0.56);
-  --glass: rgba(250, 248, 241, 0.84);
-  --glass-strong: rgba(255, 253, 249, 0.95);
-  --glass-edge: rgba(255, 255, 255, 0.75);
-  --card-fill: rgba(250, 248, 241, 0.86);
-  --card-ink: #3D2E2A;
-  --card-muted: #7C6B68;
-  --shadow: 0 3px 12px rgba(61, 46, 42, 0.08);
-  --hp0: rgba(251, 227, 232, 0.55);
-  --hp1: rgba(243, 188, 200, 0.78);
-  --hp2: rgba(232, 141, 160, 0.85);
-  --hp3: rgba(207, 95, 120, 0.90);
-  --hp4: rgba(158, 62, 86, 0.94);
-  --radius: 14px;
+  --rose-tint: rgba(223, 100, 142, 0.14);
+  --butter: #FFF3C4;
+  --butter-deep: #E5B63A;
+  --good: #3B9B72;
+  --good-soft: rgba(59, 155, 114, 0.16);
+  --warn: #C67C22;
+  --warn-soft: rgba(235, 192, 92, 0.24);
+  --bad: #C43B4B;
+  --bad-soft: rgba(196, 59, 75, 0.14);
+  --sage: #6EC49C;
+  --sage-line: #4EA880;
+  --sage-edge: rgba(114, 102, 160, 0.22);
+  --fill-soft: rgba(188, 224, 255, 0.34);
+  --fill-deep: rgba(154, 198, 245, 0.56);
+  --glass: rgba(255, 255, 255, 0.88);
+  --glass-strong: rgba(255, 255, 255, 0.96);
+  --glass-edge: rgba(255, 255, 255, 0.92);
+  --card-fill: rgba(255, 255, 255, 0.90);
+  --card-ink: #2B2735;
+  --card-muted: #6C6580;
+  --shadow: 0 6px 18px rgba(104, 88, 152, 0.13), inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  --hp0: rgba(234, 232, 248, 0.72);
+  --hp1: #FFDCE9;
+  --hp2: #FBB4CE;
+  --hp3: #F186AE;
+  --hp4: #DF648E;
+  --radius: 18px;
 }
 
 html[data-theme="dark"] {
-  --bg: #211A18;
-  --surface: #2C2320;
-  --surface-2: #362C28;
-  --fg: #F5ECE6;
-  --muted: #B8A7A1;
-  --line: #4C3E38;
-  --pink: #5B3F47;
-  --pink-soft: #3E2C30;
-  --rose: #F0A1AE;
-  --rose-ink: #2A1E22;
-  --rose-tint: rgba(240, 161, 174, 0.18);
-  --butter: #4F4322;
-  --butter-deep: #E2BE5E;
-  --good: #9CC7A9;
-  --good-soft: rgba(156, 199, 169, 0.20);
-  --warn: #E7B070;
-  --warn-soft: rgba(231, 176, 112, 0.22);
-  --bad: #F28B82;
-  --bad-soft: rgba(242, 139, 130, 0.20);
-  --sage: #9DBB98;
-  --sage-line: #86A584;
-  --sage-edge: rgba(134, 165, 132, 0.45);
-  --fill-soft: rgba(63, 88, 64, 0.48);
-  --fill-deep: rgba(79, 110, 79, 0.72);
-  --glass: rgba(36, 40, 38, 0.82);
-  --glass-strong: rgba(36, 30, 28, 0.95);
-  --glass-edge: rgba(255, 255, 255, 0.12);
-  --card-fill: rgba(36, 40, 38, 0.85);
-  --card-ink: #F5ECE6;
-  --card-muted: #B8A7A1;
-  --shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
-  --hp0: rgba(62, 44, 48, 0.65);
-  --hp1: rgba(106, 69, 80, 0.80);
-  --hp2: rgba(149, 86, 106, 0.85);
-  --hp3: rgba(190, 110, 133, 0.90);
-  --hp4: rgba(232, 150, 169, 0.94);
+  --bg: #1B1826;
+  --surface: #252134;
+  --surface-2: #2F2A42;
+  --fg: #F5F2FC;
+  --muted: #B6AECB;
+  --line: rgba(192, 182, 232, 0.18);
+  --pink: #5B384B;
+  --pink-soft: #3B2836;
+  --rose: #F69BB9;
+  --rose-ink: #241926;
+  --rose-tint: rgba(246, 155, 185, 0.18);
+  --butter: #4D4124;
+  --butter-deep: #F0C75E;
+  --good: #86D6AE;
+  --good-soft: rgba(134, 214, 174, 0.20);
+  --warn: #F0B870;
+  --warn-soft: rgba(240, 184, 112, 0.22);
+  --bad: #F48F98;
+  --bad-soft: rgba(244, 143, 152, 0.20);
+  --sage: #8ED4B2;
+  --sage-line: #76BE9C;
+  --sage-edge: rgba(192, 182, 232, 0.24);
+  --fill-soft: rgba(94, 86, 134, 0.44);
+  --fill-deep: rgba(114, 102, 168, 0.64);
+  --glass: rgba(37, 33, 52, 0.86);
+  --glass-strong: rgba(37, 33, 52, 0.96);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --card-fill: rgba(37, 33, 52, 0.90);
+  --card-ink: #F5F2FC;
+  --card-muted: #B6AECB;
+  --shadow: 0 6px 18px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --hp0: rgba(58, 52, 82, 0.68);
+  --hp1: rgba(124, 78, 108, 0.80);
+  --hp2: rgba(168, 94, 132, 0.86);
+  --hp3: rgba(212, 118, 156, 0.92);
+  --hp4: rgba(246, 155, 185, 0.96);
 }
 
 * {
@@ -130,18 +130,22 @@ img { max-width: 100%; height: auto; }
   top: 0; right: 0; bottom: 0; left: 0;
   z-index: 0;
   background-color: var(--bg);
+  background-image: linear-gradient(155deg, #E8F3FF 0%, #FFF0F7 48%, #EFEAFF 100%);
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
   pointer-events: none;
 }
+html[data-theme="dark"] #scene {
+  background-image: linear-gradient(155deg, #1A1726 0%, #241C31 50%, #1B1C2E 100%);
+}
 #scene-scrim {
   position: absolute;
   top: 0; right: 0; bottom: 0; left: 0;
-  background: linear-gradient(180deg, rgba(251, 246, 239, 0.14) 0%, rgba(251, 246, 239, 0.56) 72%);
+  background: linear-gradient(180deg, rgba(243, 245, 253, 0.14) 0%, rgba(243, 245, 253, 0.52) 72%);
 }
 html[data-theme="dark"] #scene-scrim {
-  background: linear-gradient(180deg, rgba(24, 20, 18, 0.28) 0%, rgba(24, 20, 18, 0.72) 72%);
+  background: linear-gradient(180deg, rgba(24, 20, 34, 0.28) 0%, rgba(24, 20, 34, 0.72) 72%);
 }
 
 /* Locked full-viewport flex shell: prevents iOS 12 Safari & Home-Screen WebClip portrait bottom-bar scroll drift */
@@ -194,19 +198,19 @@ html[data-theme="dark"] #scene-scrim {
 /* Flash banners */
 .flash {
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 12px;
   margin-bottom: 8px;
   font-size: 12.5px;
   font-weight: 600;
 }
 .flash-ok { background: var(--good-soft); color: var(--good); border: 1px solid var(--sage-edge); }
-.flash-err { background: var(--bad-soft); color: var(--bad); border: 1px solid rgba(179, 38, 30, 0.35); }
+.flash-err { background: var(--bad-soft); color: var(--bad); border: 1px solid rgba(196, 59, 75, 0.35); }
 
-/* Frosted cards */
+/* Dreamy pastel 3D bubble cards */
 .card {
   background: var(--card-fill);
   color: var(--card-ink);
-  border: 1px solid var(--glass-edge);
+  border: 2px solid var(--glass-edge);
   border-radius: var(--radius);
   padding: 10px 11px;
   margin-bottom: 10px;
@@ -227,10 +231,9 @@ html[data-theme="dark"] #scene-scrim {
 .card-head h1, .card-head h2, .card-head h3 { margin-right: 6px; }
 
 .eyebrow {
-  font-size: 9.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--card-muted);
   display: block;
   margin-bottom: 2px;

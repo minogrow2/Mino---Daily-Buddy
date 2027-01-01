@@ -5,6 +5,7 @@ import "@/app/willow-savings.css";
 import { Card } from "@/components/ui/Card";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 import { PageBuddy } from "@/components/ui/PageBuddy";
+import { cachedFetch, peekCache } from "@/lib/swrCache";
 import { php } from "@/lib/willow/savings";
 import {
   LIB_STATUS,
@@ -38,8 +39,8 @@ const TABS: [Tab, string][] = [
 
 /** The personal library: watch-and-read items, knowledge notes and the wishlist, with search across all three. */
 export function LibraryView() {
-  const [items, setItems] = useState<LibraryItem[] | null>(null);
-  const [wish, setWish] = useState<WishItem[] | null>(null);
+  const [items, setItems] = useState<LibraryItem[] | null>(() => (typeof window === "undefined" ? null : peekCache<LibraryItem[]>("library:items")));
+  const [wish, setWish] = useState<WishItem[] | null>(() => (typeof window === "undefined" ? null : peekCache<WishItem[]>("library:wish")));
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [tab, setTab] = useState<Tab>("content");
@@ -51,7 +52,7 @@ export function LibraryView() {
 
   useEffect(() => {
     let live = true;
-    Promise.all([loadLibrary(), loadWishlist()])
+    Promise.all([cachedFetch("library:items", loadLibrary), cachedFetch("library:wish", loadWishlist)])
       .then(([library, wishlist]) => {
         if (live) {
           setItems(library);

@@ -52,7 +52,7 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
     dChecksRes,
     dPhotosRes,
     dJournalRes,
-    dScreenRes,
+    dSleepRes,
   ] = await Promise.all([
     sb.from("activities").select("day").gte("day", yrFrom).lte("day", yrTo),
     sb.from("habit_checks").select("day").gte("day", yrFrom).lte("day", yrTo),
@@ -67,7 +67,7 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
     sb.from("habit_checks").select("habit_id").eq("day", selectedDay),
     sb.from("mood_photos").select("day,media_id,position").eq("day", selectedDay).order("position"),
     sb.from("journal_entries").select("id,day,type,title,body,html,tags,favorite").eq("day", selectedDay).order("created_at", { ascending: false }),
-    sb.from("screen_days").select("day,total_minutes,social_minutes").eq("day", selectedDay).maybeSingle(),
+    sb.from("sleep_entries").select("day,minutes,note").eq("day", selectedDay).maybeSingle(),
   ]);
 
   const scoreOf = scoreFn({
@@ -88,7 +88,7 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
   const checkedSet = new Set(((dChecksRes.data ?? []) as { habit_id: string }[]).map((r) => r.habit_id));
   const photos = (dPhotosRes.data ?? []) as MoodPhoto[];
   const journals = (dJournalRes.data ?? []) as JournalEntry[];
-  const dayScreen = (dScreenRes.data ?? null) as { day: string; total_minutes: number; social_minutes: number } | null;
+  const daySleep = (dSleepRes.data ?? null) as { day: string; minutes: number; note: string } | null;
   const photoUrls = await resolveClassicMediaUrls(
     sb,
     photos.map((p) => p.media_id),
@@ -539,28 +539,38 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
       </details>
     </section>
 
-    <!-- Screen Time -->
+    <!-- Sleep -->
     <section class="card">
       <div class="card-head">
-        <h3>Screen Time</h3>
-        ${dayScreen ? `<span class="tag">${esc(hm(dayScreen.total_minutes))}</span>` : ""}
+        <h3>Sleep</h3>
+        ${daySleep ? `<span class="tag">${esc(hm(daySleep.minutes))}</span>` : ""}
       </div>
       ${
-        dayScreen
-          ? `<p class="small mb8">Total: <strong>${esc(hm(dayScreen.total_minutes))}</strong>${dayScreen.social_minutes ? ` · Social: <strong>${esc(hm(dayScreen.social_minutes))}</strong>` : ""}</p>`
+        daySleep
+          ? `<p class="small mb8"><strong>${esc(hm(daySleep.minutes))}</strong>${daySleep.note ? ` · ${esc(daySleep.note)}` : ""}</p>`
           : `<p class="muted small mb8">Not logged yet.</p>`
       }
       <details>
-        <summary>${dayScreen ? "Edit screen time" : "+ Log screen time"}</summary>
+        <summary>${daySleep ? "Edit sleep" : "+ Log sleep"}</summary>
         <form method="post" action="/classic/calendar" class="mt8">
-          <input type="hidden" name="act" value="screen_save">
+          <input type="hidden" name="act" value="sleep_save">
           ${hiddenState}
           <div class="g2">
-            <div class="field"><label class="lbl">Total (min)</label><input name="total" type="number" min="0" value="${dayScreen?.total_minutes ?? ""}" required class="inp"></div>
-            <div class="field"><label class="lbl">Social (min)</label><input name="social" type="number" min="0" value="${dayScreen?.social_minutes ?? 0}" class="inp"></div>
+            <div class="field"><label class="lbl">Hours</label><input name="hours" type="number" min="0" max="24" value="${daySleep ? Math.floor(daySleep.minutes / 60) : 7}" required class="inp"></div>
+            <div class="field"><label class="lbl">Minutes</label><input name="mins" type="number" min="0" max="59" value="${daySleep ? daySleep.minutes % 60 : 30}" class="inp"></div>
           </div>
-          <button type="submit" class="btn btn-primary btn-sm">Save Screen Time</button>
+          <div class="field"><label class="lbl">Note</label><input name="note" value="${escAttr(daySleep?.note ?? "")}" placeholder="How did you sleep?" class="inp"></div>
+          <button type="submit" class="btn btn-primary btn-sm">Save Sleep</button>
         </form>
+        ${
+          daySleep
+            ? `<form method="post" action="/classic/calendar" class="mt8" data-confirm="Remove sleep entry for this day?">
+                <input type="hidden" name="act" value="sleep_del">
+                ${hiddenState}
+                <button type="submit" class="btn btn-xs btn-danger">Remove</button>
+              </form>`
+            : ""
+        }
       </details>
     </section>
   `;
@@ -722,6 +732,20 @@ export async function postCalendar(ctx: ClassicContext, fd: FormData): Promise<R
     if (act === "journal_del") {
       await sb.from("journal_entries").delete().eq("id", fStr(fd, "id"));
       return go();
+    }
+    if (act === "sleep_save") {
+      const hours = Math.max(0, Math.min(24, Math.floor(fNum(fd, "hours", 0))));
+      const mins = Math.max(0, Math.min(59, Math.floor(fNum(fd, "mins", 0))));
+      const total = Math.max(1, hours * 60 + mins);
+      const note = fStr(fd, "note").slice(0, 400);
+      const { error } = await sb.from("sleep_entries").upsert({ day, minutes: total, note }, { onConflict: "user_id,day" });
+      if (error) throw new Error(error.message);
+      return go("Sleep saved");
+    }
+    if (act === "sleep_del") {
+      const { error } = await sb.from("sleep_entries").delete().eq("day", day);
+      if (error) throw new Error(error.message);
+      return go("Sleep removed");
     }
     if (act === "screen_save") {
       const total = Math.max(0, Math.round(fNum(fd, "total", 0)));

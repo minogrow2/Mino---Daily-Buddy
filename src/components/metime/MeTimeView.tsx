@@ -9,6 +9,7 @@ import { PageBuddy } from "@/components/ui/PageBuddy";
 import { fmtDay, todayYMD } from "@/lib/dates";
 import { addActivity, deleteActivity } from "@/lib/willow/actions";
 import { hm, weekStart } from "@/lib/willow/logic";
+import { cachedFetch, peekCache } from "@/lib/swrCache";
 import { BUCKET_CATS, REMINDERS, loadBucket, loadOffline, type BucketRow, type OfflineRow } from "@/lib/willow/metime";
 import { addBucketItem, deleteBucketItem, setBucketDone } from "@/lib/willow/metime-actions";
 
@@ -53,8 +54,8 @@ const clock = (secs: number) =>
 /** Me Time: a gentle prompt, an optional offline timer and quick log, this week, and the 100-things bucket list. */
 export function MeTimeView() {
   const [today, setToday] = useState<string | null>(null);
-  const [offline, setOffline] = useState<OfflineRow[] | null>(null);
-  const [bucket, setBucket] = useState<BucketRow[] | null>(null);
+  const [offline, setOffline] = useState<OfflineRow[] | null>(() => (typeof window === "undefined" ? null : peekCache<OfflineRow[]>("metime:offline")));
+  const [bucket, setBucket] = useState<BucketRow[] | null>(() => (typeof window === "undefined" ? null : peekCache<BucketRow[]>("metime:bucket")));
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [start, setStart] = useState<number | null>(null);
@@ -73,7 +74,7 @@ export function MeTimeView() {
 
   useEffect(() => {
     let live = true;
-    Promise.all([loadOffline(), loadBucket()])
+    Promise.all([cachedFetch("metime:offline", loadOffline), cachedFetch("metime:bucket", loadBucket)])
       .then(([o, b]) => {
         if (live) {
           setOffline(o);

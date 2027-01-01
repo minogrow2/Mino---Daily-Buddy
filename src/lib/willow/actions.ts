@@ -135,12 +135,6 @@ export async function saveQuickJournal(day: string, html: string, body: string) 
     id: newId(), day, type: "daily", title: "Today", body, html, tags: [], favorite: false,
   })).error);
 }
-export async function saveReflection(day: string, lines: { learned: string; done: string; enjoyed: string }) {
-  const body = `Learned: ${lines.learned}\nAccomplished: ${lines.done}\nEnjoyed: ${lines.enjoyed}`.trim();
-  fail((await createClient().from("journal_entries").insert({
-    id: newId(), day, type: "daily", title: "Evening reflection", body, html: null, tags: ["reflection"], favorite: false,
-  })).error);
-}
 
 /* Settings the Home page reads */
 export async function setChatJournal(on: boolean) {

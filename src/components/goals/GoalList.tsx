@@ -57,10 +57,7 @@ export function GoalList() {
       <div className="card page-hero-card tone-mint-sky">
         <div className="page-hero-left">
           <PageBuddy kind="goals" />
-          <div>
-            <div className="eyebrow">Seven life goals</div>
-            <h1>My goals</h1>
-          </div>
+          <h1>My goals</h1>
         </div>
         <span className="count-pill tone-mint">{GOALS.length} goals</span>
       </div>

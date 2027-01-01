@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { addDays, fmtDay } from "@/lib/dates";
+import { peekCache } from "@/lib/swrCache";
 import { loadYear } from "@/lib/willow/data";
 import { scoreFn } from "@/lib/willow/heat";
 import { level, weekStart } from "@/lib/willow/logic";
@@ -38,7 +39,7 @@ export function Heatmap({
   const router = useRouter();
   const thisYear = Number(today.slice(0, 4));
   const [year, setYear] = useState(thisYear);
-  const [rows, setRows] = useState<YearRows | null>(null);
+  const [rows, setRows] = useState<YearRows | null>(() => peekCache<YearRows>(`year:${thisYear}`));
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {

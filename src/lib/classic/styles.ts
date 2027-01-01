@@ -76,7 +76,7 @@ export function buildThemeStyleTag(settings: WillowSettings, pathname: string): 
     .join("");
   const sceneRule = sceneUrl
     ? `#scene{background-image:url("${sceneUrl}");}`
-    : `#scene{background-image:none;}#scene-scrim{display:none;}`;
+    : `#scene-scrim{display:none;}`;
 
   const styleCss = `:root{${varLines}}${sceneRule}`;
   return { isDark, sceneKey, styleCss };

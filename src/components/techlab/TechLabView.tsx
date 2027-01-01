@@ -7,6 +7,7 @@ import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 import { PageBuddy } from "@/components/ui/PageBuddy";
 import { fmtDay, todayYMD } from "@/lib/dates";
 import { usePhotoUrls } from "@/lib/usePhotoUrls";
+import { cachedFetch, peekCache } from "@/lib/swrCache";
 import { deleteProject, deleteProjectLog, setProjectStage } from "@/lib/willow/techlab-actions";
 import { TECH_STAGES, loadTechLab, type TechLog, type TechProject } from "@/lib/willow/techlab";
 import dynamic from "next/dynamic";
@@ -28,7 +29,7 @@ const allPhotos = (p: TechProject) => p.logs.flatMap((l) => l.photos);
 
 /** Tech Lab: all 5 pastel stage columns fit edge-to-edge on desktop without horizontal scrolling. */
 export function TechLabView() {
-  const [projects, setProjects] = useState<TechProject[] | null>(null);
+  const [projects, setProjects] = useState<TechProject[] | null>(() => (typeof window === "undefined" ? null : peekCache<TechProject[]>("techlab:all")));
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -43,7 +44,7 @@ export function TechLabView() {
 
   useEffect(() => {
     let live = true;
-    loadTechLab()
+    cachedFetch("techlab:all", loadTechLab)
       .then((r) => {
         if (live) {
           setProjects(r);

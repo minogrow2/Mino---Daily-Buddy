@@ -120,7 +120,7 @@ export function renderClassicPage(opts: ShellOptions): string {
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Willow">
   <title>${esc(opts.title)} — Willow</title>
-  <link rel="stylesheet" href="/classic/assets/classic.css?v=4">
+  <link rel="stylesheet" href="/classic/assets/classic.css?v=5">
   <style id="classic-theme-style">${styleCss}</style>
 </head>
 <body>
@@ -137,7 +137,7 @@ export function renderClassicPage(opts: ShellOptions): string {
     ${bnavHtml}
   </div>
   ${moreSheetHtml}
-  <script src="/classic/assets/classic.js?v=4"></script>
+  <script src="/classic/assets/classic.js?v=5"></script>
 </body>
 </html>`;
 }

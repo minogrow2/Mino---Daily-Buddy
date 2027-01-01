@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { ErrorNote } from "@/components/ui/Modal";
 import { PageBuddy } from "@/components/ui/PageBuddy";
 import { todayYMD, addDays } from "@/lib/dates";
+import { cachedFetch, peekCache } from "@/lib/swrCache";
 import { Heatmap } from "@/components/home/Heatmap";
 import { loadAnalytics, loadInsights, type AnalyticsRows } from "@/lib/willow/analytics";
 import { buildItems, groupItems, type Item, type Kind } from "@/lib/willow/insights";
@@ -22,22 +23,31 @@ export function AnalyticsView() {
   const [range, setRange] = useState(30);
   const [loaded, setLoaded] = useState<{ key: string; rows: AnalyticsRows } | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [items, setItems] = useState<Item[] | null>(() => (typeof window === "undefined" ? null : peekCache<Item[]>("analytics:items")));
   const [scope, setScope] = useState<"all" | "range">("all");
 
   useEffect(() => {
     // The clock is read only in the browser, never while the page is prerendered.
+    const d = todayYMD();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read the clock after mount
-    setToday(todayYMD());
+    setToday(d);
+    const hit = peekCache<AnalyticsRows>(`analytics:${d}|30`);
+    if (hit) setLoaded({ key: `${d}|30`, rows: hit });
   }, []);
 
   useEffect(() => {
     if (!today) return;
     let live = true;
-    loadAnalytics(today, range)
+    const key = `${today}|${range}`;
+    const hit = peekCache<AnalyticsRows>(`analytics:${key}`);
+    if (hit) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- instant range switch from cache
+      setLoaded({ key, rows: hit });
+    }
+    cachedFetch(`analytics:${key}`, () => loadAnalytics(today, range))
       .then((rows) => {
         if (live) {
-          setLoaded({ key: `${today}|${range}`, rows });
+          setLoaded({ key, rows });
           setErr(null);
         }
       })
@@ -52,9 +62,9 @@ export function AnalyticsView() {
   // Everything ever logged is read once; the search and the "most logged" lists work from it.
   useEffect(() => {
     let live = true;
-    loadInsights()
-      .then((rows) => {
-        if (live) setItems(buildItems(rows));
+    cachedFetch("analytics:items", async () => buildItems(await loadInsights()))
+      .then((built) => {
+        if (live) setItems(built);
       })
       .catch((e) => {
         if (live) setErr(errorText(e));
@@ -80,10 +90,7 @@ export function AnalyticsView() {
       <div className="card page-hero-card tone-mint-sky">
         <div className="page-hero-left">
           <PageBuddy kind="analytics" />
-          <div>
-            <div className="eyebrow">Patterns &amp; streaks</div>
-            <h1>Analytics</h1>
-          </div>
+          <h1>Analytics</h1>
         </div>
         <div className="seg-tabs" role="group" aria-label="Date range">
           {RANGES.map((n) => (

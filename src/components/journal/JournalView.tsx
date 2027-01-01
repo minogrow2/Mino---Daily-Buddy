@@ -8,6 +8,7 @@ import { PageBuddy } from "@/components/ui/PageBuddy";
 import { fmtDay, todayYMD } from "@/lib/dates";
 import { htmlFromBody, JOURNAL_TYPES, typeLabel } from "@/lib/journal";
 import { plainOf } from "@/lib/notes";
+import { cachedFetch, peekCache } from "@/lib/swrCache";
 import { deleteJournalEntry, setJournalFavorite } from "@/lib/willow/actions";
 import { loadJournal } from "@/lib/willow/data";
 import type { JournalEntry } from "@/lib/willow/types";
@@ -21,7 +22,7 @@ const FILTER_TONES = ["lavender", "blush", "butter", "mint", "sky"] as const;
 
 /** The diary: zoomed-out pastel 3D journal studio with instant search, type/tag/favorite filters, Cards & Reader views. */
 export function JournalView() {
-  const [rows, setRows] = useState<JournalEntry[] | null>(null);
+  const [rows, setRows] = useState<JournalEntry[] | null>(() => (typeof window === "undefined" ? null : peekCache<JournalEntry[]>("journal:all")));
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [q, setQ] = useState("");
@@ -34,7 +35,7 @@ export function JournalView() {
 
   useEffect(() => {
     let live = true;
-    loadJournal()
+    cachedFetch("journal:all", loadJournal)
       .then((r) => {
         if (live) {
           setRows(r);
@@ -110,10 +111,7 @@ export function JournalView() {
       <div className="card page-hero-card tone-blush-butter">
         <div className="page-hero-left">
           <PageBuddy kind="journal" />
-          <div>
-            <div className="eyebrow">Your diary</div>
-            <h1>Journal</h1>
-          </div>
+          <h1>Journal</h1>
         </div>
         <div className="row-inline" style={{ gap: 8 }}>
           {rows !== null && (

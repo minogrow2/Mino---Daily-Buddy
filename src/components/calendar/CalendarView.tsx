@@ -7,6 +7,7 @@ import { PageBuddy } from "@/components/ui/PageBuddy";
 import { addDays, daysInMonth, fmtDay, fmtMonth, shiftMonth, todayYMD, weekday } from "@/lib/dates";
 import { scoreFn } from "@/lib/willow/heat";
 import { level, weekStart } from "@/lib/willow/logic";
+import { peekCache } from "@/lib/swrCache";
 import { loadYear } from "@/lib/willow/data";
 import type { YearRows } from "@/lib/willow/types";
 import { DayPanel } from "./DayPanel";
@@ -39,14 +40,24 @@ export function CalendarView() {
     const today = todayYMD();
     const asked = new URLSearchParams(window.location.search).get("day");
     const day = isDay(asked) ? asked : today;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the clock and the ?day= link after mount
-    setView({ today, mode: "year", year: Number(day.slice(0, 4)), month: day.slice(0, 7), selected: day });
+    const yr = Number(day.slice(0, 4));
+    const cachedYear = peekCache<YearRows>(`year:${yr}`);
+    if (cachedYear) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- paint cached year heatmap instantly on navigation
+      setRows({ year: yr, data: cachedYear });
+    }
+    setView({ today, mode: "year", year: yr, month: day.slice(0, 7), selected: day });
   }, []);
 
   const year = view?.year ?? null;
   useEffect(() => {
     if (year === null) return;
     let live = true;
+    const cached = peekCache<YearRows>(`year:${year}`);
+    if (cached) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- instant year switch from cache
+      setRows({ year, data: cached });
+    }
     loadYear(year)
       .then((data) => {
         if (live) {
@@ -231,10 +242,7 @@ export function CalendarView() {
       <div className="card page-hero-card tone-sky-blush">
         <div className="page-hero-left">
           <PageBuddy kind="calendar" />
-          <div>
-            <div className="eyebrow">Activity &amp; daily archive</div>
-            <h1>Calendar</h1>
-          </div>
+          <h1>Calendar</h1>
         </div>
         <div className="row-inline" style={{ gap: 8 }}>
           {selected !== today && (

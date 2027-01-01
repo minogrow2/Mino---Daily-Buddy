@@ -15,6 +15,7 @@ import {
   type SavingsEntry,
   type SavingsKind,
 } from "@/lib/willow/savings";
+import { cachedFetch, peekCache } from "@/lib/swrCache";
 import { SavingsDialog } from "./SavingsDialog";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
@@ -23,7 +24,7 @@ type Loaded = { today: string; entries: SavingsEntry[]; target: number };
 
 /** Weekly savings in PHP: this week's progress against the target, the totals, and every deposit and withdrawal recorded. */
 export function SavingsView() {
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(() => (typeof window === "undefined" ? null : peekCache<Loaded>("savings:all")));
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [dialog, setDialog] = useState<{ kind: SavingsKind; entry: SavingsEntry | null } | null>(null);
@@ -32,10 +33,13 @@ export function SavingsView() {
   useEffect(() => {
     let live = true;
     const today = todayYMD();
-    Promise.all([loadSavings(), loadSavingsTarget()])
-      .then(([entries, target]) => {
+    cachedFetch("savings:all", async () => {
+      const [entries, target] = await Promise.all([loadSavings(), loadSavingsTarget()]);
+      return { today, entries, target };
+    })
+      .then((next) => {
         if (live) {
-          setLoaded({ today, entries, target });
+          setLoaded(next);
           setErr(null);
         }
       })
@@ -66,10 +70,7 @@ export function SavingsView() {
       <div className="card page-hero-card tone-mint-sky">
         <div className="page-hero-left">
           <PageBuddy kind="savings" />
-          <div>
-            <div className="eyebrow">Weekly savings · PHP</div>
-            <h1>Savings</h1>
-          </div>
+          <h1>Savings</h1>
         </div>
         <div className="row-inline" style={{ gap: 6 }}>
           <button

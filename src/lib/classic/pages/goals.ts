@@ -33,7 +33,7 @@ const GOAL_COVERS: Record<GoalKey, string> = {
 };
 
 export async function renderGoalsHub(ctx: ClassicContext): Promise<ClassicPageResult> {
-  const { sb, moneyActive } = ctx;
+  const { sb } = ctx;
   const today = todayYMD();
   const [actsRes, msRes] = await Promise.all([
     sb.from("activities").select("goal_id").gte("day", addDays(today, -30)).not("goal_id", "is", null),
@@ -52,7 +52,6 @@ export async function renderGoalsHub(ctx: ClassicContext): Promise<ClassicPageRe
     const mCount = monthCounts[g.id] ?? 0;
     const gMs = msRows.filter((m) => m.goal_id === g.id);
     const msDone = gMs.filter((m) => m.done).length;
-    const status = g.id === "money" ? (moneyActive ? "Active" : g.status) : g.status;
     const ringPct = Math.min(100, Math.round((mCount / 15) * 100));
 
     return `<a href="${href}" class="goal-tile">
@@ -61,8 +60,7 @@ export async function renderGoalsHub(ctx: ClassicContext): Promise<ClassicPageRe
         <span class="goal-no">${esc(g.no)}</span>
       </div>
       <div class="goal-body" style="border-top-color:${tint}">
-        <span class="eyebrow">${esc(status)}</span>
-        <h2 class="mt4">${esc(g.name)}</h2>
+        <h2>${esc(g.name)}</h2>
         <div class="row mt8 nowrap">
           ${svgProgressRing(ringPct, String(mCount), tint, 54)}
           <div>

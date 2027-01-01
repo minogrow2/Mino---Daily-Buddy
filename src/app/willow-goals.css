@@ -52,20 +52,6 @@
   }
   .goal-hero-compact .day-chip { padding: 4px 10px; font-size: 12px; }
 
-  .goal-bento-3 {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 11px;
-    align-items: stretch;
-  }
-  .goal-bento-3 > * { min-width: 0; }
-  @media (min-width: 720px) and (max-width: 1023px) {
-    .goal-bento-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (min-width: 1024px) {
-    .goal-bento-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-
   .goal-detail-page .card {
     padding: 13px 15px;
     border-radius: 22px;
@@ -74,13 +60,6 @@
   .goal-detail-page .card h2 { font-size: 15px; }
   .goal-detail-page .item { padding: 6px 2px; font-size: 13px; gap: 8px; }
   .goal-detail-page .check { width: 20px; height: 20px; border-radius: 7px; font-size: 11px; }
-
-  .back-pill-btn {
-    min-height: 32px !important;
-    padding: 4px 13px !important;
-    font-size: 13px !important;
-    text-decoration: none;
-  }
 
   .course-item { align-items: flex-start; }
   .course-controls { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; max-width: 100%; }

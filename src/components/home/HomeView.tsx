@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorNote } from "@/components/ui/Modal";
 import { todayYMD } from "@/lib/dates";
-import { loadHome } from "@/lib/willow/data";
+import { peekCache, writeCache } from "@/lib/swrCache";
+import { loadHome, loadYear } from "@/lib/willow/data";
 import type { HomeData } from "@/lib/willow/types";
 import { Checklist } from "./Checklist";
 import type { HomeCtx } from "./context";
@@ -30,14 +31,21 @@ import { WillowChat } from "./WillowChat";
 export function HomeView() {
   // The month shown; null means the current month. Time is read only in the browser, never while the page is prerendered.
   const [month, setMonth] = useState<string | null>(null);
-  const [data, setData] = useState<HomeData | null>(null);
+  const [data, setData] = useState<HomeData | null>(() => {
+    if (typeof window === "undefined") return null;
+    const today = todayYMD();
+    return peekCache<HomeData>(`home:${today}:${today.slice(0, 7)}`);
+  });
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
     try {
       const today = todayYMD();
-      const next = await loadHome(today, month ?? today.slice(0, 7));
+      const targetMonth = month ?? today.slice(0, 7);
+      // Warm this year's heatmap in parallel with Home data to eliminate the sequential waterfall.
+      void loadYear(Number(today.slice(0, 4))).catch(() => {});
+      const next = await loadHome(today, targetMonth);
       setData(next);
       setError(null);
     } catch (e) {
@@ -50,7 +58,16 @@ export function HomeView() {
     load();
   }, [load]);
 
-  const edit = useCallback((fn: (d: HomeData) => HomeData) => setData((d) => (d ? fn(d) : d)), []);
+  const edit = useCallback(
+    (fn: (d: HomeData) => HomeData) =>
+      setData((d) => {
+        if (!d) return d;
+        const next = fn(d);
+        writeCache(`home:${next.today}:${month ?? next.today.slice(0, 7)}`, next);
+        return next;
+      }),
+    [month],
+  );
   const ctx = useMemo<HomeCtx | null>(() => (data ? { data, edit, reload: load } : null), [data, edit, load]);
 
   if (!data || !ctx) {

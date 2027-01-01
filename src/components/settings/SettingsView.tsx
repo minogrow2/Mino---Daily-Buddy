@@ -33,13 +33,10 @@ export function SettingsView() {
   }, []);
 
   const header = (
-    <div className="card page-hero-card">
+    <div className="card page-hero-card tone-lavender-butter">
       <div className="page-hero-left">
         <PageBuddy kind="settings" />
-        <div>
-          <div className="eyebrow">Your account on Willow</div>
-          <h1>Settings</h1>
-        </div>
+        <h1>Settings</h1>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { ErrorNote, useConfirm } from "@/components/ui/Modal";
 import { PageBuddy } from "@/components/ui/PageBuddy";
 import { addDays, fmtDay, todayYMD } from "@/lib/dates";
 import { hm } from "@/lib/willow/logic";
+import { cachedFetch, peekCache } from "@/lib/swrCache";
 import { deleteScreenDay } from "@/lib/willow/screen-actions";
 import { loadRecentScreenDays, loadScreenRange, rangeDays, type ScreenDay } from "@/lib/willow/screen";
 import { ScreenDialog } from "./ScreenDialog";
@@ -36,7 +37,7 @@ function summarise({ today, range, recent }: Loaded) {
 
 /** The Screen Time page: daily totals and social minutes, log, edit and delete per day. */
 export function ScreenTimeView() {
-  const [data, setData] = useState<Loaded | null>(null);
+  const [data, setData] = useState<Loaded | null>(() => (typeof window === "undefined" ? null : peekCache<Loaded>("screen:recent")));
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [dialogDay, setDialogDay] = useState<string | null>(null);
@@ -47,10 +48,13 @@ export function ScreenTimeView() {
   useEffect(() => {
     let live = true;
     const today = todayYMD();
-    Promise.all([loadRecentScreenDays(14), loadScreenRange(addDays(today, -13), today)])
-      .then(([recent, range]) => {
+    cachedFetch("screen:recent", async () => {
+      const [recent, range] = await Promise.all([loadRecentScreenDays(14), loadScreenRange(addDays(today, -13), today)]);
+      return { today, recent, range };
+    })
+      .then((next) => {
         if (live) {
-          setData({ today, recent, range });
+          setData(next);
           setErr(null);
         }
       })

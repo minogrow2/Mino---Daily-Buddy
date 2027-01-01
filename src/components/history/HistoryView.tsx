@@ -6,6 +6,7 @@ import { ErrorNote } from "@/components/ui/Modal";
 import { PageBuddy } from "@/components/ui/PageBuddy";
 import { fmtDay } from "@/lib/dates";
 import { moodOf } from "@/lib/willow/constants";
+import { cachedFetch, peekCache } from "@/lib/swrCache";
 import { buildMaps, loadHistoryIndex, type HistoryIndex } from "@/lib/willow/history";
 import { level } from "@/lib/willow/logic";
 import { splitPages } from "@/lib/willow/mood";
@@ -21,7 +22,7 @@ type HistFilter = "all" | "pinned" | "photos";
 
 /** History: every logged day as a crisp 3D archive card, with instant search, filter pills, and Open for a day's recap. */
 export function HistoryView() {
-  const [index, setIndex] = useState<HistoryIndex | null>(null);
+  const [index, setIndex] = useState<HistoryIndex | null>(() => (typeof window === "undefined" ? null : peekCache<HistoryIndex>("history:index")));
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [draft, setDraft] = useState("");
@@ -32,7 +33,7 @@ export function HistoryView() {
 
   useEffect(() => {
     let live = true;
-    loadHistoryIndex()
+    cachedFetch("history:index", loadHistoryIndex)
       .then((ix) => {
         if (live) {
           setIndex(ix);
@@ -66,10 +67,12 @@ export function HistoryView() {
 
   if (!maps) {
     return (
-      <div className="grid">
-        <div>
-          <div className="eyebrow">Archive</div>
-          <h1>History</h1>
+      <div className="grid hist-page">
+        <div className="card page-hero-card tone-lavender-butter">
+          <div className="page-hero-left">
+            <PageBuddy kind="history" />
+            <h1>History</h1>
+          </div>
         </div>
         <ErrorNote error={err} />
         {!err && <p className="empty">Opening your history…</p>}
@@ -95,10 +98,7 @@ export function HistoryView() {
       <div className="card page-hero-card tone-lavender-butter">
         <div className="page-hero-left">
           <PageBuddy kind="history" />
-          <div>
-            <div className="eyebrow">Daily archive</div>
-            <h1>History</h1>
-          </div>
+          <h1>History</h1>
         </div>
         <span className="count-pill tone-blush" style={{ minHeight: 30, padding: "4px 13px", fontSize: 13 }}>
           {count}

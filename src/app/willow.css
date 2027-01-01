@@ -1266,8 +1266,6 @@ button.cell { appearance: none; margin: 0; font: inherit; cursor: pointer; }
 }
 .check-row { display: flex; gap: 9px; align-items: center; color: var(--muted); }
 .check-row input { width: 18px; height: 18px; accent-color: var(--rose); flex: 0 0 auto; }
-.reflection summary { cursor: pointer; list-style: none; }
-.reflection summary::-webkit-details-marker { display: none; }
 .tips summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 
 .table-scroll { overflow-x: auto; }
@@ -2421,13 +2419,13 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 10px 15px;
+  padding: 9px 16px;
   border-radius: 22px;
 }
 .page-hero-card h1 {
-  font-size: clamp(20px, 2.2vw, 24px);
-  line-height: 1.1;
-  margin-top: 1px;
+  font-size: clamp(21px, 2.3vw, 25px);
+  line-height: 1.15;
+  margin: 0;
 }
 .page-hero-card.tone-sky-blush {
   background:
@@ -3163,6 +3161,10 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   font-size: 13px !important;
   text-decoration: none;
 }
+
+/* Custom big-box colour compatibility (merged from willow-settings.css) */
+:root { --card-muted: var(--muted); }
+.card { --muted: var(--card-muted); }
 
 .reveal { animation: rise 0.42s ease both; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
