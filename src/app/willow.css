@@ -2397,6 +2397,12 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   align-items: stretch;
 }
 .home-secondary > * { min-width: 0; }
+.sec-side {
+  display: grid;
+  gap: 13px;
+  align-content: start;
+}
+#priorities .quick-add-bar { margin-top: 10px; }
 .balance-mini-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2905,16 +2911,8 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 }
 .scrapbook.archive {
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 11px;
-  padding: 2px 0;
-}
-.scrap.hist {
-  --tilt: 0deg;
-  transform: none;
-}
-.scrap.hist:hover,
-.scrap.hist:focus-within {
-  transform: translateY(-2px);
+  gap: 20px 13px;
+  padding: 10px 2px 4px;
 }
 .scrap.hist .scrap-open {
   border-width: 2px;
@@ -3028,6 +3026,7 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   .cal-span-5 { grid-column: span 5; }
   .cal-span-4 { grid-column: span 6; }
   .cal-month-grid .day { aspect-ratio: auto; min-height: 42px; padding: 4px; }
+  .scrapbook.archive { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* Desktop Sidebar Shell (>= 960px) */

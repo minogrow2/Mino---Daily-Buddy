@@ -15,7 +15,7 @@ const loading = (error: string | null) => (
 
 /** Tech projects on the Tech Development page. The projects themselves are edited in the Tech Lab. */
 export function TechProjectsPanel() {
-  const { ctx, error } = useLoad(loadTechSummary, "tech");
+  const { ctx, error } = useLoad(loadTechSummary, "goal:tech-summary");
   if (!ctx) return loading(error);
   return (
     <Card eyebrow="Linked" title="Tech projects" right={<Link className="wbtn soft small" href="/techlab">Open Tech Lab</Link>}>
@@ -37,7 +37,7 @@ export function TechProjectsPanel() {
 
 /** The reading library on the Watch and Read page: counts only, the library itself is edited on its own page. */
 export function ReadingPanel() {
-  const { ctx, error } = useLoad(loadReadingSummary, "reading");
+  const { ctx, error } = useLoad(loadReadingSummary, "goal:reading-summary");
   if (!ctx) return loading(error);
   const items = ctx.data;
   const completed = items.filter((x) => x.status === "Completed").length;

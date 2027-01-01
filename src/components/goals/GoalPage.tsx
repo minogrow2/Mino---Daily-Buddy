@@ -20,7 +20,7 @@ import { useLoad } from "./useLoad";
 
 /** One goal page: zoomed-out compact header with inline stat pills, 3-box-per-row pastel bento, notes, and resources. */
 export function GoalPage({ goal, panels }: { goal: GoalKey; panels?: ReactNode }) {
-  const { ctx, error } = useLoad(() => loadGoalPage(goal), goal);
+  const { ctx, error } = useLoad(() => loadGoalPage(goal), `goal:page:${goal}`);
   const g = goalById(goal);
   if (!g) return null;
 

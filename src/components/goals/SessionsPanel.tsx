@@ -33,7 +33,7 @@ const sessionFields = (): FormField[] => [
 
 /** The AI session log on the Learn AI page: what was explored, learned, configured, built, what went wrong and what is next. */
 export function SessionsPanel() {
-  const { ctx, error } = useLoad(loadAiSessions, "ai");
+  const { ctx, error } = useLoad(loadAiSessions, "goal:ai-sessions");
   if (!ctx) {
     return (
       <>

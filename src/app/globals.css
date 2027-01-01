@@ -145,12 +145,6 @@ html[data-scene]:not([data-scene="none"]) .glass {
 }
 .ft-back-pill:active { transform: translateY(1px) scale(0.98); }
 
-.ft-trade-rail {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.ft-trade-rail::-webkit-scrollbar { display: none; }
-
 /* ---------- TipTap Rich Text Document Editor ---------- */
 .paper {
   background: #fffdf9;

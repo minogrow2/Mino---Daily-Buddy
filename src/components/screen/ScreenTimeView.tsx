@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import "@/app/willow-techlab.css";
 import { Card } from "@/components/ui/Card";
-import { ErrorNote, useConfirm } from "@/components/ui/Modal";
+import { ErrorNote, Modal, useConfirm } from "@/components/ui/Modal";
 import { PageBuddy } from "@/components/ui/PageBuddy";
 import { addDays, fmtDay, todayYMD } from "@/lib/dates";
 import { hm } from "@/lib/willow/logic";
@@ -13,6 +13,7 @@ import { loadRecentScreenDays, loadScreenRange, rangeDays, type ScreenDay } from
 import { ScreenDialog } from "./ScreenDialog";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
+const PREVIEW_LIMIT = 5;
 
 type Loaded = { today: string; recent: ScreenDay[]; range: ScreenDay[] };
 
@@ -41,6 +42,7 @@ export function ScreenTimeView() {
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [dialogDay, setDialogDay] = useState<string | null>(null);
+  const [viewAll, setViewAll] = useState(false);
   const { ask, dialog: confirm } = useConfirm();
 
   const reload = () => setTick((t) => t + 1);
@@ -49,7 +51,7 @@ export function ScreenTimeView() {
     let live = true;
     const today = todayYMD();
     cachedFetch("screen:recent", async () => {
-      const [recent, range] = await Promise.all([loadRecentScreenDays(14), loadScreenRange(addDays(today, -13), today)]);
+      const [recent, range] = await Promise.all([loadRecentScreenDays(200), loadScreenRange(addDays(today, -13), today)]);
       return { today, recent, range };
     })
       .then((next) => {
@@ -146,35 +148,92 @@ export function ScreenTimeView() {
             )}
           </Card>
 
-          <Card title="Records" right={<span className="count-pill tone-sky">{s.recent.length}</span>} className="cal-tint-sky">
+          <Card
+            title="Records"
+            right={
+              <div className="row-inline" style={{ gap: 6 }}>
+                <span className="count-pill tone-sky">{s.recent.length}</span>
+                {s.recent.length > PREVIEW_LIMIT && (
+                  <button type="button" className="wbtn soft small" style={{ minHeight: 26, padding: "2px 10px", fontSize: 12 }} onClick={() => setViewAll(true)}>
+                    View all
+                  </button>
+                )}
+              </div>
+            }
+            className="cal-tint-sky"
+          >
             {s.recent.length ? (
-              <ul className="list">
-                {s.recent.map((d) => (
-                  <li key={d.day} className="item screen-record" style={{ padding: "5px 2px", fontSize: 13 }}>
-                    <span className="grow">
-                      {fmtDay(d.day, { weekday: "short", month: "short", day: "numeric" })}{" "}
-                      <span className="small muted">
-                        · social {hm(d.social)}
-                        {d.apps.length ? ` · ${d.apps.map((a) => a.name).join(", ")}` : ""}
+              <>
+                <ul className="list">
+                  {s.recent.slice(0, PREVIEW_LIMIT).map((d) => (
+                    <li key={d.day} className="item screen-record" style={{ padding: "5px 2px", fontSize: 13 }}>
+                      <span className="grow">
+                        {fmtDay(d.day, { weekday: "short", month: "short", day: "numeric" })}{" "}
+                        <span className="small muted">
+                          · social {hm(d.social)}
+                          {d.apps.length ? ` · ${d.apps.map((a) => a.name).join(", ")}` : ""}
+                        </span>
                       </span>
-                    </span>
-                    <span className="num" style={{ fontWeight: 600 }}>{hm(d.total)}</span>
-                    <span className="screen-record-actions">
-                      <button type="button" className="wbtn ghost small" style={{ minHeight: 24, padding: "2px 6px", fontSize: 11.5 }} onClick={() => setDialogDay(d.day)}>
-                        Edit
-                      </button>
-                      <button type="button" className="wbtn danger small" style={{ minHeight: 24, padding: "2px 6px", fontSize: 11.5 }} onClick={() => removeDay(d.day)}>
-                        Delete
-                      </button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                      <span className="num" style={{ fontWeight: 600 }}>{hm(d.total)}</span>
+                      <span className="screen-record-actions">
+                        <button type="button" className="wbtn ghost small" style={{ minHeight: 24, padding: "2px 6px", fontSize: 11.5 }} onClick={() => setDialogDay(d.day)}>
+                          Edit
+                        </button>
+                        <button type="button" className="wbtn danger small" style={{ minHeight: 24, padding: "2px 6px", fontSize: 11.5 }} onClick={() => removeDay(d.day)}>
+                          Delete
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {s.recent.length > PREVIEW_LIMIT && (
+                  <div style={{ marginTop: 8, textAlign: "center" }}>
+                    <button type="button" className="wbtn soft small" onClick={() => setViewAll(true)}>
+                      View all {s.recent.length} records
+                    </button>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="empty">No days logged yet.</div>
             )}
           </Card>
         </div>
+      )}
+
+      {viewAll && s && (
+        <Modal title={`All screen time records (${s.recent.length})`} onClose={() => setViewAll(false)}>
+          <ul className="list">
+            {s.recent.map((d) => (
+              <li key={d.day} className="item screen-record" style={{ padding: "6px 2px", fontSize: 13 }}>
+                <span className="grow">
+                  {fmtDay(d.day, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}{" "}
+                  <span className="small muted">
+                    · social {hm(d.social)}
+                    {d.apps.length ? ` · ${d.apps.map((a) => a.name).join(", ")}` : ""}
+                  </span>
+                </span>
+                <span className="num" style={{ fontWeight: 600 }}>{hm(d.total)}</span>
+                <span className="screen-record-actions">
+                  <button
+                    type="button"
+                    className="wbtn ghost small"
+                    style={{ minHeight: 24, padding: "2px 6px", fontSize: 11.5 }}
+                    onClick={() => {
+                      setViewAll(false);
+                      setDialogDay(d.day);
+                    }}
+                  >
+                    Edit
+                  </button>
+                  <button type="button" className="wbtn danger small" style={{ minHeight: 24, padding: "2px 6px", fontSize: 11.5 }} onClick={() => removeDay(d.day)}>
+                    Delete
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Modal>
       )}
 
       {dialogDay && (

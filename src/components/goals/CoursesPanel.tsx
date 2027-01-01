@@ -40,7 +40,7 @@ function courseValues(v: Record<string, string>): CourseValues {
 
 /** The monthly courses: a status dropdown that saves at once, +1 lesson, the full edit form and delete. */
 export function CoursesPanel() {
-  const { ctx, error } = useLoad(loadCourses, "cs");
+  const { ctx, error } = useLoad(loadCourses, "goal:cs-courses");
   if (!ctx) {
     return (
       <>

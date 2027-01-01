@@ -50,7 +50,7 @@ function Ring({ count, label }: { count: number | null; label: string }) {
 
 /** My goals: compact zoomed-out 3–4 column grid with cute pastel PageBuddy header and zero status/date clutter. */
 export function GoalList() {
-  const { ctx, error } = useLoad(loadGoalTiles, "goals");
+  const { ctx, error } = useLoad(loadGoalTiles, "goals:tiles");
   const data = ctx?.data ?? null;
   return (
     <div className="grid goals-page">

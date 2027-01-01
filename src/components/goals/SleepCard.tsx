@@ -27,7 +27,7 @@ const whole = (s: string, what: string) => {
 /** Sleep tracker: log a night as hours and minutes, and see the last two weeks as a line. */
 export function SleepCard() {
   const today = todayYMD();
-  const { ctx, error } = useLoad(() => loadSleep(todayYMD(), 30), "sleep");
+  const { ctx, error } = useLoad(() => loadSleep(todayYMD(), 30), "goal:sleep");
   const [adding, setAdding] = useState(false);
   const [viewAll, setViewAll] = useState(false);
   const { ask, dialog } = useConfirm();

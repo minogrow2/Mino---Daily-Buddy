@@ -45,7 +45,7 @@ const orderFields = (today: string): FormField[] => [
 
 /** Self-care habits, the workout journal and clothing orders, as in the legacy Self Care page. */
 export function GlowPanels() {
-  const { ctx, error } = useLoad(loadGlowData, "glow");
+  const { ctx, error } = useLoad(loadGlowData, "goal:glow-data");
   if (!ctx) {
     return (
       <>

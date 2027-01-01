@@ -41,10 +41,10 @@ export function ScrapPage({
       <span>{mood.label}</span>
     </span>
   ) : null;
-  const tiltClass = history ? "" : ` tilt-${index % 4}`;
+  const tiltClass = ` tilt-${index % 4}`;
   return (
     <article className={`scrap tone-${tone}${tiltClass}${pinned ? " is-pinned" : ""}${history ? " hist" : ""}`}>
-      {!history && <span className={`scrap-tape tone-${tone}`} aria-hidden="true" />}
+      <span className={`scrap-tape tone-${tone}`} aria-hidden="true" />
       <button type="button" className="scrap-open" onClick={onOpen} aria-label={`Open ${date}`}>
         {photoCount > 0 ? (
           <span className="scrap-photo">
