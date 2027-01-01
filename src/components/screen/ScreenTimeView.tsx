@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import "@/app/willow-techlab.css";
 import { Card } from "@/components/ui/Card";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
+import { PageBuddy } from "@/components/ui/PageBuddy";
 import { addDays, fmtDay, todayYMD } from "@/lib/dates";
 import { hm } from "@/lib/willow/logic";
 import { deleteScreenDay } from "@/lib/willow/screen-actions";
@@ -76,84 +77,76 @@ export function ScreenTimeView() {
   const labels = s ? s.days.map((d) => fmtDay(d, { weekday: "short" })) : [];
 
   return (
-    <div className="grid">
-      <div className="row-inline" style={{ justifyContent: "space-between" }}>
-        <div>
-          <div className="eyebrow">Your daily totals</div>
-          <h1>Screen time</h1>
+    <div className="grid screen-page">
+      <div className="card page-hero-card tone-sky-blush">
+        <div className="page-hero-left">
+          <PageBuddy kind="screen" />
+          <div>
+            <h1>Screen time</h1>
+          </div>
         </div>
-        <button type="button" className="wbtn primary small" onClick={() => setDialogDay(todayYMD())}>
-          Log today
-        </button>
+        <div className="row-inline" style={{ gap: 8 }}>
+          {s && (
+            <div className="day-stats">
+              <span className="day-chip tone-blush">This week: {s.avgCur == null ? "—" : hm(s.avgCur)}</span>
+              <span className="day-chip tone-lavender">Last week: {s.avgPrev == null ? "—" : hm(s.avgPrev)}</span>
+              <span className="day-chip tone-mint">
+                {s.change == null ? "—" : s.change > 0 ? `+${s.change}%` : s.change < 0 ? `-${Math.abs(s.change)}%` : "0%"}
+              </span>
+              <span className="day-chip tone-sky">{s.logged}/7 days</span>
+            </div>
+          )}
+          <button type="button" className="wbtn primary small" style={{ minHeight: 32 }} onClick={() => setDialogDay(todayYMD())}>
+            + Log today
+          </button>
+        </div>
       </div>
       <ErrorNote error={err} />
 
       {!s ? (
-        <p className="empty">Opening your screen time…</p>
+        <p className="empty">Opening screen time…</p>
       ) : (
-        <>
-          <div className="stats">
-            <div className="stat">
-              <div className="small muted">This week’s average</div>
-              <div className="v">{s.avgCur == null ? "—" : hm(s.avgCur)}</div>
+        <div className="goal-bento-3">
+          <Card title="This week vs last" right={<span className="count-pill tone-blush">Min / day</span>} className="cal-tint-blush">
+            <Bars
+              labels={labels}
+              series={[
+                { name: "This week", values: s.cur.map((d) => Math.round(d?.total ?? 0)), color: "#E87A9F" },
+                { name: "Last week", values: s.prev.map((d) => Math.round(d?.total ?? 0)), color: "#BFAEFD" },
+              ]}
+            />
+            <div className="screen-legend">
+              <span className="row-inline" style={{ gap: 5 }}>
+                <i className="screen-swatch" style={{ background: "#E87A9F" }} />
+                This week
+              </span>
+              <span className="row-inline" style={{ gap: 5 }}>
+                <i className="screen-swatch" style={{ background: "#BFAEFD" }} />
+                Last week
+              </span>
             </div>
-            <div className="stat">
-              <div className="small muted">Previous week’s average</div>
-              <div className="v">{s.avgPrev == null ? "—" : hm(s.avgPrev)}</div>
-            </div>
-            <div className="stat">
-              <div className="small muted">Change</div>
-              <div className="v">
-                {s.change == null ? "—" : s.change > 0 ? `Up ${s.change}%` : s.change < 0 ? `Down ${Math.abs(s.change)}%` : "No change"}
-              </div>
-            </div>
-            <div className="stat">
-              <div className="small muted">Days logged, last 7</div>
-              <div className="v">{s.logged}/7</div>
-            </div>
-          </div>
+          </Card>
 
-          <div className="grid two">
-            <Card title="This week against last week" eyebrow="Minutes per day">
-              <Bars
-                labels={labels}
-                series={[
-                  { name: "This week", values: s.cur.map((d) => Math.round(d?.total ?? 0)), color: "var(--rose)" },
-                  { name: "Last week", values: s.prev.map((d) => Math.round(d?.total ?? 0)), color: "var(--pink)" },
-                ]}
-              />
-              <div className="screen-legend">
-                <span className="row-inline" style={{ gap: 6 }}>
-                  <i className="screen-swatch" style={{ background: "var(--rose)" }} />
-                  This week
-                </span>
-                <span className="row-inline" style={{ gap: 6 }}>
-                  <i className="screen-swatch" style={{ background: "var(--pink)" }} />
-                  Last week
-                </span>
-              </div>
-            </Card>
-            <Card title="Most used this week" eyebrow="Apps">
-              {s.topApps.length ? (
-                <ul className="list">
-                  {s.topApps.map(([name, min]) => (
-                    <li key={name} className="item">
-                      <span className="grow">{name}</span>
-                      <span className="num">{hm(min)}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="empty">Add the top apps when you log a day.</div>
-              )}
-            </Card>
-          </div>
+          <Card title="Most used apps" right={<span className="count-pill">This week</span>} className="cal-tint-lavender">
+            {s.topApps.length ? (
+              <ul className="list">
+                {s.topApps.map(([name, min]) => (
+                  <li key={name} className="item" style={{ padding: "5px 2px", fontSize: 13 }}>
+                    <span className="grow">{name}</span>
+                    <span className="count-pill">{hm(min)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="empty">No app totals logged yet.</div>
+            )}
+          </Card>
 
-          <Card title="Records" eyebrow="History">
+          <Card title="Records" right={<span className="count-pill tone-sky">{s.recent.length}</span>} className="cal-tint-sky">
             {s.recent.length ? (
               <ul className="list">
                 {s.recent.map((d) => (
-                  <li key={d.day} className="item screen-record">
+                  <li key={d.day} className="item screen-record" style={{ padding: "5px 2px", fontSize: 13 }}>
                     <span className="grow">
                       {fmtDay(d.day, { weekday: "short", month: "short", day: "numeric" })}{" "}
                       <span className="small muted">
@@ -161,12 +154,12 @@ export function ScreenTimeView() {
                         {d.apps.length ? ` · ${d.apps.map((a) => a.name).join(", ")}` : ""}
                       </span>
                     </span>
-                    <span className="num">{hm(d.total)}</span>
+                    <span className="num" style={{ fontWeight: 600 }}>{hm(d.total)}</span>
                     <span className="screen-record-actions">
-                      <button type="button" className="wbtn ghost small" onClick={() => setDialogDay(d.day)}>
+                      <button type="button" className="wbtn ghost small" style={{ minHeight: 24, padding: "2px 6px", fontSize: 11.5 }} onClick={() => setDialogDay(d.day)}>
                         Edit
                       </button>
-                      <button type="button" className="wbtn danger small" onClick={() => removeDay(d.day)}>
+                      <button type="button" className="wbtn danger small" style={{ minHeight: 24, padding: "2px 6px", fontSize: 11.5 }} onClick={() => removeDay(d.day)}>
                         Delete
                       </button>
                     </span>
@@ -174,10 +167,10 @@ export function ScreenTimeView() {
                 ))}
               </ul>
             ) : (
-              <div className="empty">No days logged yet. Log a day to see it here.</div>
+              <div className="empty">No days logged yet.</div>
             )}
           </Card>
-        </>
+        </div>
       )}
 
       {dialogDay && (

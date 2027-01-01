@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { ErrorNote } from "@/components/ui/Modal";
+import { PageBuddy } from "@/components/ui/PageBuddy";
 import { useLook } from "@/components/theme/ThemeProvider";
 import { setChatJournal } from "@/lib/willow/actions";
 import { loadSettings, type ThemeMode, type WillowSettings, type Colours } from "@/lib/willow/settings";
@@ -31,13 +32,22 @@ export function SettingsView() {
     };
   }, []);
 
-  if (!s) {
-    return (
-      <div className="grid">
+  const header = (
+    <div className="card page-hero-card">
+      <div className="page-hero-left">
+        <PageBuddy kind="settings" />
         <div>
           <div className="eyebrow">Your account on Willow</div>
           <h1>Settings</h1>
         </div>
+      </div>
+    </div>
+  );
+
+  if (!s) {
+    return (
+      <div className="grid">
+        {header}
         <ErrorNote error={error} />
         {!error && <div className="empty">Opening Settings…</div>}
       </div>
@@ -73,10 +83,7 @@ export function SettingsView() {
 
   return (
     <div className="grid">
-      <div>
-        <div className="eyebrow">Your account on Willow</div>
-        <h1>Settings</h1>
-      </div>
+      {header}
       <ErrorNote error={error} />
 
       <div className="grid two">

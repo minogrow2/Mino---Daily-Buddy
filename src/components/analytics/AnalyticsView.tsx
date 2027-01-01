@@ -104,13 +104,15 @@ export function AnalyticsView() {
       {!items && !err && <div className="empty">Opening analytics…</div>}
 
       {items && today && (
-        <div className="cal-day-bento">
-          <SearchCard items={items} today={today} className="cal-span-5" />
-          <div className="cal-span-7 ana-top-right">
-            <StatTiles items={items} today={today} range={range} />
-            <Heatmap today={today} version={0} className="cal-tint-blush" />
+        <>
+          <SearchCard items={items} today={today} />
+          <div className="cal-day-bento">
+            <div className="cal-span-5 ana-kpi-stack">
+              <StatTiles items={items} today={today} range={range} />
+            </div>
+            <Heatmap today={today} version={0} className="cal-span-7 cal-tint-blush" />
           </div>
-        </div>
+        </>
       )}
 
       {items && today && (

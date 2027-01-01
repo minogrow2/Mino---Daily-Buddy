@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import "@/app/willow-savings.css";
 import { Card } from "@/components/ui/Card";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
+import { PageBuddy } from "@/components/ui/PageBuddy";
 import { fmtDay, fmtMonth, todayYMD } from "@/lib/dates";
 import { deleteSavingsEntry } from "@/lib/willow/savings-actions";
 import {
@@ -61,16 +62,20 @@ export function SavingsView() {
   }
 
   return (
-    <div className="grid">
-      <div className="row-inline" style={{ justifyContent: "space-between" }}>
-        <div>
-          <div className="eyebrow">Weekly savings · PHP</div>
-          <h1>Savings</h1>
+    <div className="grid savings-page">
+      <div className="card page-hero-card tone-mint-sky">
+        <div className="page-hero-left">
+          <PageBuddy kind="savings" />
+          <div>
+            <div className="eyebrow">Weekly savings · PHP</div>
+            <h1>Savings</h1>
+          </div>
         </div>
-        <div className="row-inline">
+        <div className="row-inline" style={{ gap: 6 }}>
           <button
             type="button"
-            className="wbtn small soft"
+            className="wbtn small primary"
+            style={{ minHeight: 32 }}
             disabled={!loaded}
             onClick={() => setDialog({ kind: "deposit", entry: null })}
           >
@@ -78,7 +83,8 @@ export function SavingsView() {
           </button>
           <button
             type="button"
-            className="wbtn small ghost"
+            className="wbtn small soft"
+            style={{ minHeight: 32 }}
             disabled={!loaded}
             onClick={() => setDialog({ kind: "withdrawal", entry: null })}
           >
@@ -92,33 +98,33 @@ export function SavingsView() {
 
       {loaded && s && (
         <>
-          <section className="card sv-hero reveal">
-            <div className="stats">
-              <div className="stat">
+          <section className="card sv-hero reveal cal-tint-butter" style={{ padding: "13px 15px", borderRadius: 22 }}>
+            <div className="stats" style={{ gap: 8 }}>
+              <div className="stat" style={{ padding: "9px 11px" }}>
                 <div className="small muted">Saved this week</div>
-                <div className="v num">{php(s.saved)}</div>
+                <div className="v num" style={{ fontSize: 19 }}>{php(s.saved)}</div>
               </div>
-              <div className="stat">
+              <div className="stat" style={{ padding: "9px 11px" }}>
                 <div className="small muted">Weekly target</div>
-                <div className="v num">{php(s.target)}</div>
+                <div className="v num" style={{ fontSize: 19 }}>{php(s.target)}</div>
               </div>
-              <div className="stat">
+              <div className="stat" style={{ padding: "9px 11px" }}>
                 <div className="small muted">Remaining</div>
-                <div className="v num">{php(s.remaining)}</div>
+                <div className="v num" style={{ fontSize: 19 }}>{php(s.remaining)}</div>
               </div>
-              <div className="stat">
+              <div className="stat" style={{ padding: "9px 11px" }}>
                 <div className="small muted">Total accumulated</div>
-                <div className="v num">{php(s.balance)}</div>
+                <div className="v num" style={{ fontSize: 19 }}>{php(s.balance)}</div>
               </div>
             </div>
-            <div className="sv-hero-bar">
+            <div className="sv-hero-bar" style={{ marginTop: 10 }}>
               <div className="sv-hero-row">
                 <span className="small">This week’s progress</span>
                 <strong className="num">{s.progress}%</strong>
               </div>
               <div
                 className="bar butter"
-                style={{ marginTop: 6 }}
+                style={{ marginTop: 5 }}
                 role="progressbar"
                 aria-label="This week’s progress"
                 aria-valuenow={s.progress}
@@ -130,8 +136,8 @@ export function SavingsView() {
             </div>
           </section>
 
-          <div className="grid two">
-            <Card title="Weekly history" eyebrow="Last 8 weeks">
+          <div className="goal-bento-3">
+            <Card title="Weekly history" right={<span className="count-pill tone-mint">8 weeks</span>} className="cal-tint-mint" >
               <div className="table-scroll">
                 <table className="simple">
                   <thead>
@@ -154,14 +160,14 @@ export function SavingsView() {
               </div>
             </Card>
 
-            <Card title="Monthly summary" eyebrow="Recent months">
+            <Card title="Monthly summary" right={<span className="count-pill tone-sky">Months</span>} className="cal-tint-sky">
               <div className="table-scroll">
                 <table className="simple">
                   <thead>
                     <tr>
                       <th>Month</th>
-                      <th>Deposits</th>
-                      <th>Withdrawals</th>
+                      <th>In</th>
+                      <th>Out</th>
                       <th>Net</th>
                     </tr>
                   </thead>
@@ -178,36 +184,36 @@ export function SavingsView() {
                 </table>
               </div>
             </Card>
-          </div>
 
-          <Card title="Savings history" eyebrow="Records">
-            {loaded.entries.length ? (
-              <ul className="list">
-                {loaded.entries.map((e) => (
-                  <li key={e.id} className="item wrap-row">
-                    <span className="grow">
-                      {fmtDay(e.day, { month: "short", day: "numeric", year: "numeric" })}
-                      {e.note && <span className="small muted"> · {e.note}</span>}
-                    </span>
-                    <span className={`num sv-amount${e.kind === "deposit" ? "" : " muted"}`}>
-                      {e.kind === "deposit" ? "+" : "−"}
-                      {php(e.amount)}
-                    </span>
-                    <div className="item-actions">
-                      <button type="button" className="wbtn soft small" onClick={() => setDialog({ kind: e.kind, entry: e })}>
-                        Edit
-                      </button>
-                      <button type="button" className="wbtn danger small" onClick={() => remove(e)}>
-                        Delete
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="empty">No deposits yet. Record what you actually saved, and the weekly bar fills in.</div>
-            )}
-          </Card>
+            <Card title="Records" right={<span className="count-pill tone-blush">{loaded.entries.length}</span>} className="cal-tint-blush">
+              {loaded.entries.length ? (
+                <ul className="list">
+                  {loaded.entries.map((e) => (
+                    <li key={e.id} className="item wrap-row" style={{ padding: "5px 2px", fontSize: 13 }}>
+                      <span className="grow">
+                        {fmtDay(e.day, { month: "short", day: "numeric", year: "numeric" })}
+                        {e.note && <span className="small muted"> · {e.note}</span>}
+                      </span>
+                      <span className={`num sv-amount${e.kind === "deposit" ? "" : " muted"}`}>
+                        {e.kind === "deposit" ? "+" : "−"}
+                        {php(e.amount)}
+                      </span>
+                      <div className="item-actions">
+                        <button type="button" className="wbtn ghost small" style={{ minHeight: 24, padding: "2px 6px", fontSize: 11.5 }} onClick={() => setDialog({ kind: e.kind, entry: e })}>
+                          Edit
+                        </button>
+                        <button type="button" className="wbtn danger small" style={{ minHeight: 24, padding: "2px 6px", fontSize: 11.5 }} onClick={() => remove(e)}>
+                          Delete
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="empty">No deposits yet.</div>
+              )}
+            </Card>
+          </div>
         </>
       )}
 

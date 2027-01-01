@@ -25,6 +25,17 @@ export async function loadSleep(today: string, days = 30): Promise<SleepEntry[]>
   return (data ?? []) as SleepEntry[];
 }
 
+/** Loads a single night's sleep entry for a specific day, or null if none logged. */
+export async function loadSleepDay(day: string): Promise<SleepEntry | null> {
+  const { data, error } = await createClient()
+    .from("sleep_entries")
+    .select("day,minutes,note")
+    .eq("day", day)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as SleepEntry | null) ?? null;
+}
+
 /** Saves one night; saving the same day again replaces it. */
 export async function saveSleep(day: string, minutes: number, note: string) {
   const { error } = await createClient()

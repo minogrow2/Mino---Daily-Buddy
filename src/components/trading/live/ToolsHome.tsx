@@ -15,10 +15,10 @@ export function ToolsHome() {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-8">
+      <main className="mx-auto max-w-7xl space-y-4 px-1 py-2 sm:px-2 sm:py-3">
         <header className="glass flex flex-wrap items-center justify-between gap-3 rounded-[24px] p-5">
           <div>
-            <Link href="/goals/finance-trading/live" className="mb-1.5 inline-flex rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted hover:text-fg">
+            <Link href="/goals/finance-trading/live" className="btn mb-2 px-4 py-1 text-xs font-semibold">
               ← Live Trading
             </Link>
             <h1 className="font-display text-3xl">Checklist &amp; Risk Tools</h1>

@@ -317,15 +317,15 @@ export function AccountPage({ id }: { id: string }) {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
+      <main className="mx-auto max-w-7xl space-y-3.5 px-1 py-2 sm:px-2 sm:py-3">
         {/* Account Header: bigger account name with <- Live Trading stacked above Prop Firm / status / size */}
         <header className="glass flex flex-wrap items-center justify-between gap-3 rounded-[24px] p-4 sm:px-5">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="font-display truncate text-3xl leading-tight sm:text-4xl">{account.firm_name}</h1>
-            <div className="flex flex-col items-start gap-1">
+            <div className="flex flex-col items-start gap-1.5">
               <Link
                 href="/goals/finance-trading/live"
-                className="inline-flex items-center rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:text-fg"
+                className="btn px-3.5 py-1 text-xs font-semibold"
               >
                 ← Live Trading
               </Link>

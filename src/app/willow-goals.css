@@ -1,5 +1,87 @@
-/* Goal pages: the actions beside course, workout and order rows, and the notes block. Kept in a layer so the Willow styles win. */
+/* Goal pages: zoomed-out 3–4 col Goals hub, 3-col goal subpage bento, compact rings, and pastel washes. */
 @layer components {
+  .goals-page,
+  .goal-detail-page {
+    gap: 11px;
+  }
+
+  /* My Goals Hub: 3 columns on laptop/tablet, 4 columns on wider desktop */
+  .goals-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+  @media (min-width: 600px) {
+    .goals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 900px) {
+    .goals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1180px) {
+    .goals-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  .goals-grid .goal-tile { border-radius: 22px; }
+  .goals-grid .goal-pic { aspect-ratio: 16 / 8; }
+  .goals-grid .goal-no { left: 9px; top: 9px; font-size: 11px; padding: 2px 8px; }
+  .goals-grid .goal-body { padding: 11px 13px 13px; gap: 4px; }
+  .goals-grid .goal-name { font-size: 15.5px; line-height: 1.2; margin: 0; }
+  .goals-grid .goal-foot { gap: 10px; margin-top: 6px; padding-top: 8px; }
+  .goal-ring-sm { width: 48px !important; height: 48px !important; }
+  .goal-ring-sm .ring-track,
+  .goal-ring-sm .ring-arc { stroke-width: 5.5; }
+  .goal-ring-sm .ring-num { font-size: 14px !important; }
+  .goals-grid .goal-stat-label { font-size: 12.5px; }
+  .goals-grid .small { font-size: 11.5px; line-height: 1.3; }
+
+  /* Goal detail pages: compact hero + 3-column zoomed-out bento */
+  .goal-hero-compact {
+    padding: 12px 15px;
+    border-radius: 22px;
+  }
+  .goal-hero-compact h1 {
+    font-size: clamp(19px, 2.2vw, 23px);
+    margin: 0;
+  }
+  .goal-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .goal-hero-compact .day-chip { padding: 4px 10px; font-size: 12px; }
+
+  .goal-bento-3 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 11px;
+    align-items: stretch;
+  }
+  .goal-bento-3 > * { min-width: 0; }
+  @media (min-width: 720px) and (max-width: 1023px) {
+    .goal-bento-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .goal-bento-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  .goal-detail-page .card {
+    padding: 13px 15px;
+    border-radius: 22px;
+  }
+  .goal-detail-page .card-head { margin-bottom: 9px; gap: 6px; }
+  .goal-detail-page .card h2 { font-size: 15px; }
+  .goal-detail-page .item { padding: 6px 2px; font-size: 13px; gap: 8px; }
+  .goal-detail-page .check { width: 20px; height: 20px; border-radius: 7px; font-size: 11px; }
+
+  .back-pill-btn {
+    min-height: 32px !important;
+    padding: 4px 13px !important;
+    font-size: 13px !important;
+    text-decoration: none;
+  }
+
   .course-item { align-items: flex-start; }
   .course-controls { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; max-width: 100%; }
   .goal-row-actions { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; align-items: center; }

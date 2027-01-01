@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { deleteMedia, uploadImage } from "@/lib/media";
 import { coerce, customId, isComputed, money, numText, pctText, readValue, RESULTS, type ColumnDef } from "@/lib/trading/columns";
 import { tradeImageIds } from "@/lib/trading/mnq";
@@ -136,6 +136,10 @@ export function TradeZellaView({
   }, [shown, selectedTradeId]);
 
   const trade = currentIdx >= 0 ? shown[currentIdx] : null;
+  const activePillRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    activePillRef.current?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [trade?.id]);
   const imgIds = useMemo(() => (trade ? tradeImageIds(trade) : []), [trade]);
   const photoIdx = photoView.tradeId === (trade?.id ?? null) ? photoView.idx : 0;
   const lightbox = photoView.tradeId === (trade?.id ?? null) && photoView.lightbox;
@@ -454,36 +458,59 @@ export function TradeZellaView({
 
       <ErrorNote error={error} />
 
-      {/* Soft pill trade selector */}
+      {/* Sleek horizontal < > trade switcher bar (shared by all current & future strategies and live accounts) */}
       {shown.length > 1 && (
-        <div className="flex gap-1.5 overflow-x-auto pb-1" role="listbox" aria-label="Trades list">
-          {shown.map((r) => {
-            const active = r.id === trade?.id;
-            const photosCount = tradeImageIds(r).length;
-            const num = rows.findIndex((x) => x.id === r.id) + 1;
-            const dotColor = r.pl > 0 ? "var(--good)" : r.pl < 0 ? "var(--rose)" : "var(--muted)";
-            return (
-              <button
-                key={r.id}
-                type="button"
-                role="option"
-                aria-selected={active}
-                onClick={() => onSelectTradeId(r.id)}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition ${
-                  active ? "border-[var(--rose)] bg-surface shadow-sm" : "border-line bg-surface/65 hover:bg-surface"
-                }`}
-              >
-                <span className="h-2 w-2 rounded-full" style={{ background: dotColor }} />
-                <span className="text-muted">#{num}</span>
-                <span className="font-semibold text-fg">{r.market || "Trade"}</span>
-                <span className="font-semibold tabular-nums" style={{ color: dotColor }}>
-                  {r.pl > 0 ? "+" : ""}
-                  {money(r.pl, currency)}
-                </span>
-                {photosCount > 0 && <span className="text-[11px] text-muted">· {photosCount}p</span>}
-              </button>
-            );
-          })}
+        <div className="glass flex items-center gap-2 rounded-[20px] px-2.5 py-2">
+          <button
+            type="button"
+            className="btn btn-sm h-8 w-8 shrink-0 p-0 text-base font-bold"
+            aria-label="Previous trade in list"
+            disabled={currentIdx <= 0}
+            onClick={() => currentIdx > 0 && onSelectTradeId(shown[currentIdx - 1].id)}
+          >
+            ‹
+          </button>
+          <div className="ft-trade-rail flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5" role="listbox" aria-label="Trades list">
+            {shown.map((r) => {
+              const active = r.id === trade?.id;
+              const photosCount = tradeImageIds(r).length;
+              const num = rows.findIndex((x) => x.id === r.id) + 1;
+              const dotColor = r.pl > 0 ? "var(--good)" : r.pl < 0 ? "var(--rose)" : "var(--muted)";
+              return (
+                <button
+                  key={r.id}
+                  ref={active ? activePillRef : null}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => onSelectTradeId(r.id)}
+                  className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition ${
+                    active
+                      ? "border-[var(--rose)] bg-surface font-semibold shadow-sm"
+                      : "border-line bg-surface/65 hover:bg-surface"
+                  }`}
+                >
+                  <span className="h-2 w-2 rounded-full" style={{ background: dotColor }} />
+                  <span className="text-muted">#{num}</span>
+                  <span className="font-semibold text-fg">{r.market || "Trade"}</span>
+                  <span className="font-semibold tabular-nums" style={{ color: dotColor }}>
+                    {r.pl > 0 ? "+" : ""}
+                    {money(r.pl, currency)}
+                  </span>
+                  {photosCount > 0 && <span className="text-[11px] text-muted">· {photosCount}p</span>}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm h-8 w-8 shrink-0 p-0 text-base font-bold"
+            aria-label="Next trade in list"
+            disabled={currentIdx < 0 || currentIdx >= shown.length - 1}
+            onClick={() => currentIdx >= 0 && currentIdx < shown.length - 1 && onSelectTradeId(shown[currentIdx + 1].id)}
+          >
+            ›
+          </button>
         </div>
       )}
 
@@ -502,10 +529,10 @@ export function TradeZellaView({
           )}
         </div>
       ) : (
-        /* TradeZella Split: Compact Cute Side Panel Left + MAXIMUM Chart Stage Right */
-        <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-[295px_1fr] xl:grid-cols-[315px_1fr]">
+        /* TradeZella Split: Wider Left Stats Box + Extra-Large Right Picture & Explanation Stage */
+        <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-[335px_minmax(0,1fr)] xl:grid-cols-[355px_minmax(0,1fr)]">
           {/* LEFT PANEL */}
-          <aside className="glass space-y-3.5 rounded-[24px] p-3.5">
+          <aside className="glass space-y-3.5 rounded-[24px] p-4">
             {/* Soft Pastel Net P&L Hero Card */}
             <div
               className="rounded-[20px] p-3.5"
@@ -942,7 +969,7 @@ function SideField({
   }
 
   return (
-    <div className="grid grid-cols-[84px_1fr] items-center gap-2 rounded-xl px-1 py-0.5 text-[13px]">
+    <div className="grid grid-cols-[96px_1fr] items-center gap-2 rounded-xl px-1 py-0.5 text-[13px]">
       <span className="truncate text-xs font-medium text-muted" title={col.label}>{col.label}</span>
       {col.type === "select" ? (
         <select className={inputCls} style={accentStyle} aria-label={col.label} value={strVal} onChange={(e) => onCommit(e.target.value)}>

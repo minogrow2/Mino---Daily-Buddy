@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ErrorNote } from "@/components/ui/Modal";
+import { PageBuddy } from "@/components/ui/PageBuddy";
 import { GOALS, GOAL_TINT, type GoalKey } from "@/lib/willow/constants";
 import { loadGoalTiles } from "@/lib/willow/goals";
 import "@/app/willow-goals.css";
@@ -21,21 +22,23 @@ const GOAL_PIC: Record<GoalKey, string> = {
   cs: "/img/willow/card-goal-cs.webp",
 };
 
-/** The progress ring: the count sits in the middle, the arc is the 30-day count against the monthly goal. */
+const GOAL_CARD_TINTS = ["blush", "sky", "mint", "lavender", "butter", "blush", "sky"] as const;
+
+/** Compact 48px progress ring: 30-day count against the monthly goal. */
 function Ring({ count, label }: { count: number | null; label: string }) {
-  const r = 30;
+  const r = 20;
   const c = 2 * Math.PI * r;
   const p = count === null ? 0 : Math.min(1, count / GOAL_MONTH_TARGET);
   return (
-    <div className="ring-wrap" role="img" aria-label={label}>
-      <svg viewBox="0 0 72 72" aria-hidden="true">
-        <circle className="ring-track" cx="36" cy="36" r={r} />
+    <div className="ring-wrap goal-ring-sm" role="img" aria-label={label}>
+      <svg viewBox="0 0 50 50" aria-hidden="true">
+        <circle className="ring-track" cx="25" cy="25" r={r} />
         <circle
           className="ring-arc"
-          cx="36"
-          cy="36"
+          cx="25"
+          cy="25"
           r={r}
-          transform="rotate(-90 36 36)"
+          transform="rotate(-90 25 25)"
           strokeDasharray={c.toFixed(1)}
           strokeDashoffset={(c * (1 - p)).toFixed(1)}
         />
@@ -45,29 +48,36 @@ function Ring({ count, label }: { count: number | null; label: string }) {
   );
 }
 
-/** My goals: one tile per goal, each linking to its page. */
+/** My goals: compact zoomed-out 3–4 column grid with cute pastel PageBuddy header and zero status/date clutter. */
 export function GoalList() {
   const { ctx, error } = useLoad(loadGoalTiles, "goals");
   const data = ctx?.data ?? null;
   return (
-    <>
-      <section className="card goals-head">
-        <div className="eyebrow">Seven life goals</div>
-        <h1>My goals</h1>
-      </section>
+    <div className="grid goals-page">
+      <div className="card page-hero-card tone-mint-sky">
+        <div className="page-hero-left">
+          <PageBuddy kind="goals" />
+          <div>
+            <div className="eyebrow">Seven life goals</div>
+            <h1>My goals</h1>
+          </div>
+        </div>
+        <span className="count-pill tone-mint">{GOALS.length} goals</span>
+      </div>
+
       <ErrorNote error={error} />
-      <div className="grid two">
-        {GOALS.map((g) => {
+
+      <div className="goals-grid">
+        {GOALS.map((g, idx) => {
           const count = data ? (data.monthCounts[g.id] ?? 0) : null;
           const ms = data ? data.milestones.filter((m) => m.goal_id === g.id) : [];
           const done = ms.filter((m) => m.done).length;
-          const status = g.id === "money" && data?.moneyActive ? "Active · you chose to start" : g.status;
           const href = g.id === "trading" ? "/goals/finance-trading" : `/goals/${g.id}`;
           return (
             <Link
               key={g.id}
               href={href}
-              className="card reveal goal-card goal-tile"
+              className={`card reveal goal-card goal-tile cal-tint-${GOAL_CARD_TINTS[idx % GOAL_CARD_TINTS.length]}`}
               style={{ "--tint": GOAL_TINT[g.id] } as CSSProperties}
             >
               <div className="goal-pic">
@@ -76,14 +86,17 @@ export function GoalList() {
                 <span className="goal-no">{g.no}</span>
               </div>
               <div className="goal-body">
-                <div className="eyebrow">{status}</div>
                 <h2 className="goal-name">{g.name}</h2>
                 <div className="goal-foot">
                   <Ring count={count} label={`${count ?? 0} activities logged in the last 30 days, goal ${GOAL_MONTH_TARGET}`} />
                   <div className="goal-stats">
-                    <span className="goal-stat-label">Activities logged</span>
-                    <span className="small muted">last 30 days · goal {GOAL_MONTH_TARGET}</span>
-                    {ms.length > 0 && <span className="small muted">{done} of {ms.length} milestones</span>}
+                    <span className="goal-stat-label">Last 30 days</span>
+                    <span className="small muted">Goal {GOAL_MONTH_TARGET}</span>
+                    {ms.length > 0 && (
+                      <span className="small muted">
+                        {done}/{ms.length} milestones
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -91,6 +104,6 @@ export function GoalList() {
           );
         })}
       </div>
-    </>
+    </div>
   );
 }

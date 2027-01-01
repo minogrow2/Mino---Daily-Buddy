@@ -148,7 +148,7 @@ function Toolbar({ editor, variant, onError }: { editor: Editor; variant: "full"
   const inTable = editor.isActive("table");
 
   return (
-    <div className="sticky top-0 z-20 mb-3 rounded-xl border border-line bg-surface p-1.5 shadow-sm">
+    <div className="sticky top-2 z-20 mb-3 w-full rounded-2xl border border-line bg-surface/95 p-2 shadow-sm backdrop-blur-md">
       <div className="flex flex-wrap items-center gap-0.5">
         <Btn label="Undo" on={() => c().undo().run()} disabled={!editor.can().undo()}>↶</Btn>
         <Btn label="Redo" on={() => c().redo().run()} disabled={!editor.can().redo()}>↷</Btn>

@@ -118,15 +118,48 @@ html[data-scene]:not([data-scene="none"]) .glass {
 /* Decorative tape kept harmlessly subtle where still referenced until Part 7 */
 .tape { display: none; }
 
+/* Bigger tactile pastel back pill for Finance Trading banner & headers */
+.ft-back-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 0.48rem 1.05rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  color: #2b2735;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 240, 247, 0.92) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 6px 16px rgba(34, 24, 58, 0.24), inset 0 2px 1px #ffffff;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.ft-back-pill:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(180deg, #ffffff 0%, #ffe9f2 100%);
+  box-shadow: 0 8px 20px rgba(34, 24, 58, 0.28), inset 0 2px 1px #ffffff;
+}
+.ft-back-pill:active { transform: translateY(1px) scale(0.98); }
+
+.ft-trade-rail {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.ft-trade-rail::-webkit-scrollbar { display: none; }
+
 /* ---------- TipTap Rich Text Document Editor ---------- */
 .paper {
   background: #fffdf9;
   color: #2b2735;
-  border-radius: 16px;
+  border-radius: 18px;
   border: 2px solid rgba(255, 255, 255, 0.95);
   box-shadow: var(--bubble-shadow);
 }
-.ProseMirror { outline: none; min-height: 60vh; padding: 3rem 3.5rem; font-size: 16px; line-height: 1.65; }
+.ProseMirror { outline: none; min-height: 62vh; padding: 2.25rem 2.75rem; font-size: 16px; line-height: 1.65; }
 @media (max-width: 640px) { .ProseMirror { padding: 1.25rem; } }
 .ProseMirror.compact { min-height: 8rem; padding: 0.75rem 1rem; }
 .ProseMirror h1 { font-size: 2rem; font-weight: 600; margin: 1.2rem 0 0.5rem; line-height: 1.25; }

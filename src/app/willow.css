@@ -713,10 +713,9 @@ dialog.form-dialog::backdrop {
   flex-wrap: wrap;
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.10em;
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 .greet { display: grid; gap: 6px; }
@@ -1362,11 +1361,10 @@ table.simple th { color: var(--muted); font-weight: 600; font-size: 12px; }
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 16px 0 10px;
-  font-size: 11px;
+  margin: 14px 0 8px;
+  font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.10em;
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 .scrap-sub::after { content: ""; flex: 1; height: 1px; background: var(--line); }
@@ -1578,7 +1576,10 @@ dialog.form-dialog.scrap-dialog { width: min(560px, 94vw); max-height: 88vh; ove
 .hist-list li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--rose); }
 
 /* Tech Lab clean 3D columns & cards */
-.tech-board { display: grid; grid-template-columns: repeat(5, minmax(215px, 1fr)); gap: 14px; min-width: 1080px; align-items: start; }
+.tech-board { display: grid; grid-template-columns: repeat(5, minmax(190px, 1fr)); gap: 10px; min-width: 960px; align-items: start; }
+@media (min-width: 1024px) {
+  .tech-board { grid-template-columns: repeat(5, minmax(0, 1fr)); min-width: 0; gap: 9px; }
+}
 .tech-col { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 14px 12px; border-radius: 22px; background: var(--well-bg); border: 1.5px solid var(--bubble-edge); box-shadow: var(--well-shadow); }
 .tech-col-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 4px; }
 .tech-col-head strong { font-family: "Outfit Variable", sans-serif; font-weight: 600; font-size: 15px; }
@@ -1816,8 +1817,7 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   font-family: "Outfit Variable", sans-serif;
   font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   background: linear-gradient(180deg, #E2F0FF 0%, var(--pastel-sky-soft) 100%);
   color: var(--pastel-sky-ink);
@@ -3140,6 +3140,28 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   .cal-span-4 { grid-column: span 4; }
   .cal-span-6 { grid-column: span 6; }
   .cal-span-8 { grid-column: span 8; }
+  .scrapbook.archive { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* Shared 3-column zoomed-out bento & compact back button (Goals, Savings, Screen Time) */
+.goal-bento-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 11px;
+  align-items: stretch;
+}
+.goal-bento-3 > * { min-width: 0; }
+@media (min-width: 720px) and (max-width: 1023px) {
+  .goal-bento-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .goal-bento-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.back-pill-btn {
+  min-height: 32px !important;
+  padding: 4px 13px !important;
+  font-size: 13px !important;
+  text-decoration: none;
 }
 
 .reveal { animation: rise 0.42s ease both; }

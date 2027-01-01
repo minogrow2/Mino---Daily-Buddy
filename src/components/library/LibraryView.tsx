@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import "@/app/willow-savings.css";
 import { Card } from "@/components/ui/Card";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
+import { PageBuddy } from "@/components/ui/PageBuddy";
 import { php } from "@/lib/willow/savings";
 import {
   LIB_STATUS,
@@ -117,49 +118,59 @@ export function LibraryView() {
   }
 
   return (
-    <div className="grid">
-      <div className="row-inline" style={{ justifyContent: "space-between" }}>
-        <div>
-          <div className="eyebrow">Goal 06 and the personal library</div>
-          <h1>Library</h1>
+    <div className="grid lib-page">
+      <div className="card page-hero-card tone-lavender-butter">
+        <div className="page-hero-left">
+          <PageBuddy kind="library" />
+          <div>
+            <h1>Library</h1>
+          </div>
+        </div>
+        <div className="row-inline" style={{ gap: 8 }}>
+          <div className="seg-tabs" role="group" aria-label="Library sections">
+            {TABS.map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                className={`seg-tab${tab === k ? " on" : ""}`}
+                aria-pressed={tab === k}
+                onClick={() => setTab(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="wbtn primary small" style={{ minHeight: 32 }} onClick={openAdd}>
+            + Add
+          </button>
         </div>
       </div>
 
       <form
-        className="row-inline lib-search"
+        className="card hist-search-card cal-tint-sky"
         onSubmit={(e) => {
           e.preventDefault();
           setQ(draft.trim());
         }}
       >
-        <input
-          className="winput"
-          value={draft}
-          placeholder="Search everything"
-          aria-label="Search library"
-          onChange={(e) => {
-            setDraft(e.target.value);
-            if (!e.target.value) setQ("");
-          }}
-        />
-        <button type="submit" className="wbtn small soft">
-          Search
-        </button>
-      </form>
-
-      <div className="row-inline">
-        {TABS.map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            className={`wbtn small ${tab === k ? "primary" : "soft"}`}
-            aria-pressed={tab === k}
-            onClick={() => setTab(k)}
-          >
-            {label}
+        <div className="hist-search-row">
+          <div className="quick-add-bar hist-search-well">
+            <input
+              className="quick-add-input"
+              value={draft}
+              placeholder="Search library…"
+              aria-label="Search library"
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (!e.target.value) setQ("");
+              }}
+            />
+          </div>
+          <button type="submit" className="wbtn small sky" style={{ minHeight: 34 }}>
+            Search
           </button>
-        ))}
-      </div>
+        </div>
+      </form>
 
       <ErrorNote error={err} />
       {(items === null || wish === null) && !err && <p className="empty">Opening your library…</p>}

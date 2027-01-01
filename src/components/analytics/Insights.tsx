@@ -105,7 +105,7 @@ export function StatTiles({ items, today, range }: { items: Item[]; today: strin
   );
 }
 
-/** Ask the logs a question ("sudoku", "workout", "vitamins"…) and see exact day counts & 60-day square strip. */
+/** Ask the logs a question: compact horizontal bar directly below the Analytics header. */
 export function SearchCard({ items, today, className = "" }: { items: Item[]; today: string; className?: string }) {
   const [q, setQ] = useState("");
   const chips = useMemo(() => groupItems(items.filter((i) => i.kind !== "goal" && i.kind !== "priority")).slice(0, 8), [items]);
@@ -114,58 +114,46 @@ export function SearchCard({ items, today, className = "" }: { items: Item[]; to
   const run = result ? streaks(result.days, today) : null;
 
   return (
-    <Card
-      className={`cal-tint-sky ana-search-card ${className}`.trim()}
-      title="How many days have I…?"
-      right={<span className="count-pill tone-sky">Ask logs</span>}
-    >
-      <div className="quick-add-bar hist-search-well">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: "var(--muted)", flex: "none" }}>
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-        <input
-          className="quick-add-input"
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Try: workout, vitamin, reading, AI…"
-          aria-label="Search everything you have logged"
-          maxLength={60}
-        />
-        {q && (
-          <button type="button" className="wbtn ghost small" style={{ minHeight: 24, padding: "2px 8px", fontSize: 12 }} onClick={() => setQ("")}>
-            Clear
-          </button>
+    <Card className={`cal-tint-sky ana-search-bar ${className}`.trim()}>
+      <div className="ana-search-top">
+        <h2 className="ana-search-title">How many days have I…?</h2>
+        <div className="quick-add-bar hist-search-well ana-search-input-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: "var(--muted)", flex: "none" }}>
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            className="quick-add-input"
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="workout, vitamin, reading, AI…"
+            aria-label="Search everything you have logged"
+            maxLength={60}
+          />
+          {q && (
+            <button type="button" className="wbtn ghost small" style={{ minHeight: 24, padding: "2px 8px", fontSize: 12 }} onClick={() => setQ("")}>
+              Clear
+            </button>
+          )}
+        </div>
+        {chips.length > 0 && (
+          <div className="ana-search-chips">
+            {chips.map((c, idx) => (
+              <button
+                key={c.key}
+                type="button"
+                className={`seg-chip tone-${CHIP_TONES[idx % CHIP_TONES.length]}${q.trim().toLowerCase() === c.label.toLowerCase() ? " on" : ""}`}
+                style={{ minHeight: 25, padding: "2px 9px", fontSize: 11.5 }}
+                onClick={() => setQ(c.label)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
-      {chips.length > 0 && (
-        <div className="hist-filter-row" style={{ marginTop: 8 }}>
-          {chips.map((c, idx) => (
-            <button
-              key={c.key}
-              type="button"
-              className={`seg-chip tone-${CHIP_TONES[idx % CHIP_TONES.length]}${q.trim().toLowerCase() === c.label.toLowerCase() ? " on" : ""}`}
-              style={{ minHeight: 25, padding: "2px 9px", fontSize: 11.5 }}
-              onClick={() => setQ(c.label)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {!q.trim() && (
-        <p className="small muted" style={{ marginTop: 8 }}>
-          Search across habits, self-care, Me Time, goals, Tech Lab, and moods.
-        </p>
-      )}
-      {q.trim() && !result && (
-        <p className="small muted" style={{ marginTop: 8 }}>
-          Type at least 2 letters to count matching days.
-        </p>
-      )}
       {result && result.total === 0 && (
         <p className="small muted" style={{ marginTop: 8 }}>
           Nothing logged for “{q.trim()}” yet.
@@ -177,18 +165,18 @@ export function SearchCard({ items, today, className = "" }: { items: Item[]; to
             <div className="row-inline" style={{ alignItems: "baseline", gap: 7 }}>
               <span className="num ana-res-big">{result.days.size}</span>
               <strong>{result.days.size === 1 ? "day" : "days"}</strong>
+              <span className="small muted">
+                {plural(result.total, "log")}
+                {result.first ? ` · first ${fmtDay(result.first)}` : ""}
+                {result.last ? ` · latest ${fmtDay(result.last)}` : ""}
+              </span>
             </div>
             <div className="row-inline" style={{ gap: 5 }}>
               <span className="count-pill tone-blush">Streak {run.current}d</span>
               <span className="count-pill tone-butter">Best {run.best}d</span>
             </div>
           </div>
-          <p className="small muted" style={{ margin: "2px 0 8px" }}>
-            {plural(result.total, "log")}
-            {result.first ? ` · first ${fmtDay(result.first)}` : ""}
-            {result.last ? ` · latest ${fmtDay(result.last)}` : ""}
-          </p>
-          <div className="ana-strip" role="img" aria-label="The last 60 days">
+          <div className="ana-strip" style={{ marginTop: 8 }} role="img" aria-label="The last 60 days">
             {stripDays.map((d) => (
               <span
                 key={d}

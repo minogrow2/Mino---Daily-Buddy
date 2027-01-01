@@ -83,7 +83,7 @@ export function FinanceHome() {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
+      <main className="mx-auto max-w-7xl space-y-4 px-1 py-2 sm:px-2 sm:py-3">
         <header className="glass glass-pink p-5">
           <span className="tape tape-left" aria-hidden />
           <p className="text-xs text-muted">My Goals → Finance Trading</p>

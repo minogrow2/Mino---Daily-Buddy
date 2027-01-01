@@ -1,9 +1,61 @@
 @layer components {
-/* Tech Lab and Screen Time: the few rules the shared willow.css does not have yet. */
-.tech-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.screen-chart { display: block; width: 100%; height: auto; }
-.screen-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 8px; font-size: 12px; color: var(--muted); }
-.screen-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--glass-edge); }
-.screen-record { flex-wrap: wrap; row-gap: 6px; }
-.screen-record-actions { display: flex; flex-wrap: wrap; gap: 2px; }
+  .tech-page,
+  .screen-page,
+  .metime-page,
+  .savings-page,
+  .lib-page {
+    gap: 11px;
+  }
+
+  /* Tech Lab: fit all 5 columns cleanly inside desktop without horizontal scroll */
+  .tech-board-wrap {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .tech-board {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(190px, 1fr));
+    gap: 10px;
+    min-width: 960px;
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .tech-board-wrap { overflow-x: visible; }
+    .tech-board {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      min-width: 0;
+      gap: 9px;
+    }
+  }
+  .tech-col {
+    padding: 10px 9px !important;
+    border-radius: 20px !important;
+    gap: 8px !important;
+  }
+  .tech-col-head { padding: 0 2px 2px !important; }
+  .tech-col-head strong { font-size: 13.5px !important; }
+  .tech-card {
+    padding: 9px !important;
+    border-radius: 15px !important;
+    gap: 6px !important;
+    background: rgba(255, 255, 255, 0.88) !important;
+  }
+  :root[data-theme="dark"] .tech-card { background: var(--bubble-bg) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .tech-card { background: var(--bubble-bg) !important; }
+  }
+  .tech-cover { aspect-ratio: 16 / 8 !important; border-radius: 10px !important; }
+  .tech-title { font-size: 13.5px !important; }
+  .tech-area { font-size: 11px !important; padding: 1px 7px !important; }
+  .tech-dots { gap: 3.5px !important; }
+  .tech-dots i { width: 6.5px !important; height: 6.5px !important; }
+  .tech-foot { font-size: 11px !important; }
+  .tech-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* Screen time zoomed-out helpers */
+  .screen-chart { display: block; width: 100%; height: auto; }
+  .screen-legend { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .screen-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--bubble-edge); }
+  .screen-record { flex-wrap: wrap; row-gap: 4px; }
+  .screen-record-actions { display: flex; flex-wrap: wrap; gap: 2px; }
 }

@@ -254,7 +254,7 @@ export function DocEditor({
   const backButton = onBack ? (
     <button
       type="button"
-      className="btn btn-sm"
+      className="btn px-4 py-1.5 text-sm font-semibold"
       onClick={() => {
         void flush();
         onBack();
@@ -263,7 +263,7 @@ export function DocEditor({
       ← {backLabel}
     </button>
   ) : (
-    <Link href={backHref ?? "/goals/finance-trading"} onClick={() => flush()} className="btn btn-sm">
+    <Link href={backHref ?? "/goals/finance-trading"} onClick={() => flush()} className="btn px-4 py-1.5 text-sm font-semibold">
       ← {backLabel}
     </Link>
   );
@@ -284,7 +284,8 @@ export function DocEditor({
 
   return (
     <div className={onBack ? "" : "ft-bg min-h-screen"}>
-      <div className={onBack ? "space-y-1" : "mx-auto max-w-4xl px-3 py-5 sm:px-6"}>
+      <div className={onBack ? "space-y-1" : "mx-auto max-w-7xl px-1 py-2 sm:px-2 sm:py-3"}>
+        <div className={onBack ? "" : "glass rounded-[24px] p-4 sm:p-6"}>
         {/* Slim top utility bar */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           {backButton}
@@ -389,6 +390,7 @@ export function DocEditor({
           )}
         </div>
         <RichEditor key={`${page.id}:${page.rev}`} content={page.content} onChange={(j) => onChange(page.id, j)} onError={setError} />
+        </div>
       </div>
       {mnqOpen && !onOpenCalculator && <MnqCalculatorModal onClose={() => setMnqOpen(false)} showAnalyticsLink />}
       {dialog}

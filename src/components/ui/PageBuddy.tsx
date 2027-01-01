@@ -1,7 +1,121 @@
 "use client";
 
 /** Small, dreamy pastel SVG buddies for page headers (matching Home's Willow cloud-cat aesthetic). */
-export function PageBuddy({ kind }: { kind: "calendar" | "history" | "mood" | "journal" | "analytics" }) {
+export function PageBuddy({
+  kind,
+}: {
+  kind: "calendar" | "history" | "mood" | "journal" | "analytics" | "goals" | "metime" | "savings" | "screen" | "techlab" | "library" | "settings";
+}) {
+  if (kind === "goals") {
+    return (
+      <span className="page-buddy tone-mint" aria-hidden="true">
+        <svg viewBox="0 0 84 84" width="40" height="40" fill="none">
+          <defs>
+            <linearGradient id="pbGoalPot" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FFE6F0" />
+              <stop offset="100%" stopColor="#FFF2C6" />
+            </linearGradient>
+          </defs>
+          <path d="M14 18l1.5 3.3 3.3 1.5-3.3 1.5-1.5 3.3-1.5-3.3-3.3-1.5 3.3-1.5Z" fill="#FAD46B" />
+          <circle cx="71" cy="20" r="3" fill="#9BC8FB" />
+          {/* Sprout leaves */}
+          <path d="M42 35V22" stroke="#4D8A6B" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M42 26c0-6.5 4.8-10.5 12-10.5 0 6.5-4.8 10.5-12 10.5Z" fill="#95E0BE" stroke="#4D8A6B" strokeWidth="2" />
+          <path d="M42 30c0-6-4.2-9.5-11-9.5 0 6 4.2 9.5 11 9.5Z" fill="#BFEAD3" stroke="#4D8A6B" strokeWidth="2" />
+          {/* Cute pastel planter buddy */}
+          <rect x="20" y="34" width="44" height="34" rx="14" fill="url(#pbGoalPot)" stroke="#FFFFFF" strokeWidth="3" />
+          <circle cx="34" cy="50" r="2.8" fill="#3B3252" />
+          <circle cx="35" cy="49" r="1" fill="#FFFFFF" />
+          <circle cx="50" cy="50" r="2.8" fill="#3B3252" />
+          <circle cx="51" cy="49" r="1" fill="#FFFFFF" />
+          <ellipse cx="28" cy="54" rx="3.8" ry="2.2" fill="#F48BB0" opacity="0.65" />
+          <ellipse cx="56" cy="54" rx="3.8" ry="2.2" fill="#F48BB0" opacity="0.65" />
+          <path d="M38.5 54c1.6 2.1 5.4 2.1 7 0" stroke="#3B3252" strokeWidth="2.1" strokeLinecap="round" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (kind === "metime") {
+    return (
+      <span className="page-buddy tone-blush" aria-hidden="true">
+        <svg viewBox="0 0 84 84" width="40" height="40" fill="none">
+          <circle cx="42" cy="42" r="22" fill="#FFF2B8" stroke="#FFFFFF" strokeWidth="3" />
+          <path d="M42 10v6M42 68v6M10 42h6M68 42h6M19 19l4.5 4.5M60.5 60.5 65 65M19 65l4.5-4.5M60.5 23.5 65 19" stroke="#F8C858" strokeWidth="3.2" strokeLinecap="round" />
+          <circle cx="35" cy="41" r="2.6" fill="#3B3252" />
+          <circle cx="49" cy="41" r="2.6" fill="#3B3252" />
+          <ellipse cx="30" cy="45.5" rx="3.5" ry="2" fill="#F48BB0" opacity="0.65" />
+          <ellipse cx="54" cy="45.5" rx="3.5" ry="2" fill="#F48BB0" opacity="0.65" />
+          <path d="M39 46c1.5 1.9 4.5 1.9 6 0" stroke="#3B3252" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (kind === "savings") {
+    return (
+      <span className="page-buddy tone-mint" aria-hidden="true">
+        <svg viewBox="0 0 84 84" width="40" height="40" fill="none">
+          <circle cx="67" cy="18" r="3" fill="#FAD46B" />
+          <rect x="16" y="24" width="52" height="40" rx="16" fill="#DFF9EC" stroke="#FFFFFF" strokeWidth="3" />
+          <rect x="31" y="16" width="22" height="8" rx="4" fill="#FAD46B" stroke="#FFFFFF" strokeWidth="2" />
+          <circle cx="34" cy="44" r="2.7" fill="#3B3252" />
+          <circle cx="50" cy="44" r="2.7" fill="#3B3252" />
+          <ellipse cx="28" cy="48.5" rx="3.6" ry="2.1" fill="#F48BB0" opacity="0.6" />
+          <ellipse cx="56" cy="48.5" rx="3.6" ry="2.1" fill="#F48BB0" opacity="0.6" />
+          <path d="M39 48.5c1.5 2 4.5 2 6 0" stroke="#3B3252" strokeWidth="2.1" strokeLinecap="round" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (kind === "screen") {
+    return (
+      <span className="page-buddy tone-sky" aria-hidden="true">
+        <svg viewBox="0 0 84 84" width="40" height="40" fill="none">
+          <rect x="24" y="14" width="36" height="56" rx="12" fill="#E2F0FF" stroke="#FFFFFF" strokeWidth="3" />
+          <rect x="35" y="61" width="14" height="3.5" rx="1.75" fill="#9BC8FB" />
+          <circle cx="36" cy="39" r="2.6" fill="#3B3252" />
+          <circle cx="48" cy="39" r="2.6" fill="#3B3252" />
+          <ellipse cx="31.5" cy="43.5" rx="3.2" ry="1.8" fill="#F48BB0" opacity="0.65" />
+          <ellipse cx="52.5" cy="43.5" rx="3.2" ry="1.8" fill="#F48BB0" opacity="0.65" />
+          <path d="M39.5 44c1.3 1.8 3.7 1.8 5 0" stroke="#3B3252" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (kind === "techlab") {
+    return (
+      <span className="page-buddy tone-lavender" aria-hidden="true">
+        <svg viewBox="0 0 84 84" width="40" height="40" fill="none">
+          <path d="M32 13v7M52 13v7M32 64v7M52 64v7M13 32h7M13 52h7M64 32h7M64 52h7" stroke="#B7A4F9" strokeWidth="3" strokeLinecap="round" />
+          <rect x="20" y="20" width="44" height="44" rx="14" fill="#ECE6FF" stroke="#FFFFFF" strokeWidth="3" />
+          <circle cx="34" cy="41" r="2.8" fill="#3B3252" />
+          <circle cx="50" cy="41" r="2.8" fill="#3B3252" />
+          <ellipse cx="29" cy="46" rx="3.4" ry="2" fill="#F48BB0" opacity="0.65" />
+          <ellipse cx="55" cy="46" rx="3.4" ry="2" fill="#F48BB0" opacity="0.65" />
+          <path d="M39 46c1.5 2 4.5 2 6 0" stroke="#3B3252" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (kind === "library" || kind === "settings") {
+    return (
+      <span className={`page-buddy ${kind === "library" ? "tone-blush" : "tone-sky"}`} aria-hidden="true">
+        <svg viewBox="0 0 84 84" width="40" height="40" fill="none">
+          <rect x="16" y="20" width="52" height="46" rx="16" fill={kind === "library" ? "#FFF2C9" : "#E4F1FF"} stroke="#FFFFFF" strokeWidth="3" />
+          <circle cx="34" cy="43" r="2.8" fill="#3B3252" />
+          <circle cx="50" cy="43" r="2.8" fill="#3B3252" />
+          <ellipse cx="28" cy="47.5" rx="3.6" ry="2.1" fill="#F48BB0" opacity="0.65" />
+          <ellipse cx="56" cy="47.5" rx="3.6" ry="2.1" fill="#F48BB0" opacity="0.65" />
+          <path d="M39 47.5c1.5 2 4.5 2 6 0" stroke="#3B3252" strokeWidth="2.1" strokeLinecap="round" />
+        </svg>
+      </span>
+    );
+  }
+
   if (kind === "calendar") {
     return (
       <span className="page-buddy tone-sky" aria-hidden="true">

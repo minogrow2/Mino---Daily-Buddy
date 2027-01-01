@@ -94,120 +94,122 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
   }
 
   return (
-    <div className="grid two">
-      <Card
-        eyebrow="Habits"
-        title="Daily self-care"
-        right={
-          <button type="button" className="wbtn soft small" onClick={() => setAdding("habit")}>
-            + Add habit
-          </button>
-        }
-      >
-        <ul className="list">
-          {d.habits.map((h) => {
-            const on = checked.has(h.id);
-            return (
-              <li key={h.id} className={`item${on ? " done" : ""}`}>
-                <button type="button" className="check" role="checkbox" aria-checked={on} aria-label={h.title} onClick={() => toggleHabit(h.id)}>
-                  {on ? "✓" : ""}
-                </button>
-                <span className="grow">{h.title}</span>
-                <button type="button" className="wbtn danger small" onClick={() => removeHabit(h.id)}>
-                  Delete
-                </button>
-              </li>
-            );
-          })}
-          {d.habits.length === 0 && <li className="empty">No habits yet. Add the small things that help you feel good.</li>}
-        </ul>
-      </Card>
+    <div className="grid" style={{ gap: 11 }}>
+      <div className="goal-bento-3">
+        <Card
+          title="Daily self-care"
+          className="cal-tint-blush"
+          right={
+            <button type="button" className="wbtn soft small" style={{ minHeight: 28, padding: "3px 10px", fontSize: 12 }} onClick={() => setAdding("habit")}>
+              + Habit
+            </button>
+          }
+        >
+          <ul className="list">
+            {d.habits.map((h) => {
+              const on = checked.has(h.id);
+              return (
+                <li key={h.id} className={`item${on ? " done" : ""}`}>
+                  <button type="button" className="check" role="checkbox" aria-checked={on} aria-label={h.title} onClick={() => toggleHabit(h.id)}>
+                    {on ? "✓" : ""}
+                  </button>
+                  <span className="grow">{h.title}</span>
+                  <button type="button" className="wbtn danger small" onClick={() => removeHabit(h.id)}>
+                    Delete
+                  </button>
+                </li>
+              );
+            })}
+            {d.habits.length === 0 && <li className="empty">No self-care habits yet.</li>}
+          </ul>
+        </Card>
 
-      <SleepCard />
+        <SleepCard />
 
-      <div style={{ gridColumn: "1 / -1" }}>
-        <HabitProgress data={d} onChanged={ctx.reload} />
+        <Card
+          title="Workout journal"
+          className="cal-tint-mint"
+          right={
+            <button type="button" className="wbtn soft small" style={{ minHeight: 28, padding: "3px 10px", fontSize: 12 }} onClick={() => setAdding("workout")}>
+              + Workout
+            </button>
+          }
+        >
+          <ul className="list">
+            {workouts.map((w) => {
+              const detail = [w.sets ? `${w.sets} sets` : "", w.reps ? `${w.reps} reps` : "", w.minutes ? `${w.minutes} min` : ""].filter(Boolean).join(" · ");
+              return (
+                <li key={w.id} className="item">
+                  <span className="grow">
+                    <strong>{w.exercise}</strong> <span className="small muted">{fmtDay(w.day)}</span>
+                    {detail && (
+                      <>
+                        <br />
+                        <span className="small muted">{detail}</span>
+                      </>
+                    )}
+                  </span>
+                  <button type="button" className="wbtn danger small" onClick={() => removeWorkout(w.id)}>
+                    Delete
+                  </button>
+                </li>
+              );
+            })}
+            {workouts.length === 0 && <li className="empty">No workouts logged yet.</li>}
+          </ul>
+        </Card>
       </div>
 
-      <Card
-        eyebrow="Wardrobe"
-        title="Clothing orders and arrivals"
-        right={
-          <button type="button" className="wbtn soft small" onClick={() => setAdding("order")}>
-            + Add order
-          </button>
-        }
-      >
-        <ul className="list">
-          {d.orders.map((o) => {
-            const known = (ORDER_STATUS as readonly string[]).includes(o.status);
-            return (
-              <li key={o.id} className="item">
-                <span className="grow">
-                  <strong>{o.item}</strong>
-                  <br />
-                  <span className="small muted">
-                    {[o.store, o.order_day ? `ordered ${fmtDay(o.order_day)}` : ""].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-                <select
-                  className="winput"
-                  style={{ width: "auto" }}
-                  aria-label={`Status for ${o.item}`}
-                  value={known ? o.status : ""}
-                  onChange={(e) => changeOrder(o.id, e.target.value)}
-                >
-                  {!known && <option value="">Not set</option>}
-                  {ORDER_STATUS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                <button type="button" className="wbtn danger small" onClick={() => removeOrder(o.id)}>
-                  Delete
-                </button>
-              </li>
-            );
-          })}
-          {d.orders.length === 0 && (
-            <li className="empty">Track each order here, for example your Pinduoduo clothing orders, until it arrives.</li>
-          )}
-        </ul>
-      </Card>
+      <div className="cal-day-bento">
+        <div className="cal-span-7">
+          <HabitProgress data={d} onChanged={ctx.reload} />
+        </div>
 
-      <Card
-        eyebrow="Movement"
-        title="Workout journal"
-        right={
-          <button type="button" className="wbtn soft small" onClick={() => setAdding("workout")}>
-            + Log workout
-          </button>
-        }
-      >
-        <ul className="list">
-          {workouts.map((w) => {
-            const detail = [w.sets ? `${w.sets} sets` : "", w.reps ? `${w.reps} reps` : "", w.minutes ? `${w.minutes} min` : ""].filter(Boolean).join(" · ");
-            return (
-              <li key={w.id} className="item">
-                <span className="grow">
-                  <strong>{w.exercise}</strong> <span className="small muted">{fmtDay(w.day)}</span>
-                  {detail && (
-                    <>
-                      <br />
-                      <span className="small muted">{detail}</span>
-                    </>
-                  )}
-                </span>
-                <button type="button" className="wbtn danger small" onClick={() => removeWorkout(w.id)}>
-                  Delete
-                </button>
-              </li>
-            );
-          })}
-          {workouts.length === 0 && <li className="empty">Log a light home workout with sets, reps or minutes.</li>}
-        </ul>
-      </Card>
+        <Card
+          title="Clothing orders"
+          className="cal-span-5 cal-tint-butter"
+          right={
+            <button type="button" className="wbtn soft small" style={{ minHeight: 28, padding: "3px 10px", fontSize: 12 }} onClick={() => setAdding("order")}>
+              + Order
+            </button>
+          }
+        >
+          <ul className="list">
+            {d.orders.map((o) => {
+              const known = (ORDER_STATUS as readonly string[]).includes(o.status);
+              return (
+                <li key={o.id} className="item">
+                  <span className="grow">
+                    <strong>{o.item}</strong>
+                    <br />
+                    <span className="small muted">
+                      {[o.store, o.order_day ? `ordered ${fmtDay(o.order_day)}` : ""].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  <select
+                    className="winput"
+                    style={{ width: "auto", minHeight: 30, padding: "3px 8px", fontSize: 12.5 }}
+                    aria-label={`Status for ${o.item}`}
+                    value={known ? o.status : ""}
+                    onChange={(e) => changeOrder(o.id, e.target.value)}
+                  >
+                    {!known && <option value="">Not set</option>}
+                    {ORDER_STATUS.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" className="wbtn danger small" onClick={() => removeOrder(o.id)}>
+                    Delete
+                  </button>
+                </li>
+              );
+            })}
+            {d.orders.length === 0 && <li className="empty">No clothing orders tracked yet.</li>}
+          </ul>
+        </Card>
+      </div>
 
       {adding === "habit" && (
         <TextDialog

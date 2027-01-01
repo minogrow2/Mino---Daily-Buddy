@@ -112,7 +112,7 @@ export function AnalyticsHome() {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
+      <main className="mx-auto max-w-7xl space-y-3.5 px-1 py-2 sm:px-2 sm:py-3">
         {/* Clean, compact scenic header */}
         <header className="glass overflow-hidden rounded-[24px]">
           <div className="relative h-28 sm:h-32">
@@ -120,11 +120,11 @@ export function AnalyticsHome() {
             <img src="/img/ft/analytics.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
             <div className="relative flex h-full flex-col justify-end p-4 sm:p-5 text-white">
-              <div className="mb-1.5 flex items-center gap-2">
-                <Link href="/goals/finance-trading" className="rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-md transition hover:bg-white/30">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Link href="/goals/finance-trading" className="ft-back-pill">
                   ← Finance Trading
                 </Link>
-                <Link href="/goals/finance-trading/backtesting" className="rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-md transition hover:bg-white/30">
+                <Link href="/goals/finance-trading/backtesting" className="ft-back-pill">
                   Logger →
                 </Link>
               </div>

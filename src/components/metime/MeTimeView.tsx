@@ -5,6 +5,7 @@ import { useDraft } from "@/lib/drafts";
 import { useEffect, useState, type FormEvent } from "react";
 import { Card } from "@/components/ui/Card";
 import { ErrorNote, Modal, useConfirm } from "@/components/ui/Modal";
+import { PageBuddy } from "@/components/ui/PageBuddy";
 import { fmtDay, todayYMD } from "@/lib/dates";
 import { addActivity, deleteActivity } from "@/lib/willow/actions";
 import { hm, weekStart } from "@/lib/willow/logic";
@@ -178,38 +179,44 @@ export function MeTimeView() {
   const secs = start === null ? 0 : Math.max(0, Math.floor(((now || start) - start) / 1000));
 
   return (
-    <div className="grid">
-      <div>
-        <div className="eyebrow">Life outside the phone</div>
-        <h1>Me Time</h1>
+    <div className="grid metime-page">
+      <div className="card page-hero-card tone-blush-butter">
+        <div className="page-hero-left">
+          <PageBuddy kind="metime" />
+          <div>
+            <h1>Me Time</h1>
+            {reminder && <div className="small muted">{reminder}</div>}
+          </div>
+        </div>
+        <div className="day-stats">
+          <span className="day-chip tone-blush">Offline: {hm(weekMins)}</span>
+          <span className="day-chip tone-mint">Entries: {weekOffline.length}</span>
+          <span className="day-chip tone-sky">Social: {social}</span>
+          <span className="day-chip tone-butter">Bucket: {bucketDone}/{(bucket ?? []).length}</span>
+        </div>
       </div>
       <ErrorNote error={err} />
 
-      {reminder && (
-        <section className="card" style={{ background: "var(--butter)", boxShadow: "none" }}>
-          <p className="kicker">{reminder}</p>
-        </section>
-      )}
-
-      <div className="grid two">
-        <Card title="Offline timer" eyebrow="Offline activity journal">
-          <p className="display num" style={{ fontSize: 40, margin: "14px 0" }}>
-            {clock(secs)}
-          </p>
-          <div className="row-inline">
+      <div className="cal-day-bento">
+        <Card title="Offline timer" right={<span className="count-pill tone-blush">Journal</span>} className="cal-span-5 cal-tint-blush">
+          <div className="row-inline" style={{ justifyContent: "space-between", gap: 10, margin: "4px 0 10px" }}>
+            <p className="display num" style={{ fontSize: 30, margin: 0, lineHeight: 1 }}>
+              {clock(secs)}
+            </p>
             {start === null ? (
-              <button type="button" className="wbtn primary" disabled={!today} onClick={startTimer}>
+              <button type="button" className="wbtn primary small" disabled={!today} onClick={startTimer}>
                 Start timer
               </button>
             ) : (
-              <button type="button" className="wbtn primary" onClick={stopTimer}>
-                Stop and save
+              <button type="button" className="wbtn primary small" onClick={stopTimer}>
+                Stop &amp; save
               </button>
             )}
           </div>
-          <form className="row-inline" style={{ marginTop: 14 }} onSubmit={quickSave}>
+          <form className="row-inline" style={{ gap: 6 }} onSubmit={quickSave}>
             <input
               className="winput"
+              style={{ minHeight: 34, padding: "5px 10px", fontSize: 13 }}
               value={quick.title}
               maxLength={120}
               placeholder="Quick log: e.g. Walk by the river"
@@ -220,7 +227,7 @@ export function MeTimeView() {
               className="winput"
               value={quick.category}
               aria-label="Kind"
-              style={{ flex: "0 1 160px" }}
+              style={{ flex: "0 1 120px", minHeight: 34, padding: "5px 8px", fontSize: 12.5 }}
               onChange={(e) => setQuick({ ...quick, category: e.target.value })}
             >
               {QUICK_KINDS.map(([k, label]) => (
@@ -236,64 +243,44 @@ export function MeTimeView() {
               value={quick.minutes}
               placeholder="Min"
               aria-label="Minutes"
-              style={{ flex: "0 1 90px" }}
+              style={{ flex: "0 1 68px", minHeight: 34, padding: "5px 8px", fontSize: 12.5 }}
               onChange={(e) => setQuick({ ...quick, minutes: e.target.value })}
             />
-            <button className="wbtn soft small" type="submit" disabled={!today}>
+            <button className="wbtn sky small" style={{ minHeight: 34 }} type="submit" disabled={!today}>
               Save
             </button>
           </form>
         </Card>
 
-        <Card title="This week" eyebrow="Recent">
-          <div className="stats">
-            <div className="stat">
-              <div className="small muted">Offline time</div>
-              <div className="v">{hm(weekMins)}</div>
-            </div>
-            <div className="stat">
-              <div className="small muted">Offline entries</div>
-              <div className="v">{weekOffline.length}</div>
-            </div>
-            <div className="stat">
-              <div className="small muted">Time with people</div>
-              <div className="v">{social}</div>
-            </div>
-            <div className="stat">
-              <div className="small muted">Bucket list done</div>
-              <div className="v">
-                {bucketDone}/{(bucket ?? []).length}
-              </div>
-            </div>
-          </div>
-          <ul className="list" style={{ marginTop: 12 }}>
+        <Card title="Recent offline" right={<span className="count-pill tone-mint">This week</span>} className="cal-span-7 cal-tint-mint">
+          <ul className="list">
             {(offline ?? []).slice(0, 6).map((a) => (
-              <li key={a.id} className="item">
+              <li key={a.id} className="item" style={{ padding: "5px 2px", fontSize: 13 }}>
                 <span className="grow">
                   {a.title} <span className="small muted">{fmtDay(a.day)}{a.minutes ? ` · ${hm(a.minutes)}` : ""}</span>
                 </span>
-                <button type="button" className="wbtn danger small" onClick={() => void removeOffline(a)}>
+                <button type="button" className="wbtn danger small" style={{ minHeight: 26, padding: "2px 8px", fontSize: 12 }} onClick={() => void removeOffline(a)}>
                   Delete
                 </button>
               </li>
             ))}
-            {offline !== null && offline.length === 0 && <li className="empty">Nothing offline logged yet. A walk counts.</li>}
+            {offline !== null && offline.length === 0 && <li className="empty">No offline entries yet.</li>}
           </ul>
         </Card>
       </div>
 
       <Card
         title="100 things to experience"
-        eyebrow="Bucket list"
+        className="cal-tint-butter"
         right={
-          <button type="button" className="wbtn small soft" onClick={() => setAdding(true)}>
+          <button type="button" className="wbtn small soft" style={{ minHeight: 28, padding: "3px 10px", fontSize: 12 }} onClick={() => setAdding(true)}>
             + Add
           </button>
         }
       >
-        <ul className="list">
+        <ul className="list grid two" style={{ gap: "4px 16px" }}>
           {(bucket ?? []).map((b) => (
-            <li key={b.id} className={`item ${b.done ? "done" : ""}`}>
+            <li key={b.id} className={`item ${b.done ? "done" : ""}`} style={{ padding: "5px 2px", fontSize: 13 }}>
               <button
                 type="button"
                 className="check"
@@ -306,21 +293,19 @@ export function MeTimeView() {
               </button>
               <span className="grow">
                 {b.title}
-                <br />
                 <span className="small muted">
-                  {b.category}
+                  {" "}
+                  · {b.category}
                   {b.done_day ? ` · done ${fmtDay(b.done_day)}` : ""}
                   {b.note ? ` · ${b.note}` : ""}
                 </span>
               </span>
-              <button type="button" className="wbtn danger small" onClick={() => void removeBucket(b)}>
+              <button type="button" className="wbtn danger small" style={{ minHeight: 24, padding: "2px 7px", fontSize: 11.5 }} onClick={() => void removeBucket(b)}>
                 Delete
               </button>
             </li>
           ))}
-          {bucket !== null && bucket.length === 0 && (
-            <li className="empty">Add places you want to visit and experiences you want to try.</li>
-          )}
+          {bucket !== null && bucket.length === 0 && <li className="empty">Add experiences you want to try.</li>}
         </ul>
       </Card>
 

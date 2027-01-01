@@ -4,17 +4,18 @@ import { useEffect, useState } from "react";
 import "@/app/willow-techlab.css";
 import { Icon } from "@/components/ui/Icon";
 import { ErrorNote, useConfirm } from "@/components/ui/Modal";
+import { PageBuddy } from "@/components/ui/PageBuddy";
 import { fmtDay, todayYMD } from "@/lib/dates";
 import { usePhotoUrls } from "@/lib/usePhotoUrls";
 import { deleteProject, deleteProjectLog, setProjectStage } from "@/lib/willow/techlab-actions";
 import { TECH_STAGES, loadTechLab, type TechLog, type TechProject } from "@/lib/willow/techlab";
 import dynamic from "next/dynamic";
+import { ProjectForm } from "./ProjectForm";
 
 const LogEditor = dynamic(() => import("./LogEditor").then((m) => m.LogEditor), { ssr: false });
 const ProjectDialog = dynamic(() => import("./ProjectDialog").then((m) => m.ProjectDialog), { ssr: false });
-import { ProjectForm } from "./ProjectForm";
 
-const TECH_TONES = ["pink", "butter", "sage"] as const;
+const STAGE_TONES = ["lavender", "sky", "butter", "blush", "mint"] as const;
 const TECH_ICON = '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>';
 
 type Editing =
@@ -22,11 +23,10 @@ type Editing =
   | { kind: "log"; projectId: string; projectTitle: string; log: TechLog | null; day: string };
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
-/** The first screenshot of the newest log that has one. */
 const coverOf = (p: TechProject) => p.logs.find((l) => l.photos.length)?.photos[0] ?? null;
 const allPhotos = (p: TechProject) => p.logs.flatMap((l) => l.photos);
 
-/** The Tech Lab: projects in five stage columns. Open a project to read and write its log. */
+/** Tech Lab: all 5 pastel stage columns fit edge-to-edge on desktop without horizontal scrolling. */
 export function TechLabView() {
   const [projects, setProjects] = useState<TechProject[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -92,35 +92,40 @@ export function TechLabView() {
   }
 
   return (
-    <div className="grid">
-      <div className="row-inline" style={{ justifyContent: "space-between" }}>
-        <div>
-          <div className="eyebrow">Goal 04 · Idea → Planning → In Progress → Testing → Completed</div>
-          <h1>Tech Lab</h1>
+    <div className="grid tech-page">
+      <div className="card page-hero-card tone-lavender-butter">
+        <div className="page-hero-left">
+          <PageBuddy kind="techlab" />
+          <div>
+            <h1>Tech Lab</h1>
+          </div>
         </div>
-        <button type="button" className="wbtn primary small" onClick={() => setEditing({ kind: "project", project: null })}>
-          + New project
-        </button>
+        <div className="row-inline" style={{ gap: 8 }}>
+          {projects && <span className="count-pill">{projects.length} projects</span>}
+          <button type="button" className="wbtn primary small" style={{ minHeight: 34 }} onClick={() => setEditing({ kind: "project", project: null })}>
+            + New project
+          </button>
+        </div>
       </div>
       <ErrorNote error={err} />
 
       {projects ? (
-        <div className="table-scroll">
+        <div className="tech-board-wrap">
           <div className="tech-board">
             {TECH_STAGES.map((stage, si) => {
               const items = projects.filter((p) => p.status === stage);
+              const tone = STAGE_TONES[si % STAGE_TONES.length];
               return (
-                <section key={stage} className="tech-col" aria-label={stage}>
+                <section key={stage} className={`tech-col cal-tint-${tone}`} aria-label={stage}>
                   <div className="tech-col-head">
                     <strong>{stage}</strong>
-                    <span className="tech-count">{items.length}</span>
+                    <span className={`count-pill tone-${tone === "lavender" ? "sky" : tone}`}>{items.length}</span>
                   </div>
                   {items.length ? (
-                    items.map((p, i) => (
+                    items.map((p) => (
                       <ProjectCard
                         key={p.id}
                         p={p}
-                        i={i}
                         si={si}
                         urls={urls}
                         onMove={(dir) => moveStage(p, dir)}
@@ -128,7 +133,7 @@ export function TechLabView() {
                       />
                     ))
                   ) : (
-                    <p className="small muted tech-empty">Nothing here yet.</p>
+                    <p className="small muted tech-empty">Empty</p>
                   )}
                 </section>
               );
@@ -136,7 +141,7 @@ export function TechLabView() {
           </div>
         </div>
       ) : (
-        <p className="empty">Opening the Tech Lab…</p>
+        <p className="empty">Opening Tech Lab…</p>
       )}
 
       {open && (
@@ -181,14 +186,12 @@ export function TechLabView() {
 
 function ProjectCard({
   p,
-  i,
   si,
   urls,
   onMove,
   onOpen,
 }: {
   p: TechProject;
-  i: number;
   si: number;
   urls: Record<string, string>;
   onMove: (dir: number) => void;
@@ -198,7 +201,7 @@ function ProjectCard({
   const n = p.logs.length;
   const last = TECH_STAGES.length - 1;
   return (
-    <article className={`tech-card tone-${TECH_TONES[i % 3]} tilt-${i % 4}`}>
+    <article className="tech-card">
       {cover && urls[cover] ? (
         <div className="tech-cover">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -222,20 +225,20 @@ function ProjectCard({
         <span>
           {n} {n === 1 ? "log" : "logs"}
         </span>
-        <span>{p.logs[0] ? fmtDay(p.logs[0].day, { month: "short", day: "numeric" }) : "No logs yet"}</span>
+        <span>{p.logs[0] ? fmtDay(p.logs[0].day, { month: "short", day: "numeric" }) : "No logs"}</span>
       </div>
       <div className="tech-actions">
         {si > 0 && (
-          <button type="button" className="wbtn ghost small" onClick={() => onMove(-1)} aria-label="Move back">
+          <button type="button" className="wbtn ghost small" style={{ minHeight: 26, padding: "2px 6px" }} onClick={() => onMove(-1)} aria-label="Move back">
             ←
           </button>
         )}
         {si < last && (
-          <button type="button" className="wbtn ghost small" onClick={() => onMove(1)} aria-label={`Move to ${TECH_STAGES[si + 1]}`}>
+          <button type="button" className="wbtn ghost small" style={{ minHeight: 26, padding: "2px 6px" }} onClick={() => onMove(1)} aria-label={`Move to ${TECH_STAGES[si + 1]}`}>
             →
           </button>
         )}
-        <button type="button" className="wbtn primary small tech-open" onClick={onOpen}>
+        <button type="button" className="wbtn primary small tech-open" style={{ minHeight: 26, padding: "2px 10px", fontSize: 12 }} onClick={onOpen}>
           Open
         </button>
       </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { EntryDialog } from "@/components/journal/EntryDialog";
-import { ScreenTimeNote } from "@/components/screen/ScreenTimeNote";
+import { SleepNote } from "./SleepNote";
 import { MiniEditor } from "@/components/notes/MiniEditor";
 import { DraftNote } from "@/components/ui/DraftNote";
 import { useDraft } from "@/lib/drafts";
@@ -465,14 +465,13 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
             <h2 className="card-title-row">
               <span className="card-ico tone-lavender" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
-                  <path d="M11 18.5h2" />
+                  <path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.5 6.5 0 0 0 11 11Z" />
                 </svg>
               </span>
-              Screen time
+              Sleep
             </h2>
           </div>
-          <ScreenTimeNote day={day} />
+          <SleepNote day={day} today={today} onChanged={onChanged} />
         </section>
       </div>
 

@@ -18,49 +18,39 @@ import { GoalResources } from "./GoalResources";
 import type { Ctx } from "./useLoad";
 import { useLoad } from "./useLoad";
 
-/** One goal page: the header, milestones and activity, any goal-specific panels, the notes and the resources. */
+/** One goal page: zoomed-out compact header with inline stat pills, 3-box-per-row pastel bento, notes, and resources. */
 export function GoalPage({ goal, panels }: { goal: GoalKey; panels?: ReactNode }) {
   const { ctx, error } = useLoad(() => loadGoalPage(goal), goal);
   const g = goalById(goal);
   if (!g) return null;
 
-  const status = goal === "money" && ctx?.data.moneyActive ? "Active · you chose to start" : g.status;
   const ms = ctx?.data.milestones ?? [];
   const acts = ctx?.data.activities ?? [];
   const done = ms.filter((m) => m.done).length;
   const mins = acts.reduce((s, a) => s + a.minutes, 0);
   const last30 = ctx ? acts.filter((a) => a.day >= addDays(ctx.data.today, -30)).length : null;
+  const isGlow = goal === "glow";
 
   return (
-    <div className="grid" style={{ marginTop: 8 }}>
-      <div className="row-inline" style={{ justifyContent: "space-between" }}>
-        <Link className="small muted" href="/goals">
+    <div className="grid goal-detail-page">
+      <div className="row-inline" style={{ justifyContent: "space-between", gap: 8 }}>
+        <Link className="wbtn soft small back-pill-btn" href="/goals">
           ← All goals
         </Link>
         <GoalBackground goal={goal} />
       </div>
 
-      <section className="card reveal goal-hero" style={{ "--tint": GOAL_TINT[goal] } as CSSProperties}>
-        <div className="eyebrow">
-          {g.no} · {status}
-        </div>
-        <h1 style={{ margin: "6px 0 8px" }}>{g.name}</h1>
-        <div className="stats" style={{ marginTop: 14 }}>
-          <div className="stat">
-            <div className="small muted">Milestones</div>
-            <div className="v">{ctx ? `${done}/${ms.length}` : "—"}</div>
+      <section className="card reveal goal-hero goal-hero-compact" style={{ "--tint": GOAL_TINT[goal] } as CSSProperties}>
+        <div className="goal-hero-top">
+          <div className="row-inline" style={{ gap: 9 }}>
+            <span className="count-pill tone-sky">{g.no}</span>
+            <h1>{g.name}</h1>
           </div>
-          <div className="stat">
-            <div className="small muted">Activities</div>
-            <div className="v">{ctx ? acts.length : "—"}</div>
-          </div>
-          <div className="stat">
-            <div className="small muted">Time logged</div>
-            <div className="v">{ctx ? hm(mins) : "—"}</div>
-          </div>
-          <div className="stat">
-            <div className="small muted">Last 30 days</div>
-            <div className="v">{last30 ?? "—"}</div>
+          <div className="day-stats">
+            <span className="day-chip tone-mint">Milestones: {ctx ? `${done}/${ms.length}` : "—"}</span>
+            <span className="day-chip tone-blush">Activities: {ctx ? acts.length : "—"}</span>
+            <span className="day-chip tone-lavender">Time: {ctx ? hm(mins) : "—"}</span>
+            <span className="day-chip tone-butter">30d: {last30 ?? "—"}</span>
           </div>
         </div>
       </section>
@@ -68,25 +58,35 @@ export function GoalPage({ goal, panels }: { goal: GoalKey; panels?: ReactNode }
       <ErrorNote error={error} />
       {!ctx ? (
         <p className="empty">Loading…</p>
-      ) : (
+      ) : isGlow ? (
         <>
-          <div className="grid two">
+          <div className="goal-bento-3">
             <GoalMilestones ctx={ctx} goal={goal} />
             <GoalActivity ctx={ctx} goal={goal} name={g.name} />
+            <GoalResources ctx={ctx} goal={goal} />
           </div>
-          {goal === "money" && (
-            <div className="grid two">
-              <MoneyCard ctx={ctx} />
-            </div>
-          )}
           {panels}
+          <div className="goal-notes">
+            <GoalNotes goal={goal} name={g.name} />
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="goal-bento-3">
+            <GoalMilestones ctx={ctx} goal={goal} />
+            <GoalActivity ctx={ctx} goal={goal} name={g.name} />
+            {goal === "money" ? <MoneyCard ctx={ctx} /> : panels}
+          </div>
+          <div className="cal-day-bento">
+            <div className="goal-notes cal-span-7">
+              <GoalNotes goal={goal} name={g.name} />
+            </div>
+            <div className="cal-span-5">
+              <GoalResources ctx={ctx} goal={goal} />
+            </div>
+          </div>
         </>
       )}
-
-      <div className="goal-notes">
-        <GoalNotes goal={goal} name={g.name} />
-      </div>
-      {ctx && <GoalResources ctx={ctx} goal={goal} />}
     </div>
   );
 }
@@ -99,14 +99,11 @@ function MoneyCard({ ctx }: { ctx: Ctx<GoalPageData> }) {
     setMoneyActive(!on).catch(ctx.fail);
   }
   return (
-    <Card eyebrow="Status" title="Your decision">
-      <p className="small muted">
-        Internet Money stays in preparation until you decide to start. Activating it changes this label only. The expense tracker isn’t built yet.
-      </p>
-      <div className="row-inline" style={{ marginTop: 12 }}>
-        <span className={`tag${on ? "" : " muted"}`}>{on ? "Active" : "Preparation phase"}</span>
+    <Card title="Preparation status" className="cal-tint-butter">
+      <div className="row-inline" style={{ gap: 8, marginTop: 4 }}>
+        <span className={`count-pill ${on ? "tone-mint" : "tone-butter"}`}>{on ? "Active" : "Preparation phase"}</span>
         <button type="button" className="wbtn soft small" onClick={toggle}>
-          {on ? "Move back to preparation" : "Mark as active"}
+          {on ? "Move to preparation" : "Mark as active"}
         </button>
       </div>
     </Card>

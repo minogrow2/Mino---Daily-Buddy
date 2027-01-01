@@ -73,14 +73,14 @@ export function LiveHome() {
 
   return (
     <div className="ft-bg">
-      <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
+      <main className="mx-auto max-w-7xl space-y-4 px-1 py-2 sm:px-2 sm:py-3">
         <header className="glass overflow-hidden rounded-[24px]">
           <div className="relative h-32 sm:h-36">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/ft/live.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
             <div className="relative flex h-full flex-col justify-end p-5 text-white">
-              <Link href="/goals/finance-trading" className="mb-1.5 w-fit rounded-full bg-white/20 px-3 py-1 text-xs backdrop-blur-md transition hover:bg-white/30">
+              <Link href="/goals/finance-trading" className="ft-back-pill mb-2">
                 ← Finance Trading
               </Link>
               <h1 className="font-display text-3xl sm:text-4xl">Live Trading</h1>
@@ -96,7 +96,7 @@ export function LiveHome() {
             <span className="tape" aria-hidden />
             <p className="font-display text-2xl">Live trading is off</p>
             <button className="btn btn-primary" onClick={activate}>
-              ACTIVATE LIVE TRADING
+              Activate Live Trading
             </button>
           </div>
         ) : (

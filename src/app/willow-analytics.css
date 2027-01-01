@@ -110,8 +110,39 @@
   .ana-bar.tone-lavender > span { background: linear-gradient(90deg, #C9B9FF, #947BEE); }
   .ana-bar.tone-sky > span { background: linear-gradient(90deg, #9ACAFD, #62A0F2); }
 
-  /* Search card results & 60-day square strip */
-  .ana-search-card { display: flex; flex-direction: column; }
+  /* Horizontal Search Bar directly below Analytics header */
+  .ana-search-bar { padding: 11px 14px !important; border-radius: 22px !important; }
+  .ana-search-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ana-search-title {
+    margin: 0;
+    font-size: 14.5px;
+    white-space: nowrap;
+  }
+  .ana-search-input-wrap {
+    flex: 1 1 220px;
+    max-width: 340px;
+  }
+  .ana-search-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    flex: 1 1 260px;
+  }
+  .ana-kpi-stack { display: flex; flex-direction: column; }
+  .ana-kpi-stack .ana-kpi-grid {
+    flex: 1;
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  @media (min-width: 520px) and (max-width: 1023px) {
+    .ana-kpi-stack .ana-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   .ana-search-res {
     margin-top: 10px;
     padding-top: 10px;
@@ -119,15 +150,18 @@
   }
   .ana-res-big {
     font-family: "Outfit Variable", sans-serif;
-    font-size: 32px;
+    font-size: 30px;
     font-weight: 700;
     line-height: 1;
   }
   .ana-strip {
     display: grid;
-    grid-template-columns: repeat(15, minmax(0, 1fr));
+    grid-template-columns: repeat(30, minmax(0, 1fr));
     gap: 3px;
     margin-bottom: 10px;
+  }
+  @media (max-width: 639px) {
+    .ana-strip { grid-template-columns: repeat(15, minmax(0, 1fr)); }
   }
   .ana-strip-cell {
     display: block;

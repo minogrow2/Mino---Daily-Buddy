@@ -1227,7 +1227,7 @@ export function MnqCalculatorModal({
                     boxShadow: !byT ? "inset 0 0 0 2px var(--rose)" : undefined,
                   }}
                 >
-                  <div className="text-[11px] font-bold tracking-widest uppercase" style={{ color: "var(--rose)" }}>Stop</div>
+                  <div className="text-[11px] font-bold" style={{ color: "var(--rose)" }}>Stop</div>
                   <div className="font-display my-1 truncate text-2xl sm:text-3xl">
                     {ok && sOn ? (stopPriceStr ?? `${fmtPts(sOn.stop)} pts`) : "-"}
                   </div>
@@ -1242,7 +1242,7 @@ export function MnqCalculatorModal({
                     boxShadow: byT ? "inset 0 0 0 2px var(--good)" : undefined,
                   }}
                 >
-                  <div className="text-[11px] font-bold tracking-widest uppercase" style={{ color: "var(--good)" }}>Target</div>
+                  <div className="text-[11px] font-bold" style={{ color: "var(--good)" }}>Target</div>
                   <div className="font-display my-1 truncate text-2xl sm:text-3xl">
                     {ok && sOn ? (tgtPriceStr ?? `${fmtPts(sOn.tgt)} pts`) : "-"}
                   </div>
@@ -1288,7 +1288,7 @@ export function MnqCalculatorModal({
                   className="flex flex-col items-center gap-0.5 rounded-2xl px-3 py-4 font-display text-xl transition hover:scale-[1.01] disabled:opacity-40"
                   style={{ background: "color-mix(in srgb, var(--good) 20%, var(--surface))", color: "var(--good)" }}
                 >
-                  <small className="font-sans text-[11px] font-bold tracking-widest uppercase">Win</small>
+                  <small className="font-sans text-[11px] font-bold">Win</small>
                   <span>{ok && sOn ? fmtSignedUsd(sOn.reward) : "-"}</span>
                 </button>
                 <button
@@ -1298,7 +1298,7 @@ export function MnqCalculatorModal({
                   className="flex flex-col items-center gap-0.5 rounded-2xl px-3 py-4 font-display text-xl transition hover:scale-[1.01] disabled:opacity-40"
                   style={{ background: "color-mix(in srgb, var(--rose) 18%, var(--surface))", color: "var(--rose)" }}
                 >
-                  <small className="font-sans text-[11px] font-bold tracking-widest uppercase">Loss</small>
+                  <small className="font-sans text-[11px] font-bold">Loss</small>
                   <span>{ok && sOn ? fmtSignedUsd(-sOn.risk) : "-"}</span>
                 </button>
               </div>
