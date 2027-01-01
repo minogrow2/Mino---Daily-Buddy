@@ -13,12 +13,20 @@ import { MonthPreview } from "./MonthPreview";
 import { MoodCard } from "./MoodCard";
 import { Priorities } from "./Priorities";
 import { QuickJournal } from "./QuickJournal";
-import { Reflection } from "./Reflection";
 import { Suggestions } from "./Suggestions";
 import { WeeklyGoals, LifeBalanceCard } from "./WeeklyGoals";
 import { WillowChat } from "./WillowChat";
 
-/** The Home page: Version A 3-column bento on desktop, dense multi-box grid on tablet, scrollable cards on mobile. */
+/**
+ * The Home page:
+ * - Desktop (>= 1024px): 24-col 4-row bento:
+ *   Row 1: Hero + Mood & Me Time
+ *   Row 2: Daily Habits + Year Heatmap + (Right tall Month Calendar & Quick Journal)
+ *   Row 3: Full-width Goal Progress · This Week + (Right tall card continues)
+ *   Row 4: Chat with Willow + Today's Priorities + Life Balance & Suggestions
+ * - Tablet (720px–1023px): dense multi-box grid
+ * - Mobile (< 720px): cleanly scrollable single-column stack
+ */
 export function HomeView() {
   // The month shown; null means the current month. Time is read only in the browser, never while the page is prerendered.
   const [month, setMonth] = useState<string | null>(null);
@@ -61,7 +69,7 @@ export function HomeView() {
         <Hero today={data.today} name={data.name} />
         <MoodCard ctx={ctx} className="bento-mood" />
         <Checklist ctx={ctx} className="bento-habits" />
-        <Priorities ctx={ctx} className="bento-priorities" />
+        <Heatmap today={data.today} version={version} className="bento-heatmap" />
 
         <section className="card bento-right-col" aria-label="Calendar and quick journal">
           <MonthPreview ctx={ctx} month={shown} setMonth={setMonth} embedded />
@@ -69,24 +77,15 @@ export function HomeView() {
           <QuickJournal ctx={ctx} onSaved={() => setVersion((v) => v + 1)} embedded />
         </section>
 
-        <section className="card bento-bottom-wide" aria-label="Weekly goal progress and year activity">
-          <div className="bento-wide-split">
-            <div className="bento-wide-pane">
-              <WeeklyGoals ctx={ctx} embedded />
-            </div>
-            <div className="bento-wide-pane">
-              <Heatmap today={data.today} version={version} embedded />
-            </div>
-          </div>
-        </section>
+        <WeeklyGoals ctx={ctx} className="bento-goals" />
       </div>
 
       <div className="home-secondary">
         <div className="sec-chat">
           <WillowChat ctx={ctx} />
         </div>
-        <div className="sec-reflect">
-          <Reflection ctx={ctx} />
+        <div className="sec-priorities">
+          <Priorities ctx={ctx} />
         </div>
         <div className="sec-side">
           <LifeBalanceCard ctx={ctx} />

@@ -15,8 +15,8 @@ import type { HomeCtx } from "./context";
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
-/** This week, Monday to Sunday: compact pastel 3D pills per goal per day. */
-export function WeeklyGoals({ ctx, embedded = false }: { ctx: HomeCtx; embedded?: boolean }) {
+/** This week, Monday to Sunday: full uncompromised Version A goal table with Mon–Sun pastel 3D pills. */
+export function WeeklyGoals({ ctx, className = "", embedded = false }: { ctx: HomeCtx; className?: string; embedded?: boolean }) {
   const { data, edit, reload } = ctx;
   const today = data.today;
   const start = weekStart(today);
@@ -60,7 +60,7 @@ export function WeeklyGoals({ ctx, embedded = false }: { ctx: HomeCtx; embedded?
     <div className="row-inline" style={{ gap: 6 }}>
       <span className="count-pill">{range}</span>
       <Link className="wbtn ghost small" href="/goals" style={{ padding: "3px 8px", minHeight: 26, fontSize: 12 }}>
-        All
+        All goals
       </Link>
     </div>
   );
@@ -68,7 +68,15 @@ export function WeeklyGoals({ ctx, embedded = false }: { ctx: HomeCtx; embedded?
   const body = (
     <>
       <ErrorNote error={err} />
-      <div className="wk-pill-list">
+      <div className="wk-table">
+        <div className="wk-col-head" aria-hidden="true">
+          <span />
+          <div className="wk-col-days">
+            {DOW.map((d) => (
+              <span key={d}>{d}</span>
+            ))}
+          </div>
+        </div>
         {GOALS.map((g) => {
           const href = g.id === "trading" ? "/goals/finance-trading" : `/goals/${g.id}`;
           return (
@@ -116,7 +124,7 @@ export function WeeklyGoals({ ctx, embedded = false }: { ctx: HomeCtx; embedded?
   }
 
   return (
-    <Card id="goal-week" title="Goal progress · This week" right={headRight}>
+    <Card id="goal-week" className={className} title="Goal progress · This week" right={headRight}>
       {body}
     </Card>
   );

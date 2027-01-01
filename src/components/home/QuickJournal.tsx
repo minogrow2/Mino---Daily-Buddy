@@ -64,7 +64,7 @@ export function QuickJournal({ ctx, onSaved, embedded = false }: { ctx: HomeCtx;
       />
       <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 8 }}>
         {saved && <span className="small muted">Saved.</span>}
-        <button type="button" className="wbtn primary small" onClick={save} disabled={busy}>
+        <button type="button" className="wbtn sky small" onClick={save} disabled={busy}>
           {busy ? "Saving…" : "Save"}
         </button>
       </div>
