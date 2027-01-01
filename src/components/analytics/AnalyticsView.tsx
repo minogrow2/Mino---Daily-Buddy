@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import "@/app/willow-analytics.css";
 import { Card } from "@/components/ui/Card";
 import { ErrorNote } from "@/components/ui/Modal";
-import { todayYMD } from "@/lib/dates";
+import { PageBuddy } from "@/components/ui/PageBuddy";
+import { todayYMD, addDays } from "@/lib/dates";
 import { Heatmap } from "@/components/home/Heatmap";
 import { loadAnalytics, loadInsights, type AnalyticsRows } from "@/lib/willow/analytics";
-import { addDays } from "@/lib/dates";
 import { buildItems, groupItems, type Item, type Kind } from "@/lib/willow/insights";
 import { BarChart, LineChart, SleepChart } from "./Charts";
 import { buildFigures, php } from "./figures";
@@ -16,11 +16,10 @@ import { BarList, SearchCard, StatTiles } from "./Insights";
 const RANGES = [7, 30, 90];
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
-/** Analytics: search your logs, the year heatmap, what you log the most, and the daily charts for the last 7, 30 or 90 days. */
+/** Analytics: zoomed-out pastel 3D bento with log search, streaks, 2-row year heatmap, top rankings, and daily charts. */
 export function AnalyticsView() {
   const [today, setToday] = useState<string | null>(null);
   const [range, setRange] = useState(30);
-  const [draft, setDraft] = useState(30);
   const [loaded, setLoaded] = useState<{ key: string; rows: AnalyticsRows } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [items, setItems] = useState<Item[] | null>(null);
@@ -77,72 +76,75 @@ export function AnalyticsView() {
   }, [today, range, loaded]);
 
   return (
-    <div className="grid">
-      <div className="row-inline ana-head">
-        <div>
-          <div className="eyebrow">Progress you can read</div>
-          <h1>Analytics</h1>
+    <div className="grid ana-page">
+      <div className="card page-hero-card tone-mint-sky">
+        <div className="page-hero-left">
+          <PageBuddy kind="analytics" />
+          <div>
+            <div className="eyebrow">Patterns &amp; streaks</div>
+            <h1>Analytics</h1>
+          </div>
         </div>
-        <form
-          className="row-inline"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setRange(draft);
-          }}
-        >
-          <select
-            className="winput ana-range"
-            name="range"
-            aria-label="Date range"
-            value={draft}
-            onChange={(e) => setDraft(Number(e.target.value))}
-          >
-            {RANGES.map((n) => (
-              <option key={n} value={n}>
-                Last {n} days
-              </option>
-            ))}
-          </select>
-          <button type="submit" className="wbtn soft small">
-            Apply
-          </button>
-        </form>
+        <div className="seg-tabs" role="group" aria-label="Date range">
+          {RANGES.map((n) => (
+            <button
+              key={n}
+              type="button"
+              className={`seg-tab${range === n ? " on" : ""}`}
+              aria-pressed={range === n}
+              onClick={() => setRange(n)}
+            >
+              {n}d
+            </button>
+          ))}
+        </div>
       </div>
 
       <ErrorNote error={err} />
       {!items && !err && <div className="empty">Opening analytics…</div>}
 
-      {items && today && <SearchCard items={items} today={today} />}
-      {today && <Heatmap today={today} version={0} />}
-      {items && today && <StatTiles items={items} today={today} range={range} />}
+      {items && today && (
+        <div className="cal-day-bento">
+          <SearchCard items={items} today={today} className="cal-span-5" />
+          <div className="cal-span-7 ana-top-right">
+            <StatTiles items={items} today={today} range={range} />
+            <Heatmap today={today} version={0} className="cal-tint-blush" />
+          </div>
+        </div>
+      )}
 
       {items && today && (
         <>
-          <div className="row-inline" style={{ justifyContent: "space-between" }}>
-            <h2 style={{ margin: 0 }}>What you log the most</h2>
-            <select className="winput ana-range" aria-label="Most logged over" value={scope} onChange={(e) => setScope(e.target.value as "all" | "range")}>
-              <option value="all">All time</option>
-              <option value="range">Last {range} days</option>
-            </select>
+          <div className="ana-section-bar">
+            <h2>Most logged</h2>
+            <div className="seg-tabs" role="group" aria-label="Most logged range">
+              <button type="button" className={`seg-tab${scope === "all" ? " on" : ""}`} aria-pressed={scope === "all"} onClick={() => setScope("all")}>
+                All time
+              </button>
+              <button type="button" className={`seg-tab${scope === "range" ? " on" : ""}`} aria-pressed={scope === "range"} onClick={() => setScope("range")}>
+                Last {range}d
+              </button>
+            </div>
           </div>
-          <div className="grid two">
-            <Card eyebrow="Me Time" title="Favourite ways to unwind">
-              <BarList groups={top("metime")} empty="Tick things on the Me Time page and they rank here." />
+
+          <div className="cal-day-bento">
+            <Card title="Me Time" right={<span className="count-pill tone-blush">Unwind</span>} className="cal-span-4 cal-tint-blush">
+              <BarList groups={top("metime")} empty="No Me Time logged yet." tone="blush" />
             </Card>
-            <Card eyebrow="Checklist" title="Daily habits">
-              <BarList groups={top("habit")} empty="Check off your daily habits to see which you keep." />
+            <Card title="Daily habits" right={<span className="count-pill tone-mint">Checklist</span>} className="cal-span-4 cal-tint-mint">
+              <BarList groups={top("habit")} empty="No habits checked yet." tone="mint" />
             </Card>
-            <Card eyebrow="Checklist" title="Self-care">
-              <BarList groups={top("selfcare")} empty="Check off your self-care habits to see which you keep." />
+            <Card title="Self-care" right={<span className="count-pill tone-butter">Routine</span>} className="cal-span-4 cal-tint-butter">
+              <BarList groups={top("selfcare")} empty="No self-care checked yet." tone="butter" />
             </Card>
-            <Card eyebrow="Goals" title="Goal progress days">
-              <BarList groups={top("goal")} empty="Log work on a goal and it ranks here." />
+            <Card title="Goal progress" right={<span className="count-pill">Goals</span>} className="cal-span-4 cal-tint-lavender">
+              <BarList groups={top("goal")} empty="No goal days logged yet." tone="lavender" />
             </Card>
-            <Card eyebrow="Tech Lab" title="Projects you work on">
-              <BarList groups={top("tech")} empty="Add logs to your Tech Lab projects." />
+            <Card title="Tech Lab" right={<span className="count-pill tone-sky">Projects</span>} className="cal-span-4 cal-tint-sky">
+              <BarList groups={top("tech")} empty="No Tech Lab logs yet." tone="sky" />
             </Card>
-            <Card eyebrow="Mood" title="How you have felt">
-              <BarList groups={top("mood")} empty="Pick a mood on Home to see the pattern." />
+            <Card title="Moods" right={<span className="count-pill tone-blush">Feelings</span>} className="cal-span-4 cal-tint-blush">
+              <BarList groups={top("mood")} empty="No moods logged yet." tone="blush" />
             </Card>
           </div>
         </>
@@ -150,51 +152,60 @@ export function AnalyticsView() {
 
       {f && (
         <>
+          <div className="ana-section-bar">
+            <h2>Daily trends · Last {range} days</h2>
+          </div>
+
           {!f.hasRecords && (
-            <div className="empty">Nothing to chart yet. Check off habits and log activities. Your charts fill in as you go.</div>
+            <div className="card empty">No records in this range yet.</div>
           )}
 
-          <div className="grid two">
-            <Card eyebrow="Daily" title="Habits maintained">
-              <LineChart label="Habits maintained" labels={f.labels} values={f.habitShare} />
+          <div className="cal-day-bento">
+            <Card title="Habits maintained" right={<span className="count-pill tone-mint">Daily %</span>} className="cal-span-4 cal-tint-mint">
+              <LineChart label="Habits maintained" labels={f.labels} values={f.habitShare} color="#45B886" />
             </Card>
-            <Card eyebrow="Daily" title="Sleep (hours)">
-              <SleepChart label="Sleep in hours" labels={f.labels} values={f.sleepHours} />
-              <p className="small muted">{f.sleepAvg || "No sleep recorded in this range. Log it under My Goals, Self Care."}</p>
+            <Card title="Sleep (hours)" right={<span className="count-pill">Nightly</span>} className="cal-span-4 cal-tint-lavender">
+              <SleepChart label="Sleep in hours" labels={f.labels} values={f.sleepHours} color="#8D79EB" />
+              <p className="small muted" style={{ marginTop: 4 }}>{f.sleepAvg || "No sleep recorded in this range."}</p>
             </Card>
-            <Card eyebrow="Daily" title="Screen time (minutes)" id="screen-chart">
+            <Card title="Screen time (min)" right={<span className="count-pill tone-blush">Daily</span>} id="screen-chart" className="cal-span-4 cal-tint-blush">
               <BarChart
                 label="Screen time in minutes"
                 labels={f.labels}
-                series={[{ name: "Screen", values: f.screenMinutes, color: "var(--rose)" }]}
+                series={[{ name: "Screen", values: f.screenMinutes, color: "#E87A9F" }]}
               />
             </Card>
-            <Card eyebrow="Weekly and monthly" title="Consistency">
+
+            <Card title="Consistency" right={<span className="count-pill tone-butter">Summary</span>} className="cal-span-5 cal-tint-butter">
               <div className="table-scroll">
                 <table className="simple">
                   <tbody>
                     {f.consistency.map((c) => (
                       <tr key={c.label}>
                         <td>{c.label}</td>
-                        <td className="num">{c.text}</td>
+                        <td className="num">
+                          <span className="count-pill tone-butter">{c.text}</span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             </Card>
-          </div>
 
-          <Card eyebrow="Personal growth" title="Growth summary">
-            <ul className="ana-growth">
-              {f.growth.map((g, i) => (
-                <li key={i}>{g}</li>
-              ))}
-            </ul>
-            <p className="small muted ana-summary">
-              Courses: {f.courses}. Tech projects completed: {f.projectsDone}. Total savings: {php(f.savings)}.
-            </p>
-          </Card>
+            <Card title="Growth summary" right={<span className="count-pill tone-sky">Milestones</span>} className="cal-span-7 cal-tint-sky">
+              <div className="day-stats" style={{ marginBottom: 8 }}>
+                <span className="day-chip tone-lavender">Courses: {f.courses}</span>
+                <span className="day-chip tone-mint">Tech done: {f.projectsDone}</span>
+                <span className="day-chip tone-butter">Savings: {php(f.savings)}</span>
+              </div>
+              <ul className="ana-growth">
+                {f.growth.map((g, i) => (
+                  <li key={i}>{g}</li>
+                ))}
+              </ul>
+            </Card>
+          </div>
         </>
       )}
     </div>

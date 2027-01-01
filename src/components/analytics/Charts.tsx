@@ -1,21 +1,21 @@
-/* Inline SVG charts drawn to one scale in the Willow colours. Ported from the legacy svgBars, svgLine and legendHTML. */
+/* Inline SVG charts drawn in dreamy pastel 3D colors with soft area fills and crisp dots. */
 
-const W = 640;
-const L = 34; // left gutter for the scale values
-const B = 24; // bottom gutter for the day labels
-const T = 8; // top gutter
+const W = 540;
+const L = 32; // left gutter for the scale values
+const B = 22; // bottom gutter for the day labels
+const T = 10; // top gutter
 
 type Series = { name: string; values: number[]; color: string };
 
 /** Labels show every few days at most, so a 90-day range stays legible. */
-const labelStep = (n: number) => Math.ceil(n / 8);
+const labelStep = (n: number) => Math.max(1, Math.ceil(n / 6));
 
-/** Bars for one or more series. Colours go in style so the theme variables resolve in every browser. */
+/** Bars for one or more series with rounded glossy pastel tops. */
 export function BarChart({
   series,
   labels,
   label = "Bar chart",
-  h = 180,
+  h = 152,
 }: {
   series: Series[];
   labels: string[];
@@ -33,7 +33,7 @@ export function BarChart({
         const y = T + (h - B - T) * (1 - f);
         return (
           <g key={f}>
-            <line className="grid-line" x1={L} x2={W} y1={y} y2={y} />
+            <line className="grid-line" strokeDasharray={f === 0 ? undefined : "3 4"} x1={L} x2={W} y1={y} y2={y} />
             <text x={L - 6} y={y + 4} textAnchor="end">
               {Math.round(max * f)}
             </text>
@@ -49,9 +49,9 @@ export function BarChart({
               key={`${si}-${i}`}
               x={x}
               y={h - B - bh}
-              width={Math.max(1, bw - 1)}
-              height={bh}
-              rx={3}
+              width={Math.max(2, bw - 1)}
+              height={Math.max(0, bh)}
+              rx={4}
               style={{ fill: s.color }}
             >
               <title>{`${labels[i]}: ${v || 0}`}</title>
@@ -61,7 +61,7 @@ export function BarChart({
       )}
       {labels.map((lab, i) =>
         i % step === 0 ? (
-          <text key={i} x={L + i * gw + gw / 2} y={h - 6} textAnchor="middle">
+          <text key={i} x={L + i * gw + gw / 2} y={h - 5} textAnchor="middle">
             {lab}
           </text>
         ) : null,
@@ -70,48 +70,61 @@ export function BarChart({
   );
 }
 
-/** A line of percentages from 0 to 100. */
+/** A pastel percentage line chart (0 to 100) with a soft translucent area fill. */
 export function LineChart({
   values,
   labels,
   label = "Line chart",
-  h = 180,
+  color = "#4FBA8A",
+  h = 152,
 }: {
   values: number[];
   labels: string[];
   label?: string;
+  color?: string;
   h?: number;
 }) {
   const n = values.length;
-  const x = (i: number) => L + (n <= 1 ? (W - L) / 2 : (i / (n - 1)) * (W - L - 8));
+  const x = (i: number) => L + (n <= 1 ? (W - L) / 2 : (i / (n - 1)) * (W - L - 10));
   const y = (v: number) => T + (h - B - T) * (1 - Math.min(100, Math.max(0, v || 0)) / 100);
   const step = labelStep(n);
+  const base = h - B;
+  const linePts = values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  const areaPts = n > 1 ? `${x(0)},${base} ${linePts} ${x(n - 1)},${base}` : "";
+  const gradId = `lineArea-${label.replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${h}`} role="img" aria-label={label}>
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.32" />
+          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
       {[0, 50, 100].map((v) => (
         <g key={v}>
-          <line className="grid-line" x1={L} x2={W} y1={y(v)} y2={y(v)} />
+          <line className="grid-line" strokeDasharray={v === 0 ? undefined : "3 4"} x1={L} x2={W} y1={y(v)} y2={y(v)} />
           <text x={L - 6} y={y(v) + 4} textAnchor="end">
             {v}%
           </text>
         </g>
       ))}
+      {areaPts && <polygon points={areaPts} fill={`url(#${gradId})`} />}
       <polyline
-        points={values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}
+        points={linePts}
         fill="none"
-        style={{ stroke: "var(--rose)" }}
-        strokeWidth={2.5}
+        stroke={color}
+        strokeWidth={2.75}
         strokeLinejoin="round"
         strokeLinecap="round"
       />
       {values.map((v, i) => (
-        <circle key={i} cx={x(i)} cy={y(v)} r={3} style={{ fill: "var(--rose)" }}>
+        <circle key={i} cx={x(i)} cy={y(v)} r={3.4} fill={color} stroke="#FFFFFF" strokeWidth={1.3}>
           <title>{`${labels[i]}: ${v}%`}</title>
         </circle>
       ))}
       {labels.map((lab, i) =>
         i % step === 0 ? (
-          <text key={i} x={x(i)} y={h - 6} textAnchor="middle">
+          <text key={i} x={x(i)} y={h - 5} textAnchor="middle">
             {lab}
           </text>
         ) : null,
@@ -120,56 +133,68 @@ export function LineChart({
   );
 }
 
-/** Hours slept per day as a line. Days with no record are skipped, and the line joins the nights that were recorded. */
+/** Hours slept per day as a dreamy lavender line with soft area fill. */
 export function SleepChart({
   values,
   labels,
   label = "Sleep in hours",
-  h = 180,
+  color = "#8F7CEB",
+  h = 152,
 }: {
   values: (number | null)[];
   labels: string[];
   label?: string;
+  color?: string;
   h?: number;
 }) {
   const n = values.length;
   const max = Math.max(10, Math.ceil(Math.max(0, ...values.map((v) => v ?? 0))));
-  const x = (i: number) => L + (n <= 1 ? (W - L) / 2 : (i / (n - 1)) * (W - L - 8));
+  const x = (i: number) => L + (n <= 1 ? (W - L) / 2 : (i / (n - 1)) * (W - L - 10));
   const y = (v: number) => T + (h - B - T) * (1 - Math.min(max, Math.max(0, v)) / max);
   const step = labelStep(n);
+  const base = h - B;
   const pts = values.flatMap((v, i) => (v === null ? [] : [{ i, v }]));
+  const linePts = pts.map((p) => `${x(p.i)},${y(p.v)}`).join(" ");
+  const areaPts = pts.length > 1 ? `${x(pts[0].i)},${base} ${linePts} ${x(pts[pts.length - 1].i)},${base}` : "";
   const hm = (v: number) => {
     const m = Math.round(v * 60);
     return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
   };
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${h}`} role="img" aria-label={label}>
+      <defs>
+        <linearGradient id="sleepAreaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.32" />
+          <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
       {[0, max / 2, max].map((v) => (
         <g key={v}>
-          <line className="grid-line" x1={L} x2={W} y1={y(v)} y2={y(v)} />
+          <line className="grid-line" strokeDasharray={v === 0 ? undefined : "3 4"} x1={L} x2={W} y1={y(v)} y2={y(v)} />
           <text x={L - 6} y={y(v) + 4} textAnchor="end">
             {v}h
           </text>
         </g>
       ))}
+      {areaPts && <polygon points={areaPts} fill="url(#sleepAreaGrad)" />}
       {pts.length > 1 && (
         <polyline
-          points={pts.map((p) => `${x(p.i)},${y(p.v)}`).join(" ")}
+          points={linePts}
           fill="none"
-          style={{ stroke: "var(--rose)" }}
-          strokeWidth={2.5}
+          stroke={color}
+          strokeWidth={2.75}
           strokeLinejoin="round"
           strokeLinecap="round"
         />
       )}
       {pts.map((p) => (
-        <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={3.5} style={{ fill: "var(--rose)" }}>
+        <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r={3.6} fill={color} stroke="#FFFFFF" strokeWidth={1.3}>
           <title>{`${labels[p.i]}: ${hm(p.v)}`}</title>
         </circle>
       ))}
       {labels.map((lab, i) =>
         i % step === 0 ? (
-          <text key={i} x={x(i)} y={h - 6} textAnchor="middle">
+          <text key={i} x={x(i)} y={h - 5} textAnchor="middle">
             {lab}
           </text>
         ) : null,

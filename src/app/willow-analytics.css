@@ -1,11 +1,168 @@
 @layer components {
-  /* Analytics page: header, range picker, chart legends, notes and the growth list. Colours come from the tokens in willow.css. */
-  .ana-head { justify-content: space-between; }
-  .row-inline .ana-range.winput { flex: 0 0 auto; width: auto; }
-  .ana-legend { gap: 12px; margin-top: 8px; }
-  .ana-note { margin-top: 6px; }
-  .ana-summary { margin-top: 10px; }
-  .ana-growth { list-style: none; margin: 0; padding: 0; }
-  .ana-growth li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .ana-page { gap: 11px; }
+  .ana-top-right {
+    display: grid;
+    gap: 11px;
+    align-content: start;
+  }
+  .ana-section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 2px 2px 0;
+  }
+  .ana-section-bar h2 {
+    margin: 0;
+    font-size: 15.5px;
+  }
+
+  /* Compact 3-tile pastel KPI strip */
+  .ana-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ana-kpi {
+    padding: 11px 13px !important;
+    border-radius: 20px !important;
+    display: grid;
+    gap: 4px;
+  }
+  .ana-kpi-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .ana-kpi-val {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .ana-kpi-val .num {
+    font-family: "Outfit Variable", sans-serif;
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.05;
+  }
+  .ana-kpi-unit {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  @media (max-width: 520px) {
+    .ana-kpi-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Pastel ranked BarList */
+  .ana-bar-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .ana-bar-item { display: grid; gap: 4px; }
+  .ana-bar-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .ana-bar-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ana-rank {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    flex: none;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    background: var(--well-bg);
+    color: var(--muted);
+  }
+  .ana-rank.rank-1 { background: linear-gradient(180deg, #FFF1B5, #F9CF59); color: #6E4A08; }
+  .ana-rank.rank-2 { background: linear-gradient(180deg, #EAEFFF, #C8D7F8); color: #2F467A; }
+  .ana-rank.rank-3 { background: linear-gradient(180deg, #FFE2EC, #F7B5CC); color: #7C2B4A; }
+  :root[data-theme="dark"] .ana-rank { border-color: rgba(255, 255, 255, 0.14); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .ana-rank { border-color: rgba(255, 255, 255, 0.14); }
+  }
+
+  .ana-bar { height: 8px; background: rgba(255, 255, 255, 0.72); }
+  :root[data-theme="dark"] .ana-bar { background: var(--well-bg); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .ana-bar { background: var(--well-bg); }
+  }
+  .ana-bar.tone-blush > span { background: linear-gradient(90deg, #FBAAC4, #E8749A); }
+  .ana-bar.tone-mint > span { background: linear-gradient(90deg, #92E8BF, #50C08B); }
+  .ana-bar.tone-butter > span { background: linear-gradient(90deg, #FDE17E, #E6AD2E); }
+  .ana-bar.tone-lavender > span { background: linear-gradient(90deg, #C9B9FF, #947BEE); }
+  .ana-bar.tone-sky > span { background: linear-gradient(90deg, #9ACAFD, #62A0F2); }
+
+  /* Search card results & 60-day square strip */
+  .ana-search-card { display: flex; flex-direction: column; }
+  .ana-search-res {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .ana-res-big {
+    font-family: "Outfit Variable", sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .ana-strip {
+    display: grid;
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+    gap: 3px;
+    margin-bottom: 10px;
+  }
+  .ana-strip-cell {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 3.5px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(114, 152, 214, 0.25);
+  }
+  .ana-strip-cell.on {
+    background: linear-gradient(180deg, #F8A9C6, #E56F99);
+    border-color: rgba(255, 255, 255, 0.9);
+  }
+  :root[data-theme="dark"] .ana-strip-cell { background: var(--well-bg); border-color: var(--well-border); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .ana-strip-cell { background: var(--well-bg); border-color: var(--well-border); }
+  }
+
+  .ana-legend { gap: 12px; margin-top: 6px; }
+  .ana-growth { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+  .ana-growth li {
+    position: relative;
+    padding: 5px 0 5px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ana-growth li:last-child { border-bottom: 0; }
+  .ana-growth li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 12px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--pastel-sky-ink);
+  }
   .table-scroll table.simple td.ana-wrap { white-space: normal; }
 }

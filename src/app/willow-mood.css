@@ -7,14 +7,14 @@
     background: none !important;
   }
 
-  .mood-page { gap: 14px; }
+  .mood-page { gap: 11px; }
 
   /* Inline 3D date stepper bar */
   .mood-date-nav {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 6px;
+    gap: 3px;
+    padding: 3px 5px;
     border-radius: 999px;
     background: var(--card-fill, var(--bubble-bg));
     border: 2px solid var(--bubble-edge);
@@ -23,36 +23,36 @@
   }
   .mood-date-input {
     width: auto !important;
-    min-height: 30px !important;
-    padding: 3px 10px !important;
+    min-height: 28px !important;
+    padding: 2px 9px !important;
     border-radius: 999px !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
     font-weight: 600;
   }
   @media (max-width: 639px) {
     .mood-date-input { font-size: 16px !important; }
   }
 
-  /* 30-day Mood Distribution rows */
-  .mood-dist-list { display: grid; gap: 7px; }
+  /* Compact 30-day Mood Distribution rows */
+  .mood-dist-list { display: grid; gap: 5px; }
   .mood-dist-row {
     display: grid;
-    grid-template-columns: 24px 108px minmax(0, 1fr) 26px;
+    grid-template-columns: 21px 96px minmax(0, 1fr) 22px;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
   }
   .mood-dist-label {
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .mood-dist-num { text-align: right; font-weight: 700; color: var(--fg); }
+  .mood-dist-num { text-align: right; font-weight: 700; font-size: 12px; color: var(--fg); }
 
   .mood-dist-ico {
-    width: 24px;
-    height: 24px;
+    width: 21px;
+    height: 21px;
     border-radius: 50%;
     display: inline-grid;
     place-items: center;
@@ -60,14 +60,14 @@
     border: 1.5px solid var(--bubble-edge);
     box-shadow: var(--pill-shadow);
   }
-  .mood-dist-ico .mi { width: 13px; height: 13px; display: block; }
+  .mood-dist-ico .mi { width: 12px; height: 12px; display: block; }
   .mood-dist-ico.tone-sky { background: var(--pastel-sky-soft); color: var(--pastel-sky-ink); }
   .mood-dist-ico.tone-blush { background: var(--pastel-blush-soft); color: var(--pastel-blush-ink); }
   .mood-dist-ico.tone-butter { background: var(--pastel-butter-soft); color: var(--pastel-butter-ink); }
   .mood-dist-ico.tone-lavender { background: var(--pastel-lavender-soft); color: var(--pastel-lavender-ink); }
   .mood-dist-ico.tone-mint { background: var(--pastel-mint-soft); color: var(--pastel-mint-ink); }
 
-  .mood-bar { height: 11px; background: rgba(255, 255, 255, 0.72); }
+  .mood-bar { height: 9px; background: rgba(255, 255, 255, 0.72); }
   :root[data-theme="dark"] .mood-bar { background: var(--well-bg); }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .mood-bar { background: var(--well-bg); }
@@ -78,12 +78,14 @@
   .mood-bar.tone-lavender > span { background: linear-gradient(90deg, #C9B9FF, #947BEE); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.65); }
   .mood-bar.tone-mint > span { background: linear-gradient(90deg, #92E8BF, #54C28E); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.65); }
 
-  /* Clickable Pastel 3D Mood Calendar */
-  .mood-cal-grid { gap: 6px; }
+  /* Compact Clickable Pastel 3D Mood Calendar */
+  .mood-cal-grid { gap: 4.5px; }
   .mood-cal-day {
     position: relative;
-    border: 2px solid rgba(255, 255, 255, 0.96) !important;
-    border-radius: 14px !important;
+    aspect-ratio: auto !important;
+    min-height: 36px;
+    border: 1.5px solid rgba(255, 255, 255, 0.96) !important;
+    border-radius: 11px !important;
     background: linear-gradient(180deg, #FFFFFF 0%, #F1F6FF 100%) !important;
     box-shadow: var(--pill-shadow);
     display: flex !important;
@@ -91,7 +93,7 @@
     align-items: center;
     justify-content: center;
     gap: 1px;
-    padding: 4px 2px !important;
+    padding: 3px 2px !important;
     cursor: pointer;
     transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
   }
@@ -121,20 +123,20 @@
 
   .mood-cal-day.selected {
     border-color: var(--pastel-lavender-ink) !important;
-    box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--pastel-lavender) 52%, transparent), var(--pill-shadow);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--pastel-lavender) 52%, transparent), var(--pill-shadow);
   }
   .mood-cal-num {
-    font-size: 10.5px;
+    font-size: 9.5px;
     font-weight: 700;
     line-height: 1;
     opacity: 0.72;
   }
   .mood-cal-day:not(.has-mood) .mood-cal-num {
-    font-size: 12.5px;
+    font-size: 11.5px;
     opacity: 0.85;
   }
   .mood-cal-ico { display: inline-grid; place-items: center; }
-  .mood-cal-ico .mi { width: 17px; height: 17px; display: block; }
+  .mood-cal-ico .mi { width: 15px; height: 15px; display: block; }
 
   .mi-sm {
     width: 18px;

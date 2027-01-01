@@ -2407,22 +2407,27 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .balance-mini-grid .stat { padding: 10px 11px; }
 .balance-mini-grid .stat .v { font-size: 19px; }
 
-/* ---------- Part 3: Colorful Dreamy Calendar, Day Bento, History Archive & Scrapbook ---------- */
+/* ---------- Part 3: Colorful Dreamy Calendar, Day Bento, History Archive & Scrapbook (Dashboard Scale) ---------- */
 .page-head-bar {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .page-hero-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
-  padding: 15px 18px;
-  border-radius: 26px;
+  padding: 10px 15px;
+  border-radius: 22px;
+}
+.page-hero-card h1 {
+  font-size: clamp(20px, 2.2vw, 24px);
+  line-height: 1.1;
+  margin-top: 1px;
 }
 .page-hero-card.tone-sky-blush {
   background:
@@ -2445,6 +2450,13 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
     radial-gradient(55% 85% at 50% 96%, rgba(210, 204, 255, 0.58) 0%, transparent 70%),
     linear-gradient(135deg, #FFF2F7 0%, #FFF9E8 52%, #F3F0FF 100%);
 }
+.page-hero-card.tone-mint-sky {
+  background:
+    radial-gradient(65% 95% at 10% 15%, rgba(182, 244, 214, 0.74) 0%, transparent 70%),
+    radial-gradient(65% 95% at 92% 20%, rgba(188, 224, 255, 0.72) 0%, transparent 70%),
+    radial-gradient(55% 85% at 50% 96%, rgba(220, 208, 255, 0.56) 0%, transparent 70%),
+    linear-gradient(135deg, #F0FDF7 0%, #EFF7FF 54%, #F6F1FF 100%);
+}
 :root[data-theme="dark"] .page-hero-card { background: var(--card-fill, var(--bubble-bg)); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .page-hero-card { background: var(--card-fill, var(--bubble-bg)); }
@@ -2452,31 +2464,32 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .page-hero-left {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 11px;
 }
 .page-buddy {
-  width: 60px;
-  height: 60px;
-  border-radius: 20px;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  border: 2.5px solid rgba(255, 255, 255, 0.96);
+  border: 2px solid rgba(255, 255, 255, 0.96);
   box-shadow:
-    0 8px 18px -6px rgba(108, 92, 158, 0.24),
-    inset 0 2px 3px rgba(255, 255, 255, 0.95),
-    inset 0 -3px 5px rgba(132, 118, 178, 0.16);
+    0 6px 14px -5px rgba(108, 92, 158, 0.24),
+    inset 0 2px 2.5px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(132, 118, 178, 0.16);
 }
-.page-buddy svg { width: 52px; height: 52px; display: block; filter: drop-shadow(0 4px 6px rgba(114, 98, 174, 0.18)); }
+.page-buddy svg { width: 40px; height: 40px; display: block; filter: drop-shadow(0 3px 5px rgba(114, 98, 174, 0.18)); }
 .page-buddy.tone-sky { background: linear-gradient(155deg, #E4F2FF 0%, #F4EAFF 100%); }
 .page-buddy.tone-lavender { background: linear-gradient(155deg, #ECE5FF 0%, #FFEAF2 100%); }
 .page-buddy.tone-blush { background: linear-gradient(155deg, #FFE8F1 0%, #FFF5D4 100%); }
+.page-buddy.tone-mint { background: linear-gradient(155deg, #DFF9EC 0%, #E4F2FF 100%); }
 :root[data-theme="dark"] .page-buddy { background: var(--well-bg); border-color: var(--bubble-edge); box-shadow: var(--well-shadow); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .page-buddy { background: var(--well-bg); border-color: var(--bubble-edge); box-shadow: var(--well-shadow); }
 }
 
-/* Pastel count pills & section title icon badges */
+/* Pastel count pills & compact section title icon badges */
 .count-pill.tone-blush { background: linear-gradient(180deg, #FFEBF2 0%, var(--pastel-blush-soft) 100%); color: var(--pastel-blush-ink); }
 .count-pill.tone-mint { background: linear-gradient(180deg, #E4FAEE 0%, var(--pastel-mint-soft) 100%); color: var(--pastel-mint-ink); }
 .count-pill.tone-sky { background: linear-gradient(180deg, #E6F2FF 0%, var(--pastel-sky-soft) 100%); color: var(--pastel-sky-ink); }
@@ -2495,18 +2508,19 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .card-title-row {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 .card-ico {
-  width: 28px;
-  height: 28px;
-  border-radius: 10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
   border: 1.5px solid rgba(255, 255, 255, 0.96);
   box-shadow: var(--pill-shadow);
 }
+.card-ico svg { width: 13px; height: 13px; }
 .card-ico.tone-blush { background: linear-gradient(180deg, #FFE8F1 0%, var(--pastel-blush) 100%); color: var(--pastel-blush-ink); }
 .card-ico.tone-butter { background: linear-gradient(180deg, #FFF6D0 0%, var(--pastel-butter) 100%); color: var(--pastel-butter-ink); }
 .card-ico.tone-mint { background: linear-gradient(180deg, #E2FAEE 0%, var(--pastel-mint) 100%); color: var(--pastel-mint-ink); }
@@ -2528,12 +2542,12 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 }
 
 .habit-dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   flex: 0 0 auto;
   border: 1.5px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 2px 5px rgba(96, 88, 134, 0.20);
+  box-shadow: 0 2px 4px rgba(96, 88, 134, 0.20);
 }
 .habit-dot.tone-butter { background: var(--pastel-butter); }
 .habit-dot.tone-mint { background: var(--pastel-mint); }
@@ -2544,8 +2558,8 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .seg-tabs {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: 3px;
+  padding: 3px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.72);
   border: 2px solid var(--bubble-edge);
@@ -2556,13 +2570,13 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   :root:not([data-theme="light"]) .seg-tabs { background: var(--well-bg); border-color: var(--well-border); }
 }
 .seg-tab {
-  min-height: 31px;
-  padding: 4px 15px;
+  min-height: 28px;
+  padding: 3px 13px;
   border-radius: 999px;
   border: 1.5px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -2572,7 +2586,7 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   border-color: rgba(255, 255, 255, 0.96);
   color: #36256D;
   box-shadow:
-    0 5px 12px -3px rgba(124, 96, 212, 0.36),
+    0 4px 10px -3px rgba(124, 96, 212, 0.36),
     inset 0 2px 2px rgba(255, 255, 255, 0.92);
 }
 :root[data-theme="dark"] .seg-tab.on { background: var(--pastel-lavender-soft); color: var(--pastel-lavender-ink); border-color: rgba(255, 255, 255, 0.16); box-shadow: var(--pill-shadow); }
@@ -2583,14 +2597,14 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .seg-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 4px 13px;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 11px;
   border-radius: 999px;
   border: 1.5px solid var(--bubble-edge);
   background: var(--bubble-bg);
   color: var(--fg);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   box-shadow: var(--pill-shadow);
   transition: transform 0.14s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
@@ -2599,51 +2613,63 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .seg-chip.tone-lavender { background: linear-gradient(180deg, #F8F5FF 0%, var(--pastel-lavender-soft) 100%); color: var(--pastel-lavender-ink); }
 .seg-chip.tone-blush { background: linear-gradient(180deg, #FFF5F8 0%, var(--pastel-blush-soft) 100%); color: var(--pastel-blush-ink); }
 .seg-chip.tone-butter { background: linear-gradient(180deg, #FFFBF0 0%, var(--pastel-butter-soft) 100%); color: var(--pastel-butter-ink); }
-.seg-chip.on.tone-lavender { background: linear-gradient(180deg, #E2D8FF 0%, #C4B3FC 100%); border-color: rgba(255, 255, 255, 0.98); box-shadow: 0 6px 14px -4px rgba(124, 96, 212, 0.42), inset 0 2px 2px rgba(255, 255, 255, 0.92); }
-.seg-chip.on.tone-blush { background: linear-gradient(180deg, #FFD8E6 0%, #F8A9C5 100%); border-color: rgba(255, 255, 255, 0.98); box-shadow: 0 6px 14px -4px rgba(214, 102, 144, 0.42), inset 0 2px 2px rgba(255, 255, 255, 0.92); }
-.seg-chip.on.tone-butter { background: linear-gradient(180deg, #FFF0BA 0%, #F9D46C 100%); border-color: rgba(255, 255, 255, 0.98); box-shadow: 0 6px 14px -4px rgba(206, 152, 36, 0.38), inset 0 2px 2px rgba(255, 255, 255, 0.92); }
+.seg-chip.tone-mint { background: linear-gradient(180deg, #F2FDF7 0%, var(--pastel-mint-soft) 100%); color: var(--pastel-mint-ink); }
+.seg-chip.tone-sky { background: linear-gradient(180deg, #F2F8FF 0%, var(--pastel-sky-soft) 100%); color: var(--pastel-sky-ink); }
+.seg-chip.on.tone-lavender { background: linear-gradient(180deg, #E2D8FF 0%, #C4B3FC 100%); border-color: rgba(255, 255, 255, 0.98); box-shadow: 0 5px 12px -4px rgba(124, 96, 212, 0.42), inset 0 2px 2px rgba(255, 255, 255, 0.92); }
+.seg-chip.on.tone-blush { background: linear-gradient(180deg, #FFD8E6 0%, #F8A9C5 100%); border-color: rgba(255, 255, 255, 0.98); box-shadow: 0 5px 12px -4px rgba(214, 102, 144, 0.42), inset 0 2px 2px rgba(255, 255, 255, 0.92); }
+.seg-chip.on.tone-butter { background: linear-gradient(180deg, #FFF0BA 0%, #F9D46C 100%); border-color: rgba(255, 255, 255, 0.98); box-shadow: 0 5px 12px -4px rgba(206, 152, 36, 0.38), inset 0 2px 2px rgba(255, 255, 255, 0.92); }
+.seg-chip.on.tone-mint { background: linear-gradient(180deg, #CCF6E1 0%, #8EE0B8 100%); border-color: rgba(255, 255, 255, 0.98); box-shadow: 0 5px 12px -4px rgba(58, 162, 114, 0.38), inset 0 2px 2px rgba(255, 255, 255, 0.92); }
+.seg-chip.on.tone-sky { background: linear-gradient(180deg, #D2E8FF 0%, #96C5FC 100%); border-color: rgba(255, 255, 255, 0.98); box-shadow: 0 5px 12px -4px rgba(72, 134, 224, 0.38), inset 0 2px 2px rgba(255, 255, 255, 0.92); }
 :root[data-theme="dark"] .seg-chip { background: var(--surface-2); color: var(--fg); }
 :root[data-theme="dark"] .seg-chip.on.tone-lavender { background: var(--pastel-lavender-soft); color: var(--pastel-lavender-ink); }
 :root[data-theme="dark"] .seg-chip.on.tone-blush { background: var(--pastel-blush-soft); color: var(--pastel-blush-ink); }
 :root[data-theme="dark"] .seg-chip.on.tone-butter { background: var(--pastel-butter-soft); color: var(--pastel-butter-ink); }
+:root[data-theme="dark"] .seg-chip.on.tone-mint { background: var(--pastel-mint-soft); color: var(--pastel-mint-ink); }
+:root[data-theme="dark"] .seg-chip.on.tone-sky { background: var(--pastel-sky-soft); color: var(--pastel-sky-ink); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .seg-chip { background: var(--surface-2); color: var(--fg); }
   :root:not([data-theme="light"]) .seg-chip.on.tone-lavender { background: var(--pastel-lavender-soft); color: var(--pastel-lavender-ink); }
   :root:not([data-theme="light"]) .seg-chip.on.tone-blush { background: var(--pastel-blush-soft); color: var(--pastel-blush-ink); }
   :root:not([data-theme="light"]) .seg-chip.on.tone-butter { background: var(--pastel-butter-soft); color: var(--pastel-butter-ink); }
+  :root:not([data-theme="light"]) .seg-chip.on.tone-mint { background: var(--pastel-mint-soft); color: var(--pastel-mint-ink); }
+  :root:not([data-theme="light"]) .seg-chip.on.tone-sky { background: var(--pastel-sky-soft); color: var(--pastel-sky-ink); }
 }
 
-/* Calendar overview: colorful dreamy 2-band square year view & candy 3D month tiles */
-.cal-page { gap: 14px; }
+/* Calendar overview: zoomed-out compact 2-band year view & sleek month tiles */
+.cal-page { gap: 11px; }
 .cal-overview-card {
+  padding: 13px 15px;
+  border-radius: 22px;
   background:
     radial-gradient(65% 85% at 94% 12%, rgba(255, 206, 228, 0.56) 0%, transparent 70%),
     radial-gradient(60% 80% at 8% 90%, rgba(196, 226, 255, 0.54) 0%, transparent 70%),
     linear-gradient(155deg, #FFF8FC 0%, #F7F2FF 52%, #F1F8FF 100%);
 }
+.cal-overview-card .card-head { margin-bottom: 8px; }
+.cal-overview-card h2 { font-size: 15px; }
 :root[data-theme="dark"] .cal-overview-card { background: var(--card-fill, var(--bubble-bg)); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .cal-overview-card { background: var(--card-fill, var(--bubble-bg)); }
 }
-.cal-year-bands { gap: 12px; padding: 12px; }
+.cal-year-bands { gap: 10px; padding: 9px 10px; }
 .cal-year-grid .cell.selected {
-  outline: 2.5px solid var(--pastel-lavender-ink);
+  outline: 2px solid var(--pastel-lavender-ink);
   outline-offset: 1px;
   transform: scale(1.18);
   z-index: 2;
 }
-.cal-month-grid { gap: 8px; }
+.cal-month-grid { gap: 6px; }
 .cal-month-grid .day {
   position: relative;
-  border: 2px solid rgba(255, 255, 255, 0.96);
-  border-radius: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  border-radius: 13px;
   background: linear-gradient(180deg, #FFFFFF 0%, #F4F0FC 100%);
   box-shadow: var(--pill-shadow);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   font-weight: 600;
 }
 .cal-month-grid .day.l1 { background: linear-gradient(180deg, #FFF0F6 0%, #FFD6E5 100%); color: #7C2E4C; }
@@ -2665,14 +2691,14 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .cal-month-grid .day.blank { border-color: transparent; box-shadow: none; background: transparent !important; }
 .cal-month-grid .day.selected {
   border-color: var(--pastel-lavender-ink);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pastel-lavender) 55%, transparent), var(--pill-shadow);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--pastel-lavender) 55%, transparent), var(--pill-shadow);
 }
-.cal-day-num { font-size: 13.5px; line-height: 1; }
+.cal-day-num { font-size: 12.5px; line-height: 1; }
 .cal-day-badge {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   line-height: 1;
-  padding: 2px 7px;
+  padding: 1.5px 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.84);
   color: #4A3768;
@@ -2682,10 +2708,11 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   :root:not([data-theme="light"]) .cal-day-badge { background: rgba(20, 18, 32, 0.62); color: #fff; }
 }
 
-/* Day Panel Bento — lush dreamy pastel card surfaces */
-.cal-day-wrap { display: grid; gap: 14px; }
+/* Day Panel Bento — zoomed-out dense dashboard scale */
+.cal-day-wrap { display: grid; gap: 11px; }
 .cal-day-banner {
-  padding: 15px 18px;
+  padding: 10px 15px;
+  border-radius: 22px;
   background:
     radial-gradient(60% 85% at 6% 18%, rgba(190, 224, 255, 0.66) 0%, transparent 70%),
     radial-gradient(60% 85% at 94% 85%, rgba(255, 206, 228, 0.64) 0%, transparent 70%),
@@ -2699,10 +2726,11 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
-.cal-day-banner h2 { font-size: 18px; margin: 0; }
+.cal-day-banner h2 { font-size: 15.5px; margin: 0; }
+.cal-day-banner .day-chip { padding: 4px 10px; font-size: 12px; }
 .hero-date-pill.past {
   background: linear-gradient(180deg, #EEE8FF 0%, #D9CEFF 100%);
   color: var(--pastel-lavender-ink);
@@ -2733,16 +2761,21 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .cal-day-bento {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 13px;
+  gap: 11px;
   align-items: stretch;
 }
 .cal-day-bento > * { min-width: 0; }
-.cal-day-bento .card { padding: 16px 18px; border-radius: 26px; }
-.cal-day-bento .card-head { margin-bottom: 11px; }
-.cal-day-bento h2 { font-size: 16px; }
-.cal-day-bento .wtoggle { width: 42px; height: 23px; padding: 2.5px; }
-.cal-day-bento .wtoggle::after { width: 16px; height: 16px; }
-.cal-day-bento .wtoggle[aria-checked="true"]::after { transform: translateX(17px); }
+.cal-day-bento .card { padding: 13px 15px; border-radius: 22px; }
+.cal-day-bento .card-head { margin-bottom: 9px; gap: 6px; }
+.cal-day-bento h2 { font-size: 15px; }
+.cal-day-bento .rt { min-height: 76px; padding: 9px 11px; font-size: 13.5px; }
+.cal-day-bento .rt-bar { padding: 5px 6px; gap: 4px; }
+.cal-day-bento .rt-btn { padding: 3px 8px; font-size: 12px; }
+.cal-day-bento .day-row { min-height: 30px; font-size: 13px; gap: 8px; }
+.cal-day-bento .habit-row { padding: 4px 3px; }
+.cal-day-bento .wtoggle { width: 40px; height: 22px; padding: 2.5px; }
+.cal-day-bento .wtoggle::after { width: 15px; height: 15px; }
+.cal-day-bento .wtoggle[aria-checked="true"]::after { transform: translateX(16px); }
 .cal-me-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin-top: 2px; }
 
 /* Lush dreamy pastel card surfaces (clearly colorful, high readability) */
@@ -2788,51 +2821,67 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .photo-tape,
 .scrap-tape {
   position: absolute;
-  top: -7px;
+  top: -6px;
   left: 50%;
   transform: translateX(-50%) rotate(-2deg);
-  width: 54px;
-  height: 15px;
-  border-radius: 4px;
+  width: 44px;
+  height: 12px;
+  border-radius: 3.5px;
   z-index: 4;
   pointer-events: none;
   background: repeating-linear-gradient(
     -45deg,
     rgba(255, 198, 222, 0.78),
-    rgba(255, 198, 222, 0.78) 6px,
-    rgba(255, 228, 240, 0.78) 6px,
-    rgba(255, 228, 240, 0.78) 12px
+    rgba(255, 198, 222, 0.78) 5px,
+    rgba(255, 228, 240, 0.78) 5px,
+    rgba(255, 228, 240, 0.78) 10px
   );
   border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 2px 5px rgba(108, 92, 148, 0.14);
+  box-shadow: 0 2px 4px rgba(108, 92, 148, 0.14);
 }
 .scrap-tape.tone-butter {
-  background: repeating-linear-gradient(-45deg, rgba(252, 224, 134, 0.78), rgba(252, 224, 134, 0.78) 6px, rgba(255, 244, 198, 0.78) 6px, rgba(255, 244, 198, 0.78) 12px);
+  background: repeating-linear-gradient(-45deg, rgba(252, 224, 134, 0.78), rgba(252, 224, 134, 0.78) 5px, rgba(255, 244, 198, 0.78) 5px, rgba(255, 244, 198, 0.78) 10px);
 }
 .scrap-tape.tone-sage {
-  background: repeating-linear-gradient(-45deg, rgba(162, 234, 198, 0.78), rgba(162, 234, 198, 0.78) 6px, rgba(212, 248, 230, 0.78) 6px, rgba(212, 248, 230, 0.78) 12px);
+  background: repeating-linear-gradient(-45deg, rgba(162, 234, 198, 0.78), rgba(162, 234, 198, 0.78) 5px, rgba(212, 248, 230, 0.78) 5px, rgba(212, 248, 230, 0.78) 10px);
 }
 .scrap-tape.tone-sky {
-  background: repeating-linear-gradient(-45deg, rgba(168, 212, 255, 0.78), rgba(168, 212, 255, 0.78) 6px, rgba(218, 238, 255, 0.78) 6px, rgba(218, 238, 255, 0.78) 12px);
+  background: repeating-linear-gradient(-45deg, rgba(168, 212, 255, 0.78), rgba(168, 212, 255, 0.78) 5px, rgba(218, 238, 255, 0.78) 5px, rgba(218, 238, 255, 0.78) 10px);
 }
 .scrap-tape.tone-lavender {
-  background: repeating-linear-gradient(-45deg, rgba(204, 190, 255, 0.78), rgba(204, 190, 255, 0.78) 6px, rgba(232, 224, 255, 0.78) 6px, rgba(232, 224, 255, 0.78) 12px);
+  background: repeating-linear-gradient(-45deg, rgba(204, 190, 255, 0.78), rgba(204, 190, 255, 0.78) 5px, rgba(232, 224, 255, 0.78) 5px, rgba(232, 224, 255, 0.78) 10px);
 }
 .scrap.tilt-1 .scrap-tape { transform: translateX(-50%) rotate(2.5deg); }
 .scrap.tilt-3 .scrap-tape { transform: translateX(-50%) rotate(-3deg); }
 
-/* 5-tone colorful Scrapbook & History Archive Cards */
+/* Compact zoomed-out 5-tone Scrapbook & History Archive Cards */
+.scrapbook {
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 16px 11px;
+  padding: 6px 2px 2px;
+}
+.scrap-open { padding: 11px 12px; gap: 6px; border-radius: 18px; }
+.scrap-date { font-size: 13.5px; }
+.scrap-mood { font-size: 11.5px; gap: 4px; }
+.scrap-mood .mi { width: 14px; height: 14px; }
+.scrap-note { font-size: 12px; line-height: 1.4; -webkit-line-clamp: 2; }
+.scrap-link { font-size: 11.5px; }
+.scrap-sticker { min-height: 46px; }
+.scrap-pin { width: 28px; height: 28px; top: 6px; right: 6px; }
+.scrap-pin svg { width: 13px; height: 13px; }
+
 .scrap.tone-pink .scrap-open { background: linear-gradient(165deg, #FFF5F9 0%, #FFE4EE 100%); }
 .scrap.tone-butter .scrap-open { background: linear-gradient(165deg, #FFFDF2 0%, #FFF2C8 100%); }
 .scrap.tone-sage .scrap-open { background: linear-gradient(165deg, #F2FDF7 0%, #DAF7E8 100%); }
 .scrap.tone-sky .scrap-open { background: linear-gradient(165deg, #F2F8FF 0%, #DCEEFF 100%); }
 .scrap.tone-lavender .scrap-open { background: linear-gradient(165deg, #F7F4FF 0%, #E7DFFF 100%); }
 
-.hist-page { gap: 14px; }
+.hist-page { gap: 11px; }
 .hist-search-card {
-  padding: 15px 17px;
+  padding: 11px 14px;
+  border-radius: 22px;
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .hist-search-row {
   display: flex;
@@ -2848,7 +2897,7 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .hist-filter-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 .hist-pills {
@@ -2857,8 +2906,8 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   gap: 6px;
 }
 .scrapbook.archive {
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 11px;
   padding: 2px 0;
 }
 .scrap.hist {
@@ -2867,10 +2916,10 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 }
 .scrap.hist:hover,
 .scrap.hist:focus-within {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
 }
 .scrap.hist .scrap-open {
-  border-width: 2.5px;
+  border-width: 2px;
 }
 .scrap.hist.tone-pink .scrap-open { background: linear-gradient(160deg, #FFF6FA 0%, #FFE7F0 100%); }
 .scrap.hist.tone-butter .scrap-open { background: linear-gradient(160deg, #FFFDF3 0%, #FFF3CD 100%); }
@@ -2892,9 +2941,9 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   :root:not([data-theme="light"]) .scrap.hist .scrap-open { background: var(--card-fill, var(--bubble-bg)); }
 }
 .scrap-sticker-badge {
-  width: 58px;
-  height: 58px;
-  border-radius: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
   display: inline-grid;
   place-items: center;
   background: linear-gradient(180deg, #FFFFFF 0%, #FFE8F1 100%);
@@ -2902,13 +2951,45 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   box-shadow: var(--pill-shadow);
   color: var(--rose);
 }
-.scrap-sticker-badge .mi { width: 30px; height: 30px; }
-.scrap-sticker-badge.big { width: 64px; height: 64px; border-radius: 22px; }
-.scrap-sticker-badge.big .mi { width: 36px; height: 36px; }
+.scrap-sticker-badge .mi { width: 23px; height: 23px; }
+.scrap-sticker-badge.big { width: 54px; height: 54px; border-radius: 18px; }
+.scrap-sticker-badge.big .mi { width: 30px; height: 30px; }
 :root[data-theme="dark"] .scrap-sticker-badge { background: var(--pastel-blush-soft); border-color: rgba(255, 255, 255, 0.14); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .scrap-sticker-badge { background: var(--pastel-blush-soft); border-color: rgba(255, 255, 255, 0.14); }
 }
+
+/* Part 4: Compact Dreamy Journal Studio */
+.jrn-page { gap: 11px; }
+.jrn-grid { grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)) !important; }
+.jrn-type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--pastel-lavender-ink);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 2px 5px rgba(108, 92, 148, 0.10);
+}
+:root[data-theme="dark"] .jrn-type-pill { background: var(--pastel-lavender-soft); border-color: rgba(255, 255, 255, 0.14); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .jrn-type-pill { background: var(--pastel-lavender-soft); border-color: rgba(255, 255, 255, 0.14); }
+}
+.jrn-reader-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 11px;
+}
+@media (min-width: 820px) {
+  .jrn-reader-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.jrn-reader-card { padding: 14px 16px; border-radius: 22px; }
+.jrn-reader-title { margin: 8px 0 6px; font-size: 16px; }
+.jrn-reader-body { overflow-wrap: anywhere; font-size: 13.5px; }
+.jrn-reader-body .rt { min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 
 /* ---------- Responsive Breakpoints ---------- */
 @media (min-width: 640px) {
@@ -2943,12 +3024,12 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 
   .cal-day-bento {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 11px;
+    gap: 10px;
   }
   .cal-span-7 { grid-column: span 7; }
   .cal-span-5 { grid-column: span 5; }
   .cal-span-4 { grid-column: span 6; }
-  .cal-month-grid .day { aspect-ratio: auto; min-height: 52px; padding: 6px; }
+  .cal-month-grid .day { aspect-ratio: auto; min-height: 42px; padding: 4px; }
 }
 
 /* Desktop Sidebar Shell (>= 960px) */
@@ -2999,10 +3080,12 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   .cal-year-bands {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 14px;
     align-items: start;
+    max-width: 900px;
+    margin: 0 auto;
   }
-  .cal-month-grid .day { aspect-ratio: auto; min-height: 56px; padding: 6px 8px; }
+  .cal-month-grid .day { aspect-ratio: auto; min-height: 44px; padding: 4px 6px; }
 }
 
 /* Desktop 24-Column Version A Bento (>= 1024px) */
@@ -3050,11 +3133,13 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 
   .cal-day-bento {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 13px;
+    gap: 11px;
   }
   .cal-span-7 { grid-column: span 7; }
   .cal-span-5 { grid-column: span 5; }
   .cal-span-4 { grid-column: span 4; }
+  .cal-span-6 { grid-column: span 6; }
+  .cal-span-8 { grid-column: span 8; }
 }
 
 .reveal { animation: rise 0.42s ease both; }
