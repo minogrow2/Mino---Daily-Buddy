@@ -8,7 +8,7 @@ import { MOODS } from "@/lib/willow/constants";
 
 type MoodDef = (typeof MOODS)[number];
 
-/** One scrapbook page: a photo (or the mood icon alone), the date, the mood, a snippet and a pin. Mood and History both use it. */
+/** One memory/archive card: a warm polaroid in Mood Scrapbook, or a crisp upright 3D card in History. */
 export function ScrapPage({
   date,
   index,
@@ -28,7 +28,7 @@ export function ScrapPage({
   photoUrl?: string;
   photoCount: number;
   snippet: string;
-  /** History pages show the day's colour swatch, and the count when there is no mood. */
+  /** History pages render as crisp upright 3D cards with an activity swatch and count. */
   history?: { level: number; count: number };
   onOpen: () => void;
   onPin: () => void;
@@ -39,8 +39,9 @@ export function ScrapPage({
       <span>{mood.label}</span>
     </span>
   ) : null;
+  const tiltClass = history ? "" : ` tilt-${index % 4}`;
   return (
-    <article className={`scrap tone-${SCRAP_TONES[index % 3]} tilt-${index % 4}${pinned ? " is-pinned" : ""}${history ? " hist" : ""}`}>
+    <article className={`scrap tone-${SCRAP_TONES[index % 3]}${tiltClass}${pinned ? " is-pinned" : ""}${history ? " hist" : ""}`}>
       <button type="button" className="scrap-open" onClick={onOpen} aria-label={`Open ${date}`}>
         {photoCount > 0 ? (
           <span className="scrap-photo">
@@ -52,7 +53,9 @@ export function ScrapPage({
           </span>
         ) : mood ? (
           <span className="scrap-sticker" aria-hidden="true">
-            <Icon body={mood.icon} className="mi" />
+            <span className="scrap-sticker-badge">
+              <Icon body={mood.icon} className="mi" />
+            </span>
           </span>
         ) : null}
         <span className="scrap-date">{date}</span>
@@ -65,14 +68,14 @@ export function ScrapPage({
           moodTag
         )}
         {snippet && <span className="scrap-note">{snippet}</span>}
-        <span className="scrap-link">Open</span>
+        <span className="scrap-link">Open →</span>
       </button>
       <button
         type="button"
         className="scrap-pin"
         aria-pressed={pinned}
         aria-label={`${pinned ? "Unpin" : "Pin"} ${date}`}
-        title={pinned ? "Unpin" : "Pin to the top"}
+        title={pinned ? "Unpin" : "Pin to top"}
         onClick={onPin}
       >
         <PinIcon />
@@ -81,7 +84,7 @@ export function ScrapPage({
   );
 }
 
-/** Pinned pages, then recent pages, with the "show older" control. Each page gets its tone and tilt from its position. */
+/** Pinned pages, then recent pages, with the "show older" control. */
 export function ScrapBook({
   pinned,
   shown,
@@ -90,6 +93,7 @@ export function ScrapBook({
   onMore,
   render,
   empty,
+  variant = "scrapbook",
 }: {
   pinned: string[];
   shown: string[];
@@ -98,20 +102,22 @@ export function ScrapBook({
   onMore: () => void;
   render: (day: string, index: number) => ReactNode;
   empty: ReactNode;
+  variant?: "scrapbook" | "archive";
 }) {
   if (!pinned.length && !shown.length) return <>{empty}</>;
+  const gridClass = variant === "archive" ? "scrapbook archive" : "scrapbook";
   return (
     <>
       {pinned.length > 0 && (
         <>
           <div className="scrap-sub">Pinned</div>
-          <div className="scrapbook">{pinned.map((d, i) => render(d, i))}</div>
+          <div className={gridClass}>{pinned.map((d, i) => render(d, i))}</div>
         </>
       )}
       {shown.length > 0 && (
         <>
           {pinned.length > 0 && <div className="scrap-sub">Recent</div>}
-          <div className="scrapbook">{shown.map((d, i) => render(d, i + pinned.length))}</div>
+          <div className={gridClass}>{shown.map((d, i) => render(d, i + pinned.length))}</div>
         </>
       )}
       {(older > 0 || showAll) && (

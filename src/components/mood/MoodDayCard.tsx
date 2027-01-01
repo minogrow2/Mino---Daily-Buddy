@@ -13,10 +13,11 @@ import type { DayMood, MoodPhoto } from "@/lib/willow/types";
 import { usePhotoUrls } from "@/lib/usePhotoUrls";
 
 const MAX_PER_PICK = 6;
+const MOOD_TONES = ["butter", "mint", "lavender", "blush", "sky", "sky", "blush", "lavender", "butter"] as const;
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
-/** The mood for the picked day: the mood buttons, what is behind it (autosaved), and photos. */
+/** The mood for the picked day: pastel 3D mood pills, autosaved explanation, and polaroid memory photos. */
 export function MoodDayCard({
   day,
   today,
@@ -24,6 +25,7 @@ export function MoodDayCard({
   photos,
   edit,
   reload,
+  className = "",
 }: {
   day: string;
   today: string;
@@ -31,6 +33,7 @@ export function MoodDayCard({
   photos: MoodPhoto[];
   edit: (fn: (p: MoodPage) => MoodPage) => void;
   reload: () => void;
+  className?: string;
 }) {
   const cur = row?.mood ?? null;
   const urls = usePhotoUrls(photos.map((p) => p.media_id));
@@ -74,24 +77,58 @@ export function MoodDayCard({
     });
   };
 
-  const eyebrow = day === today ? "Today" : fmtDay(day, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const dateLabel = day === today ? "Today" : fmtDay(day, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
   return (
-    <Card id="mood-card" eyebrow={eyebrow} title="Mood and why">
+    <Card
+      id="mood-card"
+      className={`cal-glow-blush ${className}`.trim()}
+      title="Mood & note"
+      right={
+        <div className="row-inline" style={{ gap: 6 }}>
+          <span className="count-pill">{dateLabel}</span>
+          <label className="wbtn soft small photo-add" style={{ minHeight: 28, padding: "3px 11px", fontSize: 12 }}>
+            + Photo
+            <input
+              className="sr-only"
+              type="file"
+              accept="image/*"
+              multiple
+              disabled={busy}
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = "";
+                void addPhotos(files);
+              }}
+            />
+          </label>
+        </div>
+      }
+    >
       <ErrorNote error={err} />
-      <div className="moods" role="group" aria-label="Choose a mood">
-        {MOODS.map((m) => (
-          <button key={m.key} type="button" className="mood-btn" aria-pressed={cur === m.key} onClick={() => pick(m.key)}>
-            <span className="e">
+      <div className="mood-pills" role="group" aria-label="Choose a mood">
+        {MOODS.map((m, idx) => (
+          <button
+            key={m.key}
+            type="button"
+            className={`mood-pill tone-${MOOD_TONES[idx % MOOD_TONES.length]}`}
+            aria-pressed={cur === m.key}
+            onClick={() => pick(m.key)}
+          >
+            <span className="mood-pill-ico" aria-hidden="true">
               <Icon body={m.icon} className="mi" />
             </span>
             <span>{m.label}</span>
           </button>
         ))}
       </div>
-      {cur && MOOD_NOTES[cur] && <p className="small" style={{ marginTop: 10 }}>{MOOD_NOTES[cur]}</p>}
+      {cur && MOOD_NOTES[cur] && (
+        <p className="small muted" style={{ marginTop: 8 }}>
+          {MOOD_NOTES[cur]}
+        </p>
+      )}
 
-      <div style={{ marginTop: 14 }}>
+      <div style={{ marginTop: 12 }}>
         <MoodExplain
           day={day}
           html={explainHtml(row)}
@@ -100,25 +137,8 @@ export function MoodDayCard({
         />
       </div>
 
-      <div className="row-inline" style={{ marginTop: 12, justifyContent: "space-between" }}>
-        <label className="wbtn soft small photo-add">
-          + Add photo
-          <input
-            className="sr-only"
-            type="file"
-            accept="image/*"
-            multiple
-            disabled={busy}
-            onChange={(e) => {
-              const files = Array.from(e.target.files ?? []);
-              e.target.value = "";
-              void addPhotos(files);
-            }}
-          />
-        </label>
-      </div>
       {photos.length > 0 && (
-        <div className="photo-grid">
+        <div className="photo-grid day-photos" style={{ marginTop: 14 }}>
           {photos.map((p) => (
             <figure key={p.media_id} className="photo">
               {urls[p.media_id] && (
@@ -127,7 +147,7 @@ export function MoodDayCard({
               )}
               <figcaption>
                 <button type="button" className="wbtn ghost small" onClick={() => void removePhoto(p.media_id)}>
-                  Remove photo
+                  Remove
                 </button>
               </figcaption>
             </figure>
@@ -138,4 +158,3 @@ export function MoodDayCard({
     </Card>
   );
 }
-

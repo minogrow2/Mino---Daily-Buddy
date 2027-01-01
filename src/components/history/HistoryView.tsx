@@ -16,14 +16,16 @@ const HistoryDayDialog = dynamic(() => import("./HistoryDayDialog").then((m) => 
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 const NO_PINS = new Set<string>();
+type HistFilter = "all" | "pinned" | "photos";
 
-/** History: every logged day as a short page, a search above them, and Open for what got done that day. Pins are shared with the Mood scrapbook. */
+/** History: every logged day as a crisp 3D archive card, with instant search, filter pills, and Open for a day's recap. */
 export function HistoryView() {
   const [index, setIndex] = useState<HistoryIndex | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [draft, setDraft] = useState("");
   const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<HistFilter>("all");
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -47,10 +49,14 @@ export function HistoryView() {
   const maps = useMemo(() => (index ? buildMaps(index) : null), [index]);
   const needle = q.trim().toLowerCase();
   const all = maps?.days ?? [];
-  const days = useMemo(
-    () => (maps && needle ? maps.days.filter((d) => maps.search.get(d)?.includes(needle)) : (maps?.days ?? [])),
-    [maps, needle],
-  );
+  const days = useMemo(() => {
+    if (!maps) return [];
+    let list = needle ? maps.days.filter((d) => maps.search.get(d)?.includes(needle)) : maps.days;
+    if (filter === "pinned") list = list.filter((d) => maps.pins.has(d));
+    else if (filter === "photos") list = list.filter((d) => (maps.photosBy.get(d)?.length ?? 0) > 0);
+    return list;
+  }, [maps, needle, filter]);
+
   const parts = useMemo(() => splitPages(days, maps?.pins ?? NO_PINS, showAll), [days, maps, showAll]);
   const firstIds = [...parts.pinned, ...parts.shown]
     .map((d) => maps?.photosBy.get(d)?.[0]?.media_id)
@@ -61,7 +67,7 @@ export function HistoryView() {
     return (
       <div className="grid">
         <div>
-          <div className="eyebrow">History</div>
+          <div className="eyebrow">Archive</div>
           <h1>History</h1>
         </div>
         <ErrorNote error={err} />
@@ -79,46 +85,97 @@ export function HistoryView() {
     });
   };
 
-  const count = q ? `${days.length} of ${all.length} days` : `${all.length} logged ${all.length === 1 ? "day" : "days"}`;
+  const photoDaysCount = all.filter((d) => (maps.photosBy.get(d)?.length ?? 0) > 0).length;
+  const pinnedCount = all.filter((d) => maps.pins.has(d)).length;
+  const count = q || filter !== "all" ? `${days.length} of ${all.length} days` : `${all.length} logged ${all.length === 1 ? "day" : "days"}`;
 
   return (
-    <div className="grid">
-      <div>
-        <div className="eyebrow">{count}</div>
-        <h1>History</h1>
+    <div className="grid hist-page">
+      <div className="page-head-bar">
+        <div>
+          <div className="eyebrow">Daily archive</div>
+          <h1>History</h1>
+        </div>
+        <span className="count-pill">{count}</span>
       </div>
+
       <ErrorNote error={err} />
+
       <form
-        className="card"
-        style={{ padding: 14 }}
+        className="card hist-search-card"
         onSubmit={(e) => {
           e.preventDefault();
           setQ(draft.trim());
           setShowAll(false);
         }}
       >
-        <div className="row-inline">
-          <input
-            className="winput"
-            name="q"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="Search your logged days"
-            aria-label="Search logged days"
-          />
-          <button type="submit" className="wbtn soft small">
+        <div className="hist-search-row">
+          <div className="quick-add-bar hist-search-well">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: "var(--muted)", flex: "none" }}>
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              className="quick-add-input"
+              name="q"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Search notes, journal, activities, moods…"
+              aria-label="Search logged days"
+            />
+            {(draft || q) && (
+              <button
+                type="button"
+                className="wbtn ghost small"
+                style={{ minHeight: 26, padding: "2px 8px", fontSize: 12 }}
+                onClick={() => {
+                  setDraft("");
+                  setQ("");
+                  setShowAll(false);
+                }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <button type="submit" className="wbtn sky small" style={{ minHeight: 38 }}>
             Search
           </button>
+        </div>
+
+        <div className="hist-filter-row" role="group" aria-label="Filter history">
           <button
             type="button"
-            className="wbtn ghost small"
+            className={`seg-chip${filter === "all" ? " on" : ""}`}
+            aria-pressed={filter === "all"}
             onClick={() => {
-              setDraft("");
-              setQ("");
+              setFilter("all");
               setShowAll(false);
             }}
           >
-            Reset
+            All ({all.length})
+          </button>
+          <button
+            type="button"
+            className={`seg-chip${filter === "pinned" ? " on" : ""}`}
+            aria-pressed={filter === "pinned"}
+            onClick={() => {
+              setFilter("pinned");
+              setShowAll(false);
+            }}
+          >
+            Pinned ({pinnedCount})
+          </button>
+          <button
+            type="button"
+            className={`seg-chip${filter === "photos" ? " on" : ""}`}
+            aria-pressed={filter === "photos"}
+            onClick={() => {
+              setFilter("photos");
+              setShowAll(false);
+            }}
+          >
+            With photos ({photoDaysCount})
           </button>
         </div>
       </form>
@@ -129,11 +186,12 @@ export function HistoryView() {
         older={parts.older}
         showAll={showAll}
         onMore={() => setShowAll((s) => !s)}
+        variant="archive"
         empty={
-          <div className="empty">
+          <div className="card empty">
             {all.length
-              ? "No logged day matches that search. Try a word from a note, a journal entry or an activity."
-              : "Nothing logged yet. Each day you log shows up here as a page."}
+              ? "No logged day matches that filter."
+              : "No logged days yet."}
           </div>
         }
         render={(d, i) => {

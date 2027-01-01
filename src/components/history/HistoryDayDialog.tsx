@@ -15,7 +15,7 @@ import { usePhotoUrls } from "@/lib/usePhotoUrls";
 type Loaded = Awaited<ReturnType<typeof loadHistoryDay>>;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
-/** The concise review of one day: what got done, not the full page. */
+/** The concise review of one day: what got done, mood, photos, and quick jump to calendar. */
 export function HistoryDayDialog({ day, pinned, onPin, onClose }: { day: string; pinned: boolean; onPin: () => void; onClose: () => void }) {
   const [data, setData] = useState<Loaded | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -65,7 +65,6 @@ export function HistoryDayDialog({ day, pinned, onPin, onClose }: { day: string;
     .map((g) => goalById(g))
     .filter((g): g is NonNullable<typeof g> => !!g);
   const learn = acts.filter((a) => CATS[a.category]?.learn).reduce((s, a) => s + a.minutes, 0);
-  const stats = [learn ? `${hm(learn)} learning` : "", screenMinutes != null ? `${hm(screenMinutes)} screen` : ""].filter(Boolean);
   const written: { title: string; text: string }[] = detail.journal.flatMap((j) => {
     const t = j.html ? plainOf(j.html) : (j.body ?? "").trim();
     return t ? [{ title: j.title || "Entry", text: t.slice(0, 220) }] : [];
@@ -74,7 +73,21 @@ export function HistoryDayDialog({ day, pinned, onPin, onClose }: { day: string;
   if (moodText) written.push({ title: "", text: moodText.slice(0, 220) });
   const nothing = !acts.length && !doneCore.length && !tasksDone.length && !written.length;
 
-  const sec = (title: string, items: ReactNode[]) =>
+  const pillSec = (title: string, items: string[], tone: string) =>
+    items.length ? (
+      <section className="hist-sec">
+        <h3 className="day-note-title">{title}</h3>
+        <div className="hist-pills">
+          {items.map((x, i) => (
+            <span key={i} className={`day-chip tone-${tone}`}>
+              {x}
+            </span>
+          ))}
+        </div>
+      </section>
+    ) : null;
+
+  const listSec = (title: string, items: ReactNode[]) =>
     items.length ? (
       <section className="hist-sec">
         <h3 className="day-note-title">{title}</h3>
@@ -90,8 +103,10 @@ export function HistoryDayDialog({ day, pinned, onPin, onClose }: { day: string;
     <DayDialog label={`Day ${date}`} onClose={onClose}>
       <div className="scrap-head">
         <div>
-          <div className="eyebrow">{date}</div>
-          <h2>{mm ? mm.label : "What got done"}</h2>
+          <span className="hero-date-pill" style={{ marginBottom: 6 }}>
+            {date}
+          </span>
+          <h2>{mm ? mm.label : "Day summary"}</h2>
         </div>
         {mm && (
           <span className="scrap-sticker big" aria-hidden="true">
@@ -99,15 +114,20 @@ export function HistoryDayDialog({ day, pinned, onPin, onClose }: { day: string;
           </span>
         )}
       </div>
+
       {mood?.mood && MOOD_NOTES[mood.mood] && <p className="small muted">{MOOD_NOTES[mood.mood]}</p>}
-      <p className="hist-row">
-        <span className={`hist-swatch l${level(score)}`} aria-hidden="true" />
-        <span>
-          {score} {score === 1 ? "thing" : "things"} logged{stats.length ? ` · ${stats.join(" · ")}` : ""}
+
+      <div className="day-stats">
+        <span className="day-chip tone-blush">
+          <span className={`hist-swatch l${level(score)}`} aria-hidden="true" style={{ marginRight: 6, verticalAlign: -2 }} />
+          {score} {score === 1 ? "entry" : "entries"}
         </span>
-      </p>
+        {learn > 0 && <span className="day-chip tone-sky">{hm(learn)} learning</span>}
+        {screenMinutes != null && <span className="day-chip tone-lavender">{hm(screenMinutes)} screen</span>}
+      </div>
+
       {photos.length > 0 && (
-        <div className="scrap-gallery">
+        <div className="scrap-gallery day-photos">
           {photos.map((p) => (
             <figure key={p.media_id} className="photo">
               {urls[p.media_id] && (
@@ -118,9 +138,12 @@ export function HistoryDayDialog({ day, pinned, onPin, onClose }: { day: string;
           ))}
         </div>
       )}
-      {sec(`Habits · ${doneCore.length} of ${coreHabits.length}`, doneCore.map((h) => h.title))}
-      {sec("Me time", meDone.map((x) => x.label))}
-      {sec(
+
+      {pillSec(`Habits · ${doneCore.length} of ${coreHabits.length}`, doneCore.map((h) => h.title), "mint")}
+      {pillSec("Me time", meDone.map((x) => x.label), "lavender")}
+      {pillSec("Goals worked on", goals.map((g) => g.name), "butter")}
+
+      {listSec(
         "Activities",
         manual.map((a) => (
           <>
@@ -129,22 +152,23 @@ export function HistoryDayDialog({ day, pinned, onPin, onClose }: { day: string;
           </>
         )),
       )}
-      {sec("Tasks done", tasksDone.map((t) => t.title))}
-      {sec("Goals worked on", goals.map((g) => g.name))}
-      {sec(
-        "What I wrote",
+      {listSec("Tasks done", tasksDone.map((t) => t.title))}
+      {listSec(
+        "Notes & journal",
         written.map((w) => (
           <>
             {w.title && <strong>{w.title}</strong>} {w.text}
           </>
         )),
       )}
-      {nothing && !meDone.length && <p className="small muted" style={{ marginTop: 12 }}>Nothing else logged for this day.</p>}
+
+      {nothing && !meDone.length && <p className="small muted">Nothing else logged for this day.</p>}
+
       <div className="actions scrap-actions">
         <button type="button" className="wbtn soft small" aria-pressed={pinned} onClick={onPin}>
-          {pinned ? "Unpin" : "Pin to the top"}
+          {pinned ? "Unpin" : "Pin to top"}
         </button>
-        <Link href={`/calendar?day=${day}`} className="wbtn ghost small">
+        <Link href={`/calendar?day=${day}`} className="wbtn sky small">
           Open in calendar
         </Link>
         <button type="button" className="wbtn primary small" onClick={onClose}>

@@ -33,8 +33,10 @@ type DayActivity = Day["activities"][number];
 type OpenDialog = { kind: "activity"; row: DayActivity | null } | { kind: "journal"; entry: JournalEntry | null } | null;
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
+const MOOD_TONES = ["butter", "mint", "lavender", "blush", "sky", "sky", "blush", "lavender", "butter"] as const;
+const ME_TONES = ["sky", "lavender", "mint", "blush", "butter", "mint"] as const;
 
-/** The day page: mood, photos, checklist, me time, tasks, activities and journal for one day. Every tap is saved. */
+/** The day bento: mood, photos, checklist, me time, tasks, activities, journal, and screen time for one day. */
 export function DayPanel({ day, today, onChanged }: { day: string; today: string; onChanged: () => void }) {
   const [data, setData] = useState<Day | null>(null);
   const [photos, setPhotos] = useState<MoodPhoto[]>([]);
@@ -82,13 +84,14 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
   const manual = data.activities.filter((a) => !a.me_key);
   const ticked = (key: string) => data.activities.some((a) => a.me_key === key);
   const score = data.activities.length + checked.size + data.journal.length;
+  const doneHabits = core.filter((h) => checked.has(h.id)).length;
   const learnMin = data.activities.filter((a) => CATS[a.category]?.learn).reduce((s, a) => s + a.minutes, 0);
   const goals = [...new Set(data.activities.map((a) => a.goal_id).filter((g): g is string => !!g))].map((g) => goalName(g)).filter(Boolean);
   const stats = [
-    `${score} ${score === 1 ? "thing" : "things"} logged`,
-    `${core.filter((h) => checked.has(h.id)).length} of ${core.length} habits`,
-    learnMin ? `${hm(learnMin)} learning` : "No learning time",
-    goals.length ? goals.join(", ") : "No goal work",
+    { tone: "blush", text: `${score} ${score === 1 ? "entry" : "entries"}` },
+    { tone: "mint", text: `${doneHabits} / ${core.length} habits` },
+    { tone: "sky", text: learnMin ? `${hm(learnMin)} learning` : "0m learning" },
+    { tone: "lavender", text: goals.length ? goals.join(", ") : "No goal work" },
   ];
 
   const mood = data.mood?.mood ?? null;
@@ -160,201 +163,249 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
   };
 
   return (
-    <Card id="day-panel" title={fmtDay(day, { weekday: "long", month: "long", day: "numeric", year: "numeric" })} eyebrow={day === today ? "Today’s page" : "A past day. Tap anything to change it."}>
-      <ErrorNote error={err} />
-      <div className="day-page">
-        <div className="day-stats">
-          {stats.map((s) => (
-            <span key={s} className="day-chip">
-              {s}
-            </span>
-          ))}
+    <section id="day-panel" className="cal-day-wrap" aria-label="Selected day details">
+      <div className="card cal-day-banner">
+        <div className="cal-day-banner-head">
+          <div className="row-inline" style={{ gap: 10 }}>
+            <span className={`hero-date-pill${day === today ? "" : " past"}`}>{day === today ? "Today" : "Day log"}</span>
+            <h2>{fmtDay(day, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</h2>
+          </div>
+          <div className="day-stats">
+            {stats.map((s) => (
+              <span key={s.text} className={`day-chip tone-${s.tone}`}>
+                {s.text}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="day-grid">
-          <section className="day-note wide">
-            <h3 className="day-note-title">Mood</h3>
-            <div className="moods" role="group" aria-label="Mood for this day">
-              {MOODS.map((m) => (
-                <button key={m.key} type="button" className="mood-btn" aria-pressed={mood === m.key} onClick={() => pickMood(m.key)}>
-                  <span className="e">
-                    <Icon body={m.icon} className="mi" />
-                  </span>
-                  <span>{m.label}</span>
-                </button>
+        <ErrorNote error={err} />
+      </div>
+
+      <div className="cal-day-bento">
+        <section className="card cal-span-7 cal-glow-blush">
+          <div className="card-head">
+            <h2>Mood &amp; note</h2>
+            {mood && <span className="count-pill">{MOODS.find((m) => m.key === mood)?.label}</span>}
+          </div>
+          <div className="mood-pills" role="group" aria-label="Mood for this day">
+            {MOODS.map((m, idx) => (
+              <button
+                key={m.key}
+                type="button"
+                className={`mood-pill tone-${MOOD_TONES[idx % MOOD_TONES.length]}`}
+                aria-pressed={mood === m.key}
+                onClick={() => pickMood(m.key)}
+              >
+                <span className="mood-pill-ico" aria-hidden="true">
+                  <Icon body={m.icon} className="mi" />
+                </span>
+                <span>{m.label}</span>
+              </button>
+            ))}
+          </div>
+          {moodNote && (
+            <p className="small muted" style={{ marginTop: 8 }}>
+              {moodNote}
+            </p>
+          )}
+          <div style={{ marginTop: 10 }}>
+            <MoodBehind key={day} day={day} html={data.mood?.html ?? ""} onSave={saveBehind} />
+          </div>
+        </section>
+
+        <section className="card cal-span-5 cal-glow-butter">
+          <div className="card-head">
+            <h2>Photos</h2>
+            <label className="wbtn soft small photo-add" style={{ minHeight: 30, padding: "4px 12px", fontSize: 12.5 }}>
+              + Add photo
+              <input
+                className="sr-only"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  void addPhotos(files);
+                }}
+              />
+            </label>
+          </div>
+          {photos.length > 0 ? (
+            <div className="photo-grid day-photos">
+              {photos.map((p) => (
+                <figure key={p.media_id} className="photo">
+                  {urls[p.media_id] && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={urls[p.media_id]} alt="Photo from this day" loading="lazy" />
+                  )}
+                  <figcaption>
+                    <button type="button" className="wbtn ghost small" onClick={() => removePhoto(p.media_id)}>
+                      Remove
+                    </button>
+                  </figcaption>
+                </figure>
               ))}
             </div>
-            {moodNote && (
-              <p className="small muted" style={{ marginTop: 8 }}>
-                {moodNote}
-              </p>
-            )}
-            <div style={{ marginTop: 10 }}>
-              <MoodBehind key={day} day={day} html={data.mood?.html ?? ""} onSave={saveBehind} />
-            </div>
-          </section>
+          ) : (
+            <p className="empty" style={{ padding: "22px 12px" }}>
+              No photos for this day.
+            </p>
+          )}
+        </section>
 
-          <section className="day-note">
-            <h3 className="day-note-title">Photos</h3>
-            {photos.length > 0 ? (
-              <div className="photo-grid day-photos">
-                {photos.map((p) => (
-                  <figure key={p.media_id} className="photo">
-                    {urls[p.media_id] && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={urls[p.media_id]} alt="Photo from this day" loading="lazy" />
-                    )}
-                    <figcaption>
-                      <button type="button" className="wbtn ghost small" onClick={() => removePhoto(p.media_id)}>
-                        Remove
-                      </button>
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
-            ) : (
-              <p className="small muted">No photo for this day yet.</p>
-            )}
-            <div className="row-inline" style={{ marginTop: 10 }}>
-              <label className="wbtn soft small photo-add">
-                + Add photo
-                <input
-                  className="sr-only"
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files ?? []);
-                    e.target.value = "";
-                    void addPhotos(files);
-                  }}
-                />
-              </label>
-            </div>
-          </section>
-
-          <section className="day-note">
-            <h3 className="day-note-title">Daily checklist</h3>
-            {core.length > 0 ? (
-              <ul className="day-list">
-                {core.map((h) => {
-                  const on = checked.has(h.id);
-                  return (
-                    <li key={h.id} className={`day-row${on ? " done" : ""}`}>
-                      <button className="check" type="button" role="checkbox" aria-checked={on} aria-label={h.title} onClick={() => toggleHabit(h.id)}>
-                        {on ? "✓" : ""}
-                      </button>
-                      <span className="grow">{h.title}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="small muted">No habits yet.</p>
-            )}
-          </section>
-
-          <section className="day-note">
-            <h3 className="day-note-title">Me time</h3>
-            <div className="me-grid" role="group" aria-label="Me time for this day">
-              {ME_TIME.map((m) => {
-                const on = ticked(m.key);
+        <section className="card cal-span-4 cal-glow-mint">
+          <div className="card-head">
+            <h2>Daily habits</h2>
+            <span className="count-pill">
+              {doneHabits} / {core.length}
+            </span>
+          </div>
+          {core.length > 0 ? (
+            <ul className="habit-list" style={{ marginBottom: 0 }}>
+              {core.map((h) => {
+                const on = checked.has(h.id);
                 return (
-                  <button key={m.key} type="button" className={`me-chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => toggleMe(m.key)}>
-                    <span className="me-ico">
-                      <Icon body={m.icon} className="mi" />
-                    </span>
-                    <span>{m.label}</span>
-                    <span className="me-tick" aria-hidden>
-                      ✓
-                    </span>
-                  </button>
+                  <li key={h.id} className={`habit-row${on ? " done" : ""}`}>
+                    <span className="habit-title">{h.title}</span>
+                    <button
+                      className="wtoggle"
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={h.title}
+                      onClick={() => toggleHabit(h.id)}
+                    />
+                  </li>
                 );
               })}
-            </div>
-          </section>
+            </ul>
+          ) : (
+            <p className="small muted">No habits yet.</p>
+          )}
+        </section>
 
-          <section className="day-note">
-            <h3 className="day-note-title">Tasks</h3>
-            {data.tasks.length > 0 ? (
-              <ul className="day-list">
-                {data.tasks.map((t) => (
-                  <li key={t.id} className={`day-row${t.done ? " done" : ""}`}>
-                    <button className="check" type="button" role="checkbox" aria-checked={t.done} aria-label={t.title} onClick={() => toggleTask(t.id, t.done)}>
-                      {t.done ? "✓" : ""}
-                    </button>
-                    <span className="grow">{t.title}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="small muted">No tasks on this day.</p>
-            )}
-          </section>
+        <section className="card cal-span-4 cal-glow-lavender">
+          <div className="card-head">
+            <h2>Me time</h2>
+            <span className="count-pill">
+              {ME_TIME.filter((m) => ticked(m.key)).length} / {ME_TIME.length}
+            </span>
+          </div>
+          <div className="me-toggle-grid cal-me-grid" role="group" aria-label="Me time for this day">
+            {ME_TIME.map((m, idx) => {
+              const on = ticked(m.key);
+              const tone = ME_TONES[idx % ME_TONES.length];
+              return (
+                <button
+                  key={m.key}
+                  type="button"
+                  className={`me-toggle-card tone-${tone}${on ? " on" : ""}`}
+                  aria-pressed={on}
+                  onClick={() => toggleMe(m.key)}
+                >
+                  <span className="me-ico" aria-hidden="true">
+                    <Icon body={m.icon} className="mi" />
+                  </span>
+                  <span className="me-label">{m.label}</span>
+                  <span className="me-mini-sw" aria-hidden="true">
+                    {on ? "ON" : "OFF"}
+                    <i className="me-mini-knob" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-          <section className="day-note">
-            <h3 className="day-note-title">Activities</h3>
-            {manual.length > 0 ? (
-              <ul className="day-list">
-                {manual.map((a) => (
-                  <li key={a.id} className="day-row">
-                    <span className="grow">
-                      {a.title}
-                      <span className="small muted">
-                        {" "}
-                        · {CATS[a.category]?.label ?? a.category}
-                        {a.minutes ? ` · ${hm(a.minutes)}` : ""}
-                      </span>
+        <section className="card cal-span-4 cal-glow-sky">
+          <div className="card-head">
+            <h2>Tasks</h2>
+            <span className="count-pill">
+              {data.tasks.filter((t) => t.done).length} / {data.tasks.length}
+            </span>
+          </div>
+          {data.tasks.length > 0 ? (
+            <ul className="day-list">
+              {data.tasks.map((t) => (
+                <li key={t.id} className={`day-row${t.done ? " done" : ""}`}>
+                  <button className="check" type="button" role="checkbox" aria-checked={t.done} aria-label={t.title} onClick={() => toggleTask(t.id, t.done)}>
+                    {t.done ? "✓" : ""}
+                  </button>
+                  <span className="grow">{t.title}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="small muted">No tasks on this day.</p>
+          )}
+        </section>
+
+        <section className="card cal-span-4">
+          <div className="card-head">
+            <h2>Activities</h2>
+            <button type="button" className="wbtn soft small" style={{ minHeight: 28, padding: "3px 10px", fontSize: 12 }} onClick={() => setDialog({ kind: "activity", row: null })}>
+              + Log
+            </button>
+          </div>
+          {manual.length > 0 ? (
+            <ul className="day-list">
+              {manual.map((a) => (
+                <li key={a.id} className="day-row">
+                  <span className="grow">
+                    {a.title}
+                    <span className="small muted">
+                      {" "}
+                      · {CATS[a.category]?.label ?? a.category}
+                      {a.minutes ? ` · ${hm(a.minutes)}` : ""}
                     </span>
-                    <button type="button" className="wbtn ghost small" onClick={() => setDialog({ kind: "activity", row: a })}>
-                      Edit
-                    </button>
-                    <button type="button" className="wbtn danger small" onClick={() => removeActivity(a)}>
-                      Delete
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="small muted">Nothing logged yet.</p>
-            )}
-            <div className="row-inline" style={{ marginTop: 6 }}>
-              <button type="button" className="wbtn soft small" onClick={() => setDialog({ kind: "activity", row: null })}>
-                + Log activity
-              </button>
-            </div>
-          </section>
+                  </span>
+                  <button type="button" className="wbtn ghost small" onClick={() => setDialog({ kind: "activity", row: a })}>
+                    Edit
+                  </button>
+                  <button type="button" className="wbtn danger small" onClick={() => removeActivity(a)}>
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="small muted">No activities logged.</p>
+          )}
+        </section>
 
-          <section className="day-note">
-            <h3 className="day-note-title">Journal</h3>
-            {data.journal.length > 0 ? (
-              <ul className="day-list">
-                {data.journal.map((j) => (
-                  <li key={j.id} className="day-row">
-                    <span className="grow">
-                      {j.title || "Entry"}
-                      <span className="small muted"> · {typeLabel(j.type)}</span>
-                    </span>
-                    <button type="button" className="wbtn ghost small" onClick={() => setDialog({ kind: "journal", entry: { ...j, day } })}>
-                      Edit
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="small muted">No entry yet.</p>
-            )}
-            <div className="row-inline" style={{ marginTop: 6 }}>
-              <button type="button" className="wbtn soft small" onClick={() => setDialog({ kind: "journal", entry: null })}>
-                + Journal
-              </button>
-            </div>
-          </section>
+        <section className="card cal-span-4">
+          <div className="card-head">
+            <h2>Journal</h2>
+            <button type="button" className="wbtn sky small" style={{ minHeight: 28, padding: "3px 10px", fontSize: 12 }} onClick={() => setDialog({ kind: "journal", entry: null })}>
+              + Entry
+            </button>
+          </div>
+          {data.journal.length > 0 ? (
+            <ul className="day-list">
+              {data.journal.map((j) => (
+                <li key={j.id} className="day-row">
+                  <span className="grow">
+                    {j.title || "Entry"}
+                    <span className="small muted"> · {typeLabel(j.type)}</span>
+                  </span>
+                  <button type="button" className="wbtn ghost small" onClick={() => setDialog({ kind: "journal", entry: { ...j, day } })}>
+                    Edit
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="small muted">No journal entry.</p>
+          )}
+        </section>
 
-          <section className="day-note">
-            <h3 className="day-note-title">Screen time</h3>
-            <ScreenTimeNote day={day} />
-          </section>
-        </div>
+        <section className="card cal-span-4">
+          <div className="card-head">
+            <h2>Screen time</h2>
+          </div>
+          <ScreenTimeNote day={day} />
+        </section>
       </div>
 
       {dialog?.kind === "activity" && (
@@ -380,7 +431,7 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
         />
       )}
       {confirm}
-    </Card>
+    </section>
   );
 }
 
@@ -394,7 +445,7 @@ function MoodBehind({ day, html, onSave }: { day: string; html: string; onSave: 
   return (
     <>
       <DraftNote show={draft.restored} onDiscard={draft.reset} />
-      <MiniEditor key={draft.round} html={value} label="What is behind this mood?" placeholder="What is behind it? Write as much or as little as you like." onChange={(v) => draft.set("html", v)} />
+      <MiniEditor key={draft.round} html={value} label="What is behind this mood?" placeholder="What is behind it?" onChange={(v) => draft.set("html", v)} />
       {value !== html && (
         <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 8 }}>
           <button

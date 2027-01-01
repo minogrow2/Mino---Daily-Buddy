@@ -13,14 +13,20 @@ import type { MoodPhoto } from "@/lib/willow/types";
 import { usePhotoUrls } from "@/lib/usePhotoUrls";
 import { MoodDayCard } from "./MoodDayCard";
 import dynamic from "next/dynamic";
+import { ScrapBook, ScrapPage } from "./ScrapPage";
 
 const MoodDayDialog = dynamic(() => import("./MoodDayDialog").then((m) => m.MoodDayDialog), { ssr: false });
-import { ScrapBook, ScrapPage } from "./ScrapPage";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MOOD_TONES = ["butter", "mint", "lavender", "blush", "sky", "sky", "blush", "lavender", "butter"] as const;
+const toneForMood = (key?: string | null) => {
+  if (!key) return "lavender";
+  const idx = MOODS.findIndex((m) => m.key === key);
+  return idx >= 0 ? MOOD_TONES[idx % MOOD_TONES.length] : "lavender";
+};
 
-/** The Mood page: a day picker, the mood card, the last 30 days, a month view, patterns beside routines, and the scrapbook. */
+/** The Mood page: inline day switcher, 12-col bento (Mood card, 30-day distribution, clickable mood calendar, routine patterns), and polaroid scrapbook. */
 export function MoodView() {
   // The clock is read after mount, never while the page is prerendered.
   const [today, setToday] = useState<string | null>(null);
@@ -90,8 +96,8 @@ export function MoodView() {
     return (
       <div className="grid">
         <div>
-          <div className="eyebrow">Mood</div>
-          <h1>How are you, really?</h1>
+          <div className="eyebrow">Mood &amp; memories</div>
+          <h1>Mood</h1>
         </div>
         <ErrorNote error={err} />
         {!err && <p className="empty">Opening your mood page…</p>}
@@ -99,16 +105,28 @@ export function MoodView() {
     );
   }
 
-  const dist = MOODS.map((m) => ({ ...m, n: days30.filter((d) => moodBy.get(d)?.mood === m.key).length }));
+  const dist = MOODS.map((m, idx) => ({
+    ...m,
+    tone: MOOD_TONES[idx % MOOD_TONES.length],
+    n: days30.filter((d) => moodBy.get(d)?.mood === m.key).length,
+  }));
   const maxN = Math.max(1, ...dist.map((x) => x.n));
-  const routines = MOODS.flatMap((m) => {
+  const logged30 = dist.reduce((s, x) => s + x.n, 0);
+
+  const routines = MOODS.flatMap((m, idx) => {
     const ds = days30.filter((d) => moodBy.get(d)?.mood === m.key);
     if (!ds.length) return [];
     const avgHab = Math.round((ds.reduce((s, d) => s + (habitCount.get(d) ?? 0), 0) / ds.length) * 10) / 10;
     const scr = ds.map((d) => page.screen[d]).filter((v): v is number => v != null);
     const avgScr = scr.length ? scr.reduce((a, b) => a + b, 0) / scr.length : null;
-    return [{ ...m, n: ds.length, avgHab, avgScr }];
+    return [{ ...m, tone: MOOD_TONES[idx % MOOD_TONES.length], n: ds.length, avgHab, avgScr }];
   });
+
+  const stepDay = (delta: number) => {
+    const next = addDays(cur, delta);
+    if (next > today) return;
+    setPicked(next === today ? null : next);
+  };
 
   const first = monthStartOf(cur);
   const lead = (weekday(first) + 6) % 7;
@@ -122,14 +140,25 @@ export function MoodView() {
     ...Array.from({ length: daysInMonth(first) }, (_, i) => {
       const ymd = `${first.slice(0, 7)}-${String(i + 1).padStart(2, "0")}`;
       const mood = moodOf(moodBy.get(ymd)?.mood);
+      const tone = toneForMood(mood?.key);
+      const future = ymd > today;
       return (
-        <div
+        <button
           key={ymd}
-          className={`day${ymd === today ? " today" : ""}`}
-          style={{ background: mood ? "var(--surface-2)" : "transparent", fontSize: 15 }}
+          type="button"
+          disabled={future}
+          className={`day mood-cal-day${mood ? ` has-mood tone-${tone}` : ""}${ymd === today ? " today" : ""}${ymd === cur ? " selected" : ""}${future ? " future" : ""}`}
+          aria-label={`${fmtDay(ymd, { month: "long", day: "numeric" })}${mood ? `, ${mood.label}` : ""}`}
+          aria-pressed={ymd === cur}
+          onClick={() => setPicked(ymd === today ? null : ymd)}
         >
-          {mood ? <Icon body={mood.icon} className="mi" /> : i + 1}
-        </div>
+          <span className="mood-cal-num">{i + 1}</span>
+          {mood && (
+            <span className="mood-cal-ico" aria-hidden="true">
+              <Icon body={mood.icon} className="mi" />
+            </span>
+          )}
+        </button>
       );
     }),
   ];
@@ -152,35 +181,48 @@ export function MoodView() {
   const snip = (d: string) => textOf(moodBy.get(d)).slice(0, 140);
 
   return (
-    <div className="grid">
-      <div>
-        <div className="eyebrow">Mood</div>
-        <h1>How are you, really?</h1>
-      </div>
-      <ErrorNote error={err} />
-      <div className="row-inline">
-        <label className="small muted row-inline" style={{ gap: 8 }}>
-          Day
+    <div className="grid mood-page">
+      <div className="page-head-bar">
+        <div>
+          <div className="eyebrow">Mood &amp; memories</div>
+          <h1>Mood</h1>
+        </div>
+        <div className="mood-date-nav">
+          <button type="button" className="wbtn ghost small" style={{ padding: "2px 8px", minHeight: 30 }} aria-label="Previous day" onClick={() => stepDay(-1)}>
+            ‹
+          </button>
           <input
-            className="winput"
+            className="winput mood-date-input"
             type="date"
+            aria-label="Choose day"
             value={cur}
             max={today}
-            style={{ width: "auto" }}
             onChange={(e) => {
               const v = e.target.value;
               setPicked(v && v < today ? v : null);
             }}
           />
-        </label>
-        {cur !== today && (
-          <button type="button" className="wbtn ghost small" onClick={() => setPicked(null)}>
-            Back to today
+          <button
+            type="button"
+            className="wbtn ghost small"
+            style={{ padding: "2px 8px", minHeight: 30 }}
+            aria-label="Next day"
+            disabled={cur >= today}
+            onClick={() => stepDay(1)}
+          >
+            ›
           </button>
-        )}
+          {cur !== today && (
+            <button type="button" className="wbtn soft small" style={{ minHeight: 30, padding: "2px 10px", fontSize: 12 }} onClick={() => setPicked(null)}>
+              Today
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="grid two">
+      <ErrorNote error={err} />
+
+      <div className="cal-day-bento">
         <MoodDayCard
           day={cur}
           today={today}
@@ -188,76 +230,78 @@ export function MoodView() {
           photos={photosBy.get(cur) ?? []}
           edit={edit}
           reload={reload}
+          className="cal-span-7"
         />
-        <Card title="Last 30 days" eyebrow="Distribution">
-          <div className="grid" style={{ gap: 8 }}>
+
+        <Card title="Last 30 days" right={<span className="count-pill">{logged30} logged</span>} className="cal-span-5 cal-glow-lavender">
+          <div className="mood-dist-list">
             {dist.map((x) => (
-              <div key={x.key} className="row-inline" style={{ gap: 10 }}>
-                <span className="row-inline" style={{ gap: 8, width: 130 }}>
-                  <Icon body={x.icon} className="mi mi-sm" />
-                  {x.label}
+              <div key={x.key} className="mood-dist-row">
+                <span className={`mood-dist-ico tone-${x.tone}`} aria-hidden="true">
+                  <Icon body={x.icon} className="mi" />
                 </span>
-                <div className="bar" style={{ flex: 1 }}>
+                <span className="mood-dist-label">{x.label}</span>
+                <div className={`bar mood-bar tone-${x.tone}`}>
                   <span style={{ width: `${pct(x.n, maxN)}%` }} />
                 </div>
-                <span className="num small" style={{ width: 24, textAlign: "right" }}>
-                  {x.n}
-                </span>
+                <span className="num small mood-dist-num">{x.n}</span>
               </div>
             ))}
           </div>
         </Card>
-      </div>
 
-      <div className="grid two">
-        <Card title="Mood calendar" eyebrow={fmtMonth(cur)}>
-          <div className="month-grid mood-cal">{cells}</div>
+        <Card title="Mood calendar" right={<span className="count-pill">{fmtMonth(cur)}</span>} className="cal-span-5 cal-glow-sky">
+          <div className="month-grid mood-cal mood-cal-grid">{cells}</div>
         </Card>
-        <Card title="Patterns next to routines" eyebrow="Last 30 days">
+
+        <Card title="Patterns next to routines" right={<span className="count-pill">30 days</span>} className="cal-span-7 cal-glow-mint">
           {routines.length ? (
-            <>
-              <div className="table-scroll">
-                <table className="simple">
-                  <thead>
-                    <tr>
-                      <th>Mood</th>
-                      <th>Days</th>
-                      <th>Habits (avg)</th>
-                      <th>Screen (avg)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {routines.map((r) => (
-                      <tr key={r.key}>
-                        <td>
-                          <span className="row-inline" style={{ gap: 8 }}>
-                            <Icon body={r.icon} className="mi mi-sm" />
-                            {r.label}
+            <div className="table-scroll">
+              <table className="simple">
+                <thead>
+                  <tr>
+                    <th>Mood</th>
+                    <th>Days</th>
+                    <th>Habits (avg)</th>
+                    <th>Screen (avg)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {routines.map((r) => (
+                    <tr key={r.key}>
+                      <td>
+                        <span className="row-inline" style={{ gap: 8 }}>
+                          <span className={`mood-dist-ico tone-${r.tone}`} aria-hidden="true">
+                            <Icon body={r.icon} className="mi" />
                           </span>
-                        </td>
-                        <td className="num">{r.n}</td>
-                        <td className="num">{r.avgHab}</td>
-                        <td className="num">{r.avgScr != null ? hm(r.avgScr) : "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
+                          <strong>{r.label}</strong>
+                        </span>
+                      </td>
+                      <td className="num">
+                        <span className="count-pill">{r.n}</span>
+                      </td>
+                      <td className="num">{r.avgHab}</td>
+                      <td className="num">{r.avgScr != null ? hm(r.avgScr) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <div className="empty">Log a few moods and this will show them next to your routines.</div>
+            <div className="empty">Log moods to see routine patterns here.</div>
           )}
         </Card>
       </div>
 
-      <Card title="Scrapbook" eyebrow="History">
+      <Card title="Scrapbook" right={<span className="count-pill">{logged.length} memories</span>} className="cal-glow-butter">
         <ScrapBook
           pinned={parts.pinned}
           shown={parts.shown}
           older={parts.older}
           showAll={showAll}
           onMore={() => setShowAll((s) => !s)}
-          empty={<div className="empty">No moods logged yet. Your scrapbook starts with the first day you log.</div>}
+          variant="scrapbook"
+          empty={<div className="empty">No moods or photos logged yet.</div>}
           render={(d, i) => {
             const photos = photosBy.get(d) ?? [];
             return (

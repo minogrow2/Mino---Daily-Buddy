@@ -2366,6 +2366,307 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .balance-mini-grid .stat { padding: 10px 11px; }
 .balance-mini-grid .stat .v { font-size: 19px; }
 
+/* ---------- Part 3: Calendar, Day Bento, History Archive & Shared Controls ---------- */
+.page-head-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.seg-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--well-bg);
+  border: 1.5px solid var(--well-border);
+  box-shadow: var(--well-shadow);
+}
+.seg-tab {
+  min-height: 30px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.seg-tab:hover { color: var(--fg); }
+.seg-tab.on {
+  background: linear-gradient(180deg, #F3EEFF 0%, var(--pastel-lavender-soft) 100%);
+  border-color: var(--bubble-edge);
+  color: var(--pastel-lavender-ink);
+  box-shadow: var(--pill-shadow);
+}
+:root[data-theme="dark"] .seg-tab.on { background: var(--pastel-lavender-soft); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .seg-tab.on { background: var(--pastel-lavender-soft); }
+}
+
+.seg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 31px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--bubble-edge);
+  background: var(--bubble-bg);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: var(--pill-shadow);
+  transition: transform 0.14s ease, background 0.16s ease, color 0.16s ease;
+}
+.seg-chip:hover { color: var(--fg); transform: translateY(-1px); }
+.seg-chip.on {
+  background: linear-gradient(180deg, #F1ECFF 0%, var(--pastel-lavender-soft) 100%);
+  color: var(--pastel-lavender-ink);
+  border-color: color-mix(in srgb, var(--pastel-lavender) 70%, var(--bubble-edge));
+}
+:root[data-theme="dark"] .seg-chip.on { background: var(--pastel-lavender-soft); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .seg-chip.on { background: var(--pastel-lavender-soft); }
+}
+
+/* Calendar overview: 2-band square year view & sleek month tiles */
+.cal-page { gap: 14px; }
+.cal-overview-card {
+  background:
+    radial-gradient(65% 75% at 94% 12%, rgba(255, 212, 228, 0.36) 0%, transparent 70%),
+    radial-gradient(60% 70% at 8% 90%, rgba(212, 232, 255, 0.32) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+:root[data-theme="dark"] .cal-overview-card { background: var(--card-fill, var(--bubble-bg)); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cal-overview-card { background: var(--card-fill, var(--bubble-bg)); }
+}
+.cal-year-bands { gap: 12px; padding: 12px; }
+.cal-year-grid .cell.selected {
+  outline: 2px solid var(--pastel-lavender-ink);
+  outline-offset: 1px;
+  transform: scale(1.15);
+  z-index: 2;
+}
+.cal-month-grid { gap: 7px; }
+.cal-month-grid .day {
+  position: relative;
+  border: 1.5px solid var(--bubble-edge);
+  border-radius: 15px;
+  background: var(--well-bg);
+  box-shadow: var(--pill-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-weight: 600;
+}
+.cal-month-grid .day.blank { border-color: transparent; box-shadow: none; background: transparent; }
+.cal-month-grid .day.selected {
+  border-color: var(--pastel-lavender-ink);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--pastel-lavender) 50%, transparent), var(--pill-shadow);
+}
+.cal-day-num { font-size: 13.5px; line-height: 1; }
+.cal-day-badge {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--fg);
+}
+:root[data-theme="dark"] .cal-day-badge { background: rgba(20, 18, 32, 0.55); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cal-day-badge { background: rgba(20, 18, 32, 0.55); }
+}
+
+/* Day Panel Bento */
+.cal-day-wrap { display: grid; gap: 14px; }
+.cal-day-banner {
+  padding: 15px 18px;
+  background:
+    radial-gradient(60% 80% at 6% 18%, rgba(206, 232, 255, 0.42) 0%, transparent 70%),
+    radial-gradient(60% 80% at 94% 85%, rgba(255, 218, 234, 0.40) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+:root[data-theme="dark"] .cal-day-banner { background: var(--card-fill, var(--bubble-bg)); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cal-day-banner { background: var(--card-fill, var(--bubble-bg)); }
+}
+.cal-day-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cal-day-banner h2 { font-size: 18px; margin: 0; }
+.hero-date-pill.past {
+  background: linear-gradient(180deg, #F1ECFF 0%, var(--pastel-lavender-soft) 100%);
+  color: var(--pastel-lavender-ink);
+}
+:root[data-theme="dark"] .hero-date-pill.past { background: var(--pastel-lavender-soft); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero-date-pill.past { background: var(--pastel-lavender-soft); }
+}
+
+.day-chip.tone-blush { background: linear-gradient(180deg, #FFF0F5 0%, var(--pastel-blush-soft) 100%); color: var(--pastel-blush-ink); }
+.day-chip.tone-mint { background: linear-gradient(180deg, #E8FBF1 0%, var(--pastel-mint-soft) 100%); color: var(--pastel-mint-ink); }
+.day-chip.tone-sky { background: linear-gradient(180deg, #EAF3FF 0%, var(--pastel-sky-soft) 100%); color: var(--pastel-sky-ink); }
+.day-chip.tone-lavender { background: linear-gradient(180deg, #F2EDFF 0%, var(--pastel-lavender-soft) 100%); color: var(--pastel-lavender-ink); }
+.day-chip.tone-butter { background: linear-gradient(180deg, #FFF8DE 0%, var(--pastel-butter-soft) 100%); color: var(--pastel-butter-ink); }
+:root[data-theme="dark"] .day-chip.tone-blush { background: var(--pastel-blush-soft); }
+:root[data-theme="dark"] .day-chip.tone-mint { background: var(--pastel-mint-soft); }
+:root[data-theme="dark"] .day-chip.tone-sky { background: var(--pastel-sky-soft); }
+:root[data-theme="dark"] .day-chip.tone-lavender { background: var(--pastel-lavender-soft); }
+:root[data-theme="dark"] .day-chip.tone-butter { background: var(--pastel-butter-soft); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .day-chip.tone-blush { background: var(--pastel-blush-soft); }
+  :root:not([data-theme="light"]) .day-chip.tone-mint { background: var(--pastel-mint-soft); }
+  :root:not([data-theme="light"]) .day-chip.tone-sky { background: var(--pastel-sky-soft); }
+  :root:not([data-theme="light"]) .day-chip.tone-lavender { background: var(--pastel-lavender-soft); }
+  :root:not([data-theme="light"]) .day-chip.tone-butter { background: var(--pastel-butter-soft); }
+}
+
+.cal-day-bento {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 13px;
+  align-items: stretch;
+}
+.cal-day-bento > * { min-width: 0; }
+.cal-day-bento .card { padding: 16px 18px; border-radius: 24px; }
+.cal-day-bento .card-head { margin-bottom: 11px; }
+.cal-day-bento h2 { font-size: 16px; }
+.cal-day-bento .wtoggle { width: 42px; height: 23px; padding: 2.5px; }
+.cal-day-bento .wtoggle::after { width: 16px; height: 16px; }
+.cal-day-bento .wtoggle[aria-checked="true"]::after { transform: translateX(17px); }
+.cal-me-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin-top: 2px; }
+
+.cal-glow-blush {
+  background:
+    radial-gradient(65% 75% at 96% 8%, rgba(255, 214, 232, 0.40) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+.cal-glow-butter {
+  background:
+    radial-gradient(65% 75% at 94% 10%, rgba(255, 238, 186, 0.40) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+.cal-glow-mint {
+  background:
+    radial-gradient(65% 75% at 92% 92%, rgba(206, 246, 226, 0.40) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+.cal-glow-lavender {
+  background:
+    radial-gradient(65% 75% at 8% 12%, rgba(224, 214, 255, 0.42) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+.cal-glow-sky {
+  background:
+    radial-gradient(65% 75% at 8% 90%, rgba(210, 234, 255, 0.42) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+:root[data-theme="dark"] .cal-glow-blush,
+:root[data-theme="dark"] .cal-glow-butter,
+:root[data-theme="dark"] .cal-glow-mint,
+:root[data-theme="dark"] .cal-glow-lavender,
+:root[data-theme="dark"] .cal-glow-sky { background: var(--card-fill, var(--bubble-bg)); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cal-glow-blush,
+  :root:not([data-theme="light"]) .cal-glow-butter,
+  :root:not([data-theme="light"]) .cal-glow-mint,
+  :root:not([data-theme="light"]) .cal-glow-lavender,
+  :root:not([data-theme="light"]) .cal-glow-sky { background: var(--card-fill, var(--bubble-bg)); }
+}
+
+/* History Archive & Scrapbook Distinction */
+.hist-page { gap: 14px; }
+.hist-search-card {
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+.hist-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hist-search-well { flex: 1; min-width: 200px; }
+.hist-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.hist-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.scrapbook.archive {
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 13px;
+  padding: 2px 0;
+}
+.scrap.hist {
+  --tilt: 0deg;
+  transform: none;
+}
+.scrap.hist:hover,
+.scrap.hist:focus-within {
+  transform: translateY(-2px);
+}
+.scrap.hist .scrap-open {
+  background: var(--card-fill, var(--bubble-bg));
+  border-width: 2.5px;
+}
+.scrap.hist.tone-pink .scrap-open {
+  background:
+    radial-gradient(75% 65% at 92% 8%, rgba(255, 214, 232, 0.36) 0%, transparent 72%),
+    var(--card-fill, var(--bubble-bg));
+}
+.scrap.hist.tone-butter .scrap-open {
+  background:
+    radial-gradient(75% 65% at 92% 8%, rgba(255, 238, 186, 0.36) 0%, transparent 72%),
+    var(--card-fill, var(--bubble-bg));
+}
+.scrap.hist.tone-sage .scrap-open {
+  background:
+    radial-gradient(75% 65% at 92% 8%, rgba(206, 246, 226, 0.36) 0%, transparent 72%),
+    var(--card-fill, var(--bubble-bg));
+}
+:root[data-theme="dark"] .scrap.hist .scrap-open { background: var(--card-fill, var(--bubble-bg)); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .scrap.hist .scrap-open { background: var(--card-fill, var(--bubble-bg)); }
+}
+.scrap-sticker-badge {
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(180deg, #FFF3F8 0%, var(--pastel-blush-soft) 100%);
+  border: 2px solid var(--bubble-edge);
+  box-shadow: var(--pill-shadow);
+  color: var(--rose);
+}
+.scrap-sticker-badge .mi { width: 30px; height: 30px; }
+.scrap-sticker-badge.big { width: 64px; height: 64px; border-radius: 22px; }
+.scrap-sticker-badge.big .mi { width: 36px; height: 36px; }
+:root[data-theme="dark"] .scrap-sticker-badge { background: var(--pastel-blush-soft); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .scrap-sticker-badge { background: var(--pastel-blush-soft); }
+}
+
 /* ---------- Responsive Breakpoints ---------- */
 @media (min-width: 640px) {
   html body {
@@ -2396,6 +2697,15 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   .sec-priorities { grid-column: 7 / span 6; display: flex; }
   .sec-priorities > .card { flex: 1; }
   .sec-side { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+
+  .cal-day-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 11px;
+  }
+  .cal-span-7 { grid-column: span 7; }
+  .cal-span-5 { grid-column: span 5; }
+  .cal-span-4 { grid-column: span 6; }
+  .cal-month-grid .day { aspect-ratio: auto; min-height: 52px; padding: 6px; }
 }
 
 /* Desktop Sidebar Shell (>= 960px) */
@@ -2434,6 +2744,14 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .goal-minis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .cal-year-bands {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  .cal-month-grid .day { aspect-ratio: auto; min-height: 56px; padding: 6px 8px; }
 }
 
 /* Desktop 24-Column Version A Bento (>= 1024px) */
@@ -2478,6 +2796,14 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   .sec-priorities { grid-column: 10 / span 8; display: flex; }
   .sec-priorities > .card { flex: 1; }
   .sec-side { grid-column: 18 / span 7; display: grid; gap: 13px; align-content: start; }
+
+  .cal-day-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 13px;
+  }
+  .cal-span-7 { grid-column: span 7; }
+  .cal-span-5 { grid-column: span 5; }
+  .cal-span-4 { grid-column: span 4; }
 }
 
 .reveal { animation: rise 0.42s ease both; }
