@@ -9,8 +9,9 @@ import { scoreFn } from "@/lib/willow/heat";
 import { level, weekStart } from "@/lib/willow/logic";
 import type { YearRows } from "@/lib/willow/types";
 
-const MONTHS_H1 = ["J", "F", "M", "A", "M", "J"];
-const MONTHS_H2 = ["J", "A", "S", "O", "N", "D"];
+const MONTHS_T1 = ["Jan", "Feb", "Mar", "Apr"];
+const MONTHS_T2 = ["May", "Jun", "Jul", "Aug"];
+const MONTHS_T3 = ["Sep", "Oct", "Nov", "Dec"];
 
 function rangeDays(from: string, to: string): string[] {
   const start = weekStart(from);
@@ -21,8 +22,8 @@ function rangeDays(from: string, to: string): string[] {
 }
 
 /**
- * Full-year activity heatmap split into Jan–Jun and Jul–Dec bands so all 365 days
- * display cleanly as crisp pastel pink squares with zero horizontal scrolling.
+ * Full-year activity heatmap arranged vertically in 3 four-month bands (Jan–Apr, May–Aug, Sep–Dec)
+ * so all 365 pastel boxes fill the card vertically with larger cells and zero horizontal scrolling.
  */
 export function Heatmap({
   today,
@@ -59,12 +60,15 @@ export function Heatmap({
   }, [year, version]);
 
   const jan1 = `${year}-01-01`;
-  const jun30 = `${year}-06-30`;
-  const jul1 = `${year}-07-01`;
+  const apr30 = `${year}-04-30`;
+  const may1 = `${year}-05-01`;
+  const aug31 = `${year}-08-31`;
+  const sep1 = `${year}-09-01`;
   const dec31 = `${year}-12-31`;
 
-  const h1 = useMemo(() => rangeDays(jan1, jun30), [jan1, jun30]);
-  const h2 = useMemo(() => rangeDays(jul1, dec31), [jul1, dec31]);
+  const t1 = useMemo(() => rangeDays(jan1, apr30), [jan1, apr30]);
+  const t2 = useMemo(() => rangeDays(may1, aug31), [may1, aug31]);
+  const t3 = useMemo(() => rangeDays(sep1, dec31), [sep1, dec31]);
 
   const scoreOf = useMemo(() => scoreFn(rows), [rows]);
   const active = useMemo(() => {
@@ -104,8 +108,8 @@ export function Heatmap({
   const renderBand = (days: string[], minDay: string, maxDay: string, months: string[], aria: string) => (
     <div className="heat-band">
       <div className="heat-months" aria-hidden="true">
-        {months.map((m, i) => (
-          <span key={`${m}-${i}`}>{m}</span>
+        {months.map((m) => (
+          <span key={m}>{m}</span>
         ))}
       </div>
       <div className="heat-grid-half" role="img" aria-label={aria}>
@@ -138,10 +142,11 @@ export function Heatmap({
       ) : (
         <>
           <div className="heat-bands">
-            {renderBand(h1, jan1, jun30, MONTHS_H1, `January to June ${year}`)}
-            {renderBand(h2, jul1, dec31, MONTHS_H2, `July to December ${year}`)}
+            {renderBand(t1, jan1, apr30, MONTHS_T1, `January to April ${year}`)}
+            {renderBand(t2, may1, aug31, MONTHS_T2, `May to August ${year}`)}
+            {renderBand(t3, sep1, dec31, MONTHS_T3, `September to December ${year}`)}
           </div>
-          <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: "auto", paddingTop: 10 }}>
+          <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 8 }}>
             <span className="legend">
               Less <i style={{ background: "var(--heat-0)" }} /> <i style={{ background: "var(--heat-1)" }} /> <i style={{ background: "var(--heat-2)" }} />{" "}
               <i style={{ background: "var(--heat-3)" }} /> <i style={{ background: "var(--heat-4)" }} /> More

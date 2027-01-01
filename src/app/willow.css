@@ -2183,11 +2183,14 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .quick-add-btn:hover { transform: scale(1.06); }
 .quick-add-btn:active { transform: scale(0.94); }
 
-/* 2-Band Zero-Scroll Full-Year Pastel Pink Heatmap (Jan–Jun + Jul–Dec) */
+/* 3-Band Zero-Scroll Vertical Full-Year Pastel Pink Heatmap (Jan–Apr, May–Aug, Sep–Dec) */
 .heat-bands {
-  display: grid;
-  gap: 6px;
-  padding: 8px 9px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
   border-radius: 16px;
   background: linear-gradient(180deg, #FFF5F8 0%, #FFEBF2 100%);
   border: 1.5px solid rgba(243, 152, 178, 0.28);
@@ -2210,27 +2213,27 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .heat-band { display: grid; gap: 3px; min-width: 0; }
 .heat-months {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  font-size: 9.5px;
+  grid-template-columns: repeat(4, 1fr);
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--muted);
   padding: 0 1px;
 }
 .heat-grid-half {
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(7, 1fr);
+  grid-template-rows: repeat(7, 9px);
   grid-auto-columns: minmax(0, 1fr);
-  gap: 2px;
+  gap: 2.5px;
   width: 100%;
 }
 .heat-grid-half .cell {
   width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
-  aspect-ratio: 1;
-  border-radius: 2.5px;
+  border-radius: 3px;
   background: var(--heat-0);
   border: 0;
   padding: 0;
