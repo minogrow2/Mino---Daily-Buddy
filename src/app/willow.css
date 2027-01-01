@@ -47,52 +47,56 @@
   --pastel-lavender-soft: #E5DEFF;
   --pastel-lavender-ink: #45358D;
 
-  /* Enhanced 3D pillowy bubble surface (milky translucent pearl + crisp Ref 2 3D rim depth) */
-  --radius: 24px;
-  --bubble-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.91) 0%, rgba(252, 250, 255, 0.85) 100%);
-  --bubble-edge: rgba(255, 255, 255, 0.96);
-  --bubble-outline: rgba(142, 130, 184, 0.22);
+  /* Enhanced 3D claymorphic bubble surface (Reference 2 puffy 3D bevel + Version A clarity) */
+  --radius: 26px;
+  --bubble-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 248, 255, 0.88) 100%);
+  --bubble-edge: rgba(255, 255, 255, 0.98);
+  --bubble-outline: rgba(140, 126, 186, 0.24);
   --bubble-shadow:
-    0 12px 28px -6px rgba(108, 96, 152, 0.14),
-    0 4px 10px -2px rgba(108, 96, 152, 0.09),
+    0 16px 34px -6px rgba(102, 90, 154, 0.20),
+    0 6px 14px -2px rgba(102, 90, 154, 0.13),
     0 0 0 1px var(--bubble-outline),
-    inset 0 2.5px 3px rgba(255, 255, 255, 1),
-    inset 0 -4px 7px rgba(132, 120, 174, 0.15);
+    inset 0 4px 6px rgba(255, 255, 255, 1),
+    inset 2px 0 4px rgba(255, 255, 255, 0.85),
+    inset 0 -6px 10px rgba(124, 112, 174, 0.21),
+    inset -2px -2px 5px rgba(124, 112, 174, 0.12);
   --bubble-shadow-hover:
-    0 16px 34px -6px rgba(108, 96, 152, 0.18),
-    0 6px 14px -2px rgba(108, 96, 152, 0.11),
-    0 0 0 1px rgba(142, 130, 184, 0.28),
-    inset 0 2.5px 3px rgba(255, 255, 255, 1),
-    inset 0 -4px 7px rgba(132, 120, 174, 0.17);
+    0 20px 40px -6px rgba(102, 90, 154, 0.24),
+    0 8px 18px -2px rgba(102, 90, 154, 0.15),
+    0 0 0 1px rgba(140, 126, 186, 0.30),
+    inset 0 4px 6px rgba(255, 255, 255, 1),
+    inset 0 -6px 10px rgba(124, 112, 174, 0.24);
   --shadow: var(--bubble-shadow);
 
-  /* Soft recessed 3D wells (inputs, toggle tracks, mood/heatmap trays) */
-  --well-bg: rgba(240, 236, 250, 0.82);
-  --well-border: rgba(140, 128, 178, 0.18);
+  /* Deeper recessed 3D wells (inputs, toggle tracks, progress tracks, heatmap trays) */
+  --well-bg: rgba(238, 233, 250, 0.86);
+  --well-border: rgba(138, 124, 182, 0.22);
   --well-shadow:
-    inset 0 2px 5px rgba(110, 100, 152, 0.15),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.92),
-    0 1px 0 rgba(255, 255, 255, 0.85);
+    inset 0 3px 7px rgba(102, 90, 150, 0.20),
+    inset 0 -2px 3px rgba(255, 255, 255, 0.96),
+    0 1.5px 0 rgba(255, 255, 255, 0.92);
 
-  /* Tactile 3D pills & buttons */
+  /* Plump tactile 3D pills & buttons */
   --pill-shadow:
-    0 4px 10px -2px rgba(104, 96, 148, 0.16),
-    0 0 0 1px rgba(140, 128, 178, 0.18),
-    inset 0 2px 2px rgba(255, 255, 255, 0.94),
-    inset 0 -2.5px 4px rgba(126, 116, 168, 0.14);
+    0 6px 13px -3px rgba(98, 88, 148, 0.22),
+    0 2px 4px -1px rgba(98, 88, 148, 0.12),
+    0 0 0 1px rgba(140, 126, 184, 0.22),
+    inset 0 2.5px 3px rgba(255, 255, 255, 0.96),
+    inset 0 -3.5px 5px rgba(120, 108, 168, 0.19);
   --pill-shadow-primary:
-    0 6px 16px -3px color-mix(in srgb, var(--rose) 42%, transparent),
-    inset 0 2px 2px rgba(255, 255, 255, 0.42),
-    inset 0 -3px 5px rgba(60, 18, 32, 0.22);
+    0 8px 18px -4px color-mix(in srgb, var(--rose) 48%, transparent),
+    0 2px 5px -1px color-mix(in srgb, var(--rose) 28%, transparent),
+    inset 0 2.5px 3px rgba(255, 255, 255, 0.48),
+    inset 0 -4px 6px rgba(68, 18, 36, 0.26);
 
-  /* Navigation active bubble pill */
-  --nav-active-bg: linear-gradient(180deg, #EAE3FF 0%, #DCD3FF 100%);
-  --nav-active-ink: #43348B;
+  /* Navigation active 3D bubble pill */
+  --nav-active-bg: linear-gradient(180deg, #ECE5FF 0%, #D4C8FF 100%);
+  --nav-active-ink: #3E2E8A;
   --nav-active-shadow:
-    0 4px 12px -2px rgba(120, 104, 206, 0.26),
-    0 0 0 1px rgba(144, 128, 224, 0.34),
-    inset 0 2px 2px rgba(255, 255, 255, 0.92),
-    inset 0 -2px 4px rgba(110, 94, 194, 0.16);
+    0 6px 14px -3px rgba(114, 96, 206, 0.30),
+    0 0 0 1px rgba(140, 122, 224, 0.38),
+    inset 0 2.5px 3px rgba(255, 255, 255, 0.95),
+    inset 0 -3.5px 5px rgba(102, 86, 192, 0.22);
 
   /* Optional scenic backdrop compatibility */
   --glass: rgba(255, 255, 255, 0.86);
@@ -693,39 +697,53 @@ dialog.form-dialog::backdrop {
   justify-content: center;
   gap: 6px;
   min-height: 38px;
-  border: 1.5px solid var(--bubble-edge);
+  border: 2px solid var(--bubble-edge);
   border-radius: 999px;
   padding: 8px 16px;
-  background: var(--bubble-bg);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F3EFFC 100%);
   color: var(--fg);
-  font-weight: 500;
+  font-weight: 600;
   box-shadow: var(--pill-shadow);
   transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease, opacity 0.16s ease;
 }
+:root[data-theme="dark"] .wbtn { background: var(--bubble-bg); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .wbtn { background: var(--bubble-bg); }
+}
 .wbtn:hover:not(:disabled) { transform: translateY(-1px); }
-.wbtn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+.wbtn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
 .wbtn.primary {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rose) 88%, #fff) 0%, var(--rose) 100%);
-  border-color: color-mix(in srgb, var(--rose) 65%, #fff);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rose) 82%, #fff) 0%, var(--rose) 100%);
+  border-color: color-mix(in srgb, var(--rose) 55%, #fff);
   color: var(--rose-ink);
   box-shadow: var(--pill-shadow-primary);
 }
 .wbtn.soft {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pink-soft) 72%, #fff) 0%, var(--pink-soft) 100%);
-  border-color: rgba(255, 255, 255, 0.92);
-  color: var(--rose);
+  background: linear-gradient(180deg, #FFF0F5 0%, var(--pastel-blush-soft) 100%);
+  border-color: rgba(255, 255, 255, 0.96);
+  color: var(--pastel-blush-ink);
+  box-shadow:
+    0 5px 12px -3px rgba(220, 110, 146, 0.28),
+    0 0 0 1px rgba(235, 145, 174, 0.30),
+    inset 0 2px 2.5px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 4px rgba(210, 112, 144, 0.18);
+}
+:root[data-theme="dark"] .wbtn.soft { background: var(--pastel-blush-soft); border-color: rgba(255, 255, 255, 0.12); box-shadow: var(--pill-shadow); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .wbtn.soft { background: var(--pastel-blush-soft); border-color: rgba(255, 255, 255, 0.12); box-shadow: var(--pill-shadow); }
 }
 .wbtn.ghost {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   color: var(--muted);
+  font-weight: 500;
   min-height: 32px;
   padding: 5px 10px;
 }
 .wbtn.ghost:hover:not(:disabled) {
-  background: var(--surface-2);
-  color: var(--fg);
+  background: var(--pastel-lavender-soft);
+  color: var(--pastel-lavender-ink);
   transform: none;
 }
 .wbtn.danger {
@@ -771,7 +789,7 @@ textarea.winput { resize: vertical; min-height: 96px; }
 .row-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .row-inline .winput { flex: 1 1 160px; }
 
-/* ---------- Tactile 3D Pill Toggle Switch (Ref 2 inspired, crisp Version A proportions) ---------- */
+/* ---------- Tactile 3D Pill Toggle Switch (Ref 2 sculpted claymorphic bubble + colorful pastel tones) ---------- */
 .wtoggle {
   position: relative;
   display: inline-flex;
@@ -779,9 +797,9 @@ textarea.winput { resize: vertical; min-height: 96px; }
   width: 46px;
   height: 26px;
   padding: 3px;
-  border: 1.5px solid var(--well-border);
+  border: 1.5px solid var(--toggle-off-edge, var(--well-border));
   border-radius: 999px;
-  background: var(--well-bg);
+  background: var(--toggle-off-bg, var(--well-bg));
   box-shadow: var(--well-shadow);
   flex: 0 0 auto;
   transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
@@ -791,34 +809,39 @@ textarea.winput { resize: vertical; min-height: 96px; }
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: linear-gradient(180deg, #FFFFFF 0%, #F2EFF9 100%);
+  background: radial-gradient(circle at 32% 28%, #FFFFFF 0%, #F7F5FC 58%, #E6E1F4 100%);
   box-shadow:
-    0 2px 5px rgba(80, 74, 114, 0.26),
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 1),
-    inset 0 -2px 3px rgba(132, 124, 168, 0.18);
+    0 3px 6px rgba(72, 62, 114, 0.30),
+    0 1px 2px rgba(72, 62, 114, 0.16),
+    inset 0 2px 2px rgba(255, 255, 255, 1),
+    inset 0 -2.5px 3.5px rgba(126, 116, 170, 0.24);
   transform: translateX(0);
   transition: transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 .wtoggle[aria-checked="true"],
 .wtoggle[aria-pressed="true"],
 .wtoggle.on {
-  background: linear-gradient(180deg, var(--toggle-hi, #A7CEF9) 0%, var(--toggle-lo, #87B8F2) 100%);
-  border-color: color-mix(in srgb, var(--toggle-lo, #87B8F2) 70%, #fff);
+  background: linear-gradient(180deg, var(--toggle-hi, #8EC5FC) 0%, var(--toggle-lo, #68A6F5) 100%);
+  border-color: color-mix(in srgb, var(--toggle-lo, #68A6F5) 65%, #fff);
   box-shadow:
-    inset 0 2px 4px rgba(56, 78, 120, 0.16),
-    inset 0 -1px 2px rgba(255, 255, 255, 0.45),
-    0 3px 10px -2px color-mix(in srgb, var(--toggle-lo, #87B8F2) 50%, transparent);
+    inset 0 2.5px 5px rgba(42, 62, 110, 0.22),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.55),
+    0 4px 12px -2px color-mix(in srgb, var(--toggle-lo, #68A6F5) 58%, transparent);
 }
 .wtoggle[aria-checked="true"]::after,
 .wtoggle[aria-pressed="true"]::after,
 .wtoggle.on::after {
   transform: translateX(19px);
 }
-.wtoggle.tone-sky { --toggle-hi: #A8CFFA; --toggle-lo: #83B6F4; }
-.wtoggle.tone-blush { --toggle-hi: #F7B8C8; --toggle-lo: #E890A8; }
-.wtoggle.tone-mint { --toggle-hi: #A2E2C2; --toggle-lo: #78C8A2; }
-.wtoggle.tone-butter { --toggle-hi: #FDE49B; --toggle-lo: #EBC463; }
-.wtoggle.tone-lavender { --toggle-hi: #CCC1FB; --toggle-lo: #A796F0; }
+.wtoggle.tone-sky { --toggle-off-bg: #E7F1FF; --toggle-off-edge: rgba(128, 183, 250, 0.38); --toggle-hi: #94C9FD; --toggle-lo: #66A5F4; }
+.wtoggle.tone-blush { --toggle-off-bg: #FFEBF2; --toggle-off-edge: rgba(243, 152, 178, 0.38); --toggle-hi: #FBA8C0; --toggle-lo: #EB7B9D; }
+.wtoggle.tone-mint { --toggle-off-bg: #E5F9EF; --toggle-off-edge: rgba(123, 212, 168, 0.38); --toggle-hi: #8EE2B8; --toggle-lo: #57C18E; }
+.wtoggle.tone-butter { --toggle-off-bg: #FFF5D6; --toggle-off-edge: rgba(248, 209, 105, 0.44); --toggle-hi: #FCD977; --toggle-lo: #E8B53B; }
+.wtoggle.tone-lavender { --toggle-off-bg: #EFEAFF; --toggle-off-edge: rgba(177, 159, 247, 0.38); --toggle-hi: #C3B5FC; --toggle-lo: #9681EE; }
+:root[data-theme="dark"] .wtoggle { --toggle-off-bg: var(--well-bg); --toggle-off-edge: var(--well-border); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .wtoggle { --toggle-off-bg: var(--well-bg); --toggle-off-edge: var(--well-border); }
+}
 
 /* ---------- Lists, Checkboxes, Tags & Empty States ---------- */
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -1557,29 +1580,35 @@ dialog.form-dialog.scrap-dialog { width: min(560px, 94vw); max-height: 88vh; ove
 select option, select optgroup { background-color: var(--surface); color: var(--fg); }
 select option:checked { background-color: var(--pink-soft); color: var(--fg); font-weight: 600; }
 
-/* ---------- Home Dashboard Bento & 3D Widgets (Colorful Version A + 24-Col Bento) ---------- */
+/* ---------- Home Dashboard Bento & 3D Widgets (Colorful Version A + Enhanced Ref 2 3D Rim) ---------- */
 .card, .sidebar {
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  border-width: 3px;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .wbtn.sky {
-  background: linear-gradient(180deg, #E3F0FF 0%, #C4DFFD 100%);
-  border-color: rgba(255, 255, 255, 0.94);
-  color: var(--pastel-sky-ink);
+  background: linear-gradient(180deg, #D8EBFF 0%, #9EC9FD 100%);
+  border-color: rgba(255, 255, 255, 0.96);
+  color: #1D447F;
   box-shadow:
-    0 5px 12px -3px rgba(102, 152, 232, 0.34),
-    inset 0 2px 2px rgba(255, 255, 255, 0.92),
-    inset 0 -2px 4px rgba(84, 134, 212, 0.16);
+    0 6px 14px -3px rgba(88, 144, 232, 0.42),
+    0 0 0 1px rgba(122, 174, 246, 0.34),
+    inset 0 2.5px 3px rgba(255, 255, 255, 0.94),
+    inset 0 -3px 5px rgba(72, 124, 208, 0.24);
 }
 :root[data-theme="dark"] .wbtn.sky {
   background: var(--pastel-sky-soft);
-  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--pastel-sky-ink);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: var(--pill-shadow);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .wbtn.sky {
     background: var(--pastel-sky-soft);
-    border-color: rgba(255, 255, 255, 0.12);
+    color: var(--pastel-sky-ink);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: var(--pill-shadow);
   }
 }
 
@@ -1594,7 +1623,7 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .home-bento .card,
 .home-secondary .card {
   padding: 15px 16px;
-  border-radius: 22px;
+  border-radius: 24px;
 }
 .home-bento .card-head,
 .home-secondary .card-head {
@@ -1605,6 +1634,53 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .home-secondary h2 {
   font-size: 15.5px;
   line-height: 1.2;
+}
+
+/* Soft Version A pastel glow accents per bento box (Light mode) */
+.bento-mood {
+  background:
+    radial-gradient(65% 75% at 96% 8%, rgba(255, 214, 232, 0.42) 0%, transparent 70%),
+    radial-gradient(55% 70% at 8% 95%, rgba(255, 238, 186, 0.34) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+.bento-habits {
+  background:
+    radial-gradient(65% 70% at 6% 8%, rgba(210, 234, 255, 0.38) 0%, transparent 70%),
+    radial-gradient(60% 70% at 94% 92%, rgba(206, 246, 226, 0.36) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+.bento-heatmap {
+  background:
+    radial-gradient(70% 75% at 92% 10%, rgba(255, 212, 228, 0.42) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+.bento-goals {
+  background:
+    radial-gradient(60% 75% at 6% 90%, rgba(224, 214, 255, 0.38) 0%, transparent 70%),
+    radial-gradient(55% 75% at 95% 12%, rgba(210, 246, 228, 0.34) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+.bento-right-col {
+  background:
+    radial-gradient(65% 55% at 94% 8%, rgba(255, 236, 184, 0.36) 0%, transparent 70%),
+    radial-gradient(65% 55% at 10% 94%, rgba(212, 232, 255, 0.36) 0%, transparent 70%),
+    var(--card-fill, var(--bubble-bg));
+}
+:root[data-theme="dark"] .bento-mood,
+:root[data-theme="dark"] .bento-habits,
+:root[data-theme="dark"] .bento-heatmap,
+:root[data-theme="dark"] .bento-goals,
+:root[data-theme="dark"] .bento-right-col {
+  background: var(--card-fill, var(--bubble-bg));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bento-mood,
+  :root:not([data-theme="light"]) .bento-habits,
+  :root:not([data-theme="light"]) .bento-heatmap,
+  :root:not([data-theme="light"]) .bento-goals,
+  :root:not([data-theme="light"]) .bento-right-col {
+    background: var(--card-fill, var(--bubble-bg));
+  }
 }
 
 .bento-habits,
@@ -1626,11 +1702,11 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   padding: 1px 9px;
   border-radius: 999px;
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--pastel-lavender-ink);
-  background: linear-gradient(180deg, #F5F1FF 0%, var(--pastel-lavender-soft) 100%);
-  border: 1px solid var(--bubble-edge);
+  background: linear-gradient(180deg, #F3EEFF 0%, var(--pastel-lavender-soft) 100%);
+  border: 1.5px solid var(--bubble-edge);
   box-shadow: var(--pill-shadow);
 }
 :root[data-theme="dark"] .count-pill { background: var(--pastel-lavender-soft); }
@@ -1638,15 +1714,16 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   :root:not([data-theme="light"]) .count-pill { background: var(--pastel-lavender-soft); }
 }
 
-/* Hero Clock Bubble Card (tight clock+greeting, cute dreamy buddy on right) */
+/* Hero Clock Bubble Card (Big pastel buddy on left; larger date/place, clock & greeting on right; zero empty gap) */
 .hero-card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
   gap: 12px;
   background:
-    radial-gradient(60% 80% at 95% 15%, rgba(255, 224, 236, 0.36) 0%, transparent 70%),
-    radial-gradient(60% 80% at 8% 90%, rgba(210, 232, 255, 0.34) 0%, transparent 70%),
+    radial-gradient(65% 85% at 10% 15%, rgba(202, 228, 255, 0.46) 0%, transparent 70%),
+    radial-gradient(65% 85% at 94% 20%, rgba(255, 214, 232, 0.44) 0%, transparent 70%),
+    radial-gradient(55% 70% at 50% 95%, rgba(255, 240, 192, 0.36) 0%, transparent 70%),
     var(--card-fill, var(--bubble-bg));
 }
 :root[data-theme="dark"] .hero-card { background: var(--card-fill, var(--bubble-bg)); }
@@ -1656,66 +1733,52 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .hero-main-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
 }
-.hero-left {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-.hero-time {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  font-family: "Outfit Variable", sans-serif;
-  font-weight: 700;
-  font-size: clamp(27px, 3.3vw, 39px);
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg);
-  white-space: nowrap;
-}
-.hero-ampm {
-  font-size: clamp(13px, 1.5vw, 16px);
-  font-weight: 600;
-  color: var(--muted);
-  letter-spacing: 0.01em;
-}
-.hero-greet {
-  font-family: "Outfit Variable", sans-serif;
-  font-size: clamp(15px, 1.7vw, 17.5px);
-  font-weight: 600;
-  color: var(--fg);
-  margin: 0;
-  line-height: 1.25;
-}
-.hero-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+.hero-buddy-wrap {
   flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(236, 244, 255, 0.92) 0%, rgba(255, 234, 244, 0.88) 100%);
+  border: 2px solid var(--bubble-edge);
+  box-shadow: var(--well-shadow);
+}
+:root[data-theme="dark"] .hero-buddy-wrap { background: var(--well-bg); border-color: var(--bubble-edge); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero-buddy-wrap { background: var(--well-bg); border-color: var(--bubble-edge); }
+}
+.hero-buddy {
+  width: clamp(86px, 9.5vw, 118px);
+  height: clamp(74px, 8.2vw, 100px);
+  display: block;
+  filter: drop-shadow(0 6px 10px rgba(114, 98, 174, 0.22));
+}
+.hero-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
 }
 .hero-meta-row {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 .hero-date-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3.5px 9px;
+  padding: 4.5px 12px;
   border-radius: 999px;
   font-family: "Outfit Variable", sans-serif;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
-  background: linear-gradient(180deg, #E4F1FF 0%, var(--pastel-sky-soft) 100%);
+  background: linear-gradient(180deg, #E2F0FF 0%, var(--pastel-sky-soft) 100%);
   color: var(--pastel-sky-ink);
   border: 1.5px solid var(--bubble-edge);
   box-shadow: var(--pill-shadow);
@@ -1725,16 +1788,39 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   :root:not([data-theme="light"]) .hero-date-pill { background: var(--pastel-sky-soft); }
 }
 .hero-loc {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--muted);
-  padding-right: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pastel-lavender-ink);
 }
-.hero-buddy {
-  width: 60px;
-  height: 48px;
-  display: block;
-  filter: drop-shadow(0 5px 8px rgba(124, 110, 178, 0.16));
+.hero-time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: "Outfit Variable", sans-serif;
+  font-weight: 700;
+  font-size: clamp(28px, 3.4vw, 40px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.hero-ampm {
+  font-size: clamp(14px, 1.6vw, 17px);
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+.hero-greet {
+  font-family: "Outfit Variable", sans-serif;
+  font-size: clamp(15.5px, 1.8vw, 18px);
+  font-weight: 600;
+  color: var(--fg);
+  margin: 0;
+  line-height: 1.2;
 }
 .hero-progress {
   display: grid;
@@ -2100,14 +2186,14 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 /* 2-Band Zero-Scroll Full-Year Pastel Pink Heatmap (Jan–Jun + Jul–Dec) */
 .heat-bands {
   display: grid;
-  gap: 8px;
-  padding: 10px 11px;
+  gap: 6px;
+  padding: 8px 9px;
   border-radius: 16px;
-  background: linear-gradient(180deg, #FFF5F8 0%, #FFEFF4 100%);
-  border: 1px solid rgba(243, 152, 178, 0.24);
+  background: linear-gradient(180deg, #FFF5F8 0%, #FFEBF2 100%);
+  border: 1.5px solid rgba(243, 152, 178, 0.28);
   box-shadow:
-    inset 0 2px 5px rgba(186, 110, 138, 0.12),
-    inset 0 -1.5px 2px rgba(255, 255, 255, 0.92);
+    inset 0 3px 6px rgba(186, 104, 134, 0.16),
+    inset 0 -2px 2px rgba(255, 255, 255, 0.94);
 }
 :root[data-theme="dark"] .heat-bands {
   background: var(--well-bg);
@@ -2121,22 +2207,22 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
     box-shadow: var(--well-shadow);
   }
 }
-.heat-band { display: grid; gap: 4px; min-width: 0; }
+.heat-band { display: grid; gap: 3px; min-width: 0; }
 .heat-months {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--muted);
-  padding: 0 2px;
+  padding: 0 1px;
 }
 .heat-grid-half {
   display: grid;
   grid-auto-flow: column;
   grid-template-rows: repeat(7, 1fr);
   grid-auto-columns: minmax(0, 1fr);
-  gap: 2.5px;
+  gap: 2px;
   width: 100%;
 }
 .heat-grid-half .cell {
@@ -2144,7 +2230,7 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   min-width: 0;
   min-height: 0;
   aspect-ratio: 1;
-  border-radius: 3px;
+  border-radius: 2.5px;
   background: var(--heat-0);
   border: 0;
   padding: 0;
@@ -2284,8 +2370,8 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   }
   .bento-hero { grid-column: 1 / span 5; }
   .bento-mood { grid-column: 6 / span 7; }
-  .bento-habits { grid-column: 1 / span 6; }
-  .bento-heatmap { grid-column: 7 / span 6; }
+  .bento-habits { grid-column: 1 / span 7; }
+  .bento-heatmap { grid-column: 8 / span 5; }
   .bento-goals { grid-column: 1 / span 7; }
   .bento-right-col { grid-column: 8 / span 5; }
 
@@ -2324,9 +2410,9 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
     overflow-y: auto;
     scrollbar-width: thin;
     padding: 14px 10px 10px;
-    border-radius: 24px;
+    border-radius: 26px;
     background: var(--card-fill, var(--bubble-bg));
-    border: 2px solid var(--bubble-edge);
+    border: 3px solid var(--bubble-edge);
     box-shadow: var(--bubble-shadow);
   }
   .bottom-nav { display: none; }
@@ -2345,8 +2431,8 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   }
   .bento-hero { grid-column: 1 / span 10; grid-row: 1; }
   .bento-mood { grid-column: 11 / span 14; grid-row: 1; }
-  .bento-habits { grid-column: 1 / span 7; grid-row: 2; }
-  .bento-heatmap { grid-column: 8 / span 9; grid-row: 2; }
+  .bento-habits { grid-column: 1 / span 9; grid-row: 2; }
+  .bento-heatmap { grid-column: 10 / span 7; grid-row: 2; }
   .bento-right-col { grid-column: 17 / span 8; grid-row: 2 / span 2; }
   .bento-goals { grid-column: 1 / span 16; grid-row: 3; }
 
