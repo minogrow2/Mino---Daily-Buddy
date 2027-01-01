@@ -13,7 +13,7 @@ const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
 /** A month of real dates. Dots show what is planned or logged. Tap a day to plan it. */
-export function MonthPreview({ ctx, month, setMonth }: { ctx: HomeCtx; month: string; setMonth: (m: string) => void }) {
+export function MonthPreview({ ctx, month, setMonth, embedded = false }: { ctx: HomeCtx; month: string; setMonth: (m: string) => void; embedded?: boolean }) {
   const { data } = ctx;
   const today = data.today;
   const [planDay, setPlanDay] = useState<string | null>(null);
@@ -31,26 +31,24 @@ export function MonthPreview({ ctx, month, setMonth }: { ctx: HomeCtx; month: st
     return out;
   };
 
-  return (
-    <Card
-      id="month-preview"
-      title={fmtMonth(first)}
-      right={
-        <div className="row-inline" style={{ gap: 4 }}>
-          <button type="button" className="wbtn ghost small" aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
-            ‹
-          </button>
-          {month !== monthStartOf(today).slice(0, 7) && (
-            <button type="button" className="wbtn ghost small" onClick={() => setMonth(monthStartOf(today).slice(0, 7))}>
-              Today
-            </button>
-          )}
-          <button type="button" className="wbtn ghost small" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
-            ›
-          </button>
-        </div>
-      }
-    >
+  const navRight = (
+    <div className="row-inline" style={{ gap: 2 }}>
+      <button type="button" className="wbtn ghost small" style={{ padding: "2px 7px", minHeight: 26 }} aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
+        ‹
+      </button>
+      {month !== monthStartOf(today).slice(0, 7) && (
+        <button type="button" className="wbtn ghost small" style={{ padding: "2px 7px", minHeight: 26, fontSize: 11.5 }} onClick={() => setMonth(monthStartOf(today).slice(0, 7))}>
+          Today
+        </button>
+      )}
+      <button type="button" className="wbtn ghost small" style={{ padding: "2px 7px", minHeight: 26 }} aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
+        ›
+      </button>
+    </div>
+  );
+
+  const body = (
+    <>
       <div className="mcal">
         {DOW.map((x) => (
           <div key={x} className="mcal-dow">
@@ -77,30 +75,48 @@ export function MonthPreview({ ctx, month, setMonth }: { ctx: HomeCtx; month: st
           );
         })}
       </div>
-      <div className="mlegend small muted">
-        <span>
-          <i className="mdot t" />
-          Task
-        </span>
-        <span>
-          <i className="mdot e" />
-          Event
-        </span>
-        <span>
-          <i className="mdot m" />
-          Due
-        </span>
-        <span>
-          <i className="mdot a" />
-          Logged
-        </span>
-      </div>
-      <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 10 }}>
-        <Link className="wbtn ghost small" href="/calendar">
-          Open calendar
+      <div className="row-inline" style={{ justifyContent: "space-between", marginTop: 8 }}>
+        <div className="mlegend small muted" style={{ marginTop: 0 }}>
+          <span>
+            <i className="mdot t" />
+            Task
+          </span>
+          <span>
+            <i className="mdot e" />
+            Event
+          </span>
+          <span>
+            <i className="mdot m" />
+            Due
+          </span>
+          <span>
+            <i className="mdot a" />
+            Logged
+          </span>
+        </div>
+        <Link className="wbtn ghost small" style={{ padding: "2px 7px", minHeight: 24, fontSize: 11.5 }} href="/calendar">
+          Open
         </Link>
       </div>
       {planDay && <PlannerDialog day={planDay} ctx={ctx} onClose={() => setPlanDay(null)} />}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div id="month-preview">
+        <div className="card-head">
+          <h2>{fmtMonth(first)}</h2>
+          {navRight}
+        </div>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <Card id="month-preview" title={fmtMonth(first)} right={navRight}>
+      {body}
     </Card>
   );
 }

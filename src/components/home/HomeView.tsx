@@ -15,10 +15,10 @@ import { Priorities } from "./Priorities";
 import { QuickJournal } from "./QuickJournal";
 import { Reflection } from "./Reflection";
 import { Suggestions } from "./Suggestions";
-import { WeeklyGoals } from "./WeeklyGoals";
+import { WeeklyGoals, LifeBalanceCard } from "./WeeklyGoals";
 import { WillowChat } from "./WillowChat";
 
-/** The Home page, top to bottom, in the same order as the legacy app. */
+/** The Home page: Version A 3-column bento on desktop, dense multi-box grid on tablet, scrollable cards on mobile. */
 export function HomeView() {
   // The month shown; null means the current month. Time is read only in the browser, never while the page is prerendered.
   const [month, setMonth] = useState<string | null>(null);
@@ -56,27 +56,40 @@ export function HomeView() {
 
   const shown = month ?? data.today.slice(0, 7);
   return (
-    <div className="grid home">
-      <div className="home-top">
+    <div>
+      <div className="home-bento">
         <Hero today={data.today} name={data.name} />
-        <MoodCard ctx={ctx} />
+        <MoodCard ctx={ctx} className="bento-mood" />
+        <Checklist ctx={ctx} className="bento-habits" />
+        <Priorities ctx={ctx} className="bento-priorities" />
+
+        <section className="card bento-right-col" aria-label="Calendar and quick journal">
+          <MonthPreview ctx={ctx} month={shown} setMonth={setMonth} embedded />
+          <div className="bento-right-divider" aria-hidden="true" />
+          <QuickJournal ctx={ctx} onSaved={() => setVersion((v) => v + 1)} embedded />
+        </section>
+
+        <section className="card bento-bottom-wide" aria-label="Weekly goal progress and year activity">
+          <div className="bento-wide-split">
+            <div className="bento-wide-pane">
+              <WeeklyGoals ctx={ctx} embedded />
+            </div>
+            <div className="bento-wide-pane">
+              <Heatmap today={data.today} version={version} embedded />
+            </div>
+          </div>
+        </section>
       </div>
-      <div className="grid two">
-        <Checklist ctx={ctx} />
-        <Priorities ctx={ctx} />
-      </div>
-      <div className="home-progress">
-        <WeeklyGoals ctx={ctx} />
-        <Heatmap today={data.today} version={version} />
-      </div>
-      <div className="grid two">
-        <MonthPreview ctx={ctx} month={shown} setMonth={setMonth} />
-        <QuickJournal ctx={ctx} onSaved={() => setVersion((v) => v + 1)} />
-      </div>
-      <div className="grid two">
-        <WillowChat ctx={ctx} />
-        <div className="grid">
+
+      <div className="home-secondary">
+        <div className="sec-chat">
+          <WillowChat ctx={ctx} />
+        </div>
+        <div className="sec-reflect">
           <Reflection ctx={ctx} />
+        </div>
+        <div className="sec-side">
+          <LifeBalanceCard ctx={ctx} />
           <Suggestions ctx={ctx} />
         </div>
       </div>

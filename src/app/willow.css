@@ -491,18 +491,19 @@ html[data-scene]:not([data-scene="none"]) .bottom-nav {
 .side-link {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 9.5px 12px;
-  border-radius: 15px;
+  gap: 9px;
+  padding: 6.5px 10px;
+  border-radius: 13px;
   background: transparent;
   border: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   text-align: left;
   width: 100%;
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
 }
+.side-link svg { width: 17px; height: 17px; flex: 0 0 auto; }
 .side-link:hover {
   background: var(--surface-2);
   color: var(--fg);
@@ -516,7 +517,7 @@ html[data-scene]:not([data-scene="none"]) .bottom-nav {
 .side-sep {
   height: 1px;
   background: var(--line);
-  margin: 8px 6px;
+  margin: 5px 6px;
 }
 
 /* ---------- Mobile "More" Sheet & Native Dialogs ---------- */
@@ -1554,24 +1555,45 @@ dialog.form-dialog.scrap-dialog { width: min(560px, 94vw); max-height: 88vh; ove
 select option, select optgroup { background-color: var(--surface); color: var(--fg); }
 select option:checked { background-color: var(--pink-soft); color: var(--fg); font-weight: 600; }
 
-/* ---------- Home Dashboard Bento & 3D Widgets (Version A + Enhanced 3D Depth) ---------- */
-.home { gap: 18px; }
-.home-top,
-.home-progress {
+/* ---------- Home Dashboard Bento & 3D Widgets (Exact Version A Layout + Enhanced 3D Rim) ---------- */
+.home-bento {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 18px;
-  align-items: start;
+  gap: 13px;
+  align-items: stretch;
 }
+.home-bento > * { min-width: 0; }
+
+.home-bento .card {
+  padding: 15px 16px;
+  border-radius: 22px;
+}
+.home-bento .card-head {
+  margin-bottom: 10px;
+  gap: 8px;
+}
+.home-bento h2 {
+  font-size: 15.5px;
+  line-height: 1.2;
+}
+
+.bento-habits,
+.bento-priorities,
+.bento-right-col {
+  display: flex;
+  flex-direction: column;
+}
+.bento-habits .add-dashed-btn { margin-top: auto; }
+.bento-priorities .quick-add-bar { margin-top: auto; }
 
 .count-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 26px;
-  padding: 2px 10px;
+  min-height: 24px;
+  padding: 1px 9px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
@@ -1580,33 +1602,34 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   box-shadow: var(--well-shadow);
 }
 
-/* Hero Clock Bubble Card */
+/* Hero Clock Bubble Card (compact, aligned to MoodCard height) */
 .hero-card {
-  display: grid;
-  gap: 14px;
-  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
 }
 .hero-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .hero-time {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 5px;
   font-family: "Outfit Variable", sans-serif;
   font-weight: 700;
-  font-size: clamp(34px, 6vw, 44px);
+  font-size: clamp(32px, 4.5vw, 40px);
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: var(--fg);
 }
 .hero-ampm {
-  font-size: clamp(16px, 2.5vw, 20px);
+  font-size: clamp(14px, 2vw, 17px);
   font-weight: 600;
   color: var(--muted);
   letter-spacing: 0.01em;
@@ -1614,15 +1637,15 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .hero-date-col {
   display: grid;
   justify-items: end;
-  gap: 5px;
+  gap: 4px;
 }
 .hero-date-pill {
   display: inline-flex;
   align-items: center;
-  padding: 5px 12px;
+  padding: 4px 10px;
   border-radius: 999px;
   font-family: "Outfit Variable", sans-serif;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1636,33 +1659,32 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   :root:not([data-theme="light"]) .hero-date-pill { background: var(--pastel-sky-soft); }
 }
 .hero-loc {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
-  padding-right: 4px;
+  padding-right: 2px;
 }
 .hero-greet {
   font-family: "Outfit Variable", sans-serif;
-  font-size: clamp(18px, 3vw, 21px);
+  font-size: clamp(16px, 2.2vw, 18.5px);
   font-weight: 600;
   color: var(--fg);
   margin: 0;
 }
 .hero-progress {
   display: grid;
-  gap: 8px;
-  margin-top: 2px;
+  gap: 6px;
 }
 .hero-progress-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--muted);
 }
 .hero-track {
   position: relative;
-  height: 12px;
+  height: 10px;
   border-radius: 999px;
   background: var(--well-bg);
   border: 1px solid var(--well-border);
@@ -1678,8 +1700,8 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .hero-thumb {
   position: absolute;
   top: 50%;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   background: linear-gradient(180deg, #FFFFFF 0%, #F1EEF8 100%);
@@ -1692,25 +1714,25 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   transition: left 0.6s ease;
 }
 
-/* Mood Horizontal Bubble Pills */
+/* Mood Horizontal Bubble Pills (flexible wrap — zero truncated labels!) */
 .mood-pills {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .mood-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-width: 0;
-  min-height: 40px;
-  padding: 5px 11px 5px 7px;
+  gap: 5px;
+  min-height: 31px;
+  padding: 3px 10px 3px 4px;
   border-radius: 999px;
   border: 1.5px solid var(--bubble-edge);
   background: var(--pill-bg, var(--bubble-bg));
   color: var(--fg);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
+  white-space: nowrap;
   box-shadow: var(--pill-shadow);
   transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
@@ -1726,13 +1748,13 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   :root:not([data-theme="light"]) .mood-pill { --pill-bg: var(--surface-2); }
 }
 .mood-pill-ico {
-  width: 26px;
-  height: 26px;
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.80);
   color: var(--pill-ico, var(--rose));
   box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.9), 0 1px 3px rgba(104, 98, 142, 0.12);
 }
@@ -1740,41 +1762,48 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .mood-pill-ico { background: rgba(255, 255, 255, 0.08); }
 }
-.mood-pill-ico .mi { width: 15px; height: 15px; display: block; }
-.mood-pill-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mood-pill-ico .mi { width: 13px; height: 13px; display: block; }
 .mood-pill[aria-pressed="true"] {
   border-color: var(--rose);
   font-weight: 600;
   box-shadow:
-    0 6px 14px -4px color-mix(in srgb, var(--rose) 34%, transparent),
+    0 5px 12px -4px color-mix(in srgb, var(--rose) 36%, transparent),
     0 0 0 1.5px color-mix(in srgb, var(--rose) 28%, transparent),
     inset 0 2px 2px rgba(255, 255, 255, 0.92);
 }
 
-/* Me Time 3D Toggle Cards */
+/* Compact Me Time 3D Toggle Cards */
+.home-bento .me-time {
+  margin-top: 11px;
+  padding-top: 10px;
+}
 .me-toggle-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
-  gap: 8px;
-  margin-top: 9px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 7px;
+}
+@media (min-width: 600px) {
+  .me-toggle-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .me-toggle-card {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 42px;
+  gap: 6px;
+  min-height: 33px;
   min-width: 0;
-  padding: 6px 8px 6px 10px;
-  border-radius: 15px;
+  padding: 4px 6px 4px 8px;
+  border-radius: 12px;
   border: 1.5px solid var(--bubble-edge);
   background: var(--bubble-bg);
   color: var(--fg);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   text-align: left;
   box-shadow: var(--pill-shadow);
   transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
 }
+.me-toggle-card .me-ico .mi { width: 15px; height: 15px; }
 .me-toggle-card:hover { transform: translateY(-1px); }
 .me-toggle-card:active { transform: translateY(1px) scale(0.985); }
 .me-toggle-card.on.tone-sky { background: linear-gradient(180deg, #F3F8FF 0%, var(--pastel-sky-soft) 100%); border-color: color-mix(in srgb, var(--pastel-sky) 65%, var(--bubble-edge)); }
@@ -1798,10 +1827,10 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .me-mini-sw {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 3px 2px 7px;
+  gap: 3px;
+  padding: 2px 3px 2px 6px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
   background: var(--well-bg);
@@ -1810,8 +1839,8 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   flex: 0 0 auto;
 }
 .me-mini-knob {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: linear-gradient(180deg, #FFFFFF 0%, #EFEBF7 100%);
   box-shadow: 0 1.5px 3px rgba(72, 66, 108, 0.25), inset 0 1px 1px #fff;
@@ -1827,30 +1856,44 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .me-toggle-card.tone-blush { --sw-hi: #F6B3C4; --sw-lo: #E58BA2; }
 .me-toggle-card.tone-lavender { --sw-hi: #C8BCFA; --sw-lo: #A190EE; }
 
-/* Daily Habits Toggle Rows */
-.habit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+/* Mood Note / Photo expandable drawer */
+.mood-drawer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.mood-drawer .rt { min-height: 84px; padding: 10px 12px; font-size: 13.5px; }
+.note-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rose);
+}
+
+/* Daily Habits Compact Toggle Rows */
+.habit-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 3px; }
 .habit-row {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 8px 6px;
-  border-radius: 15px;
+  gap: 9px;
+  padding: 5px 4px;
+  border-radius: 13px;
   min-width: 0;
   transition: background 0.15s ease;
 }
 .habit-row:hover { background: color-mix(in srgb, var(--well-bg) 55%, transparent); }
 .habit-badge {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  font-size: 12px;
-  font-weight: 700;
   border: 1.5px solid var(--bubble-edge);
   box-shadow: var(--pill-shadow);
 }
+.habit-badge svg { width: 13px; height: 13px; }
 .habit-badge.tone-sky { background: var(--pastel-sky-soft); color: var(--pastel-sky-ink); }
 .habit-badge.tone-blush { background: var(--pastel-blush-soft); color: var(--pastel-blush-ink); }
 .habit-badge.tone-butter { background: var(--pastel-butter-soft); color: var(--pastel-butter-ink); }
@@ -1859,25 +1902,31 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .habit-title {
   flex: 1;
   min-width: 0;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 500;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 .habit-row.done .habit-title { color: var(--muted); }
+.home-bento .wtoggle { width: 42px; height: 23px; padding: 2.5px; }
+.home-bento .wtoggle::after { width: 16px; height: 16px; }
+.home-bento .wtoggle[aria-checked="true"]::after,
+.home-bento .wtoggle[aria-pressed="true"]::after,
+.home-bento .wtoggle.on::after { transform: translateX(17px); }
+
 .add-dashed-btn {
   width: 100%;
-  margin-top: 12px;
-  min-height: 40px;
-  border-radius: 15px;
+  min-height: 36px;
+  border-radius: 13px;
   border: 1.5px dashed var(--line);
-  background: color-mix(in srgb, var(--well-bg) 60%, transparent);
+  background: color-mix(in srgb, var(--well-bg) 55%, transparent);
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
 }
 .add-dashed-btn:hover {
@@ -1887,18 +1936,17 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 }
 
 /* Today's Priorities Pastel 3D Strips */
-.prio-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.prio-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 7px; }
 .prio-strip {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 11px 12px;
-  border-radius: 16px;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
   border: 1.5px solid var(--bubble-edge);
   background: var(--strip-bg, var(--bubble-bg));
   box-shadow: var(--pill-shadow);
   min-width: 0;
-  transition: transform 0.14s ease, box-shadow 0.16s ease;
 }
 .prio-strip.tone-butter { --strip-bg: linear-gradient(180deg, #FFFBF0 0%, var(--pastel-butter-soft) 100%); --star-ink: #D89B24; }
 .prio-strip.tone-mint { --strip-bg: linear-gradient(180deg, #F1FBF5 0%, var(--pastel-mint-soft) 100%); --star-ink: #3E9D70; }
@@ -1912,16 +1960,16 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   :root:not([data-theme="light"]) .prio-strip.tone-sky { --strip-bg: var(--pastel-sky-soft); }
 }
 .prio-strip.done .prio-title { color: var(--muted); text-decoration: line-through; }
-.prio-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.prio-title { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
 .star-btn {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   border: 0;
   background: transparent;
   display: inline-grid;
   place-items: center;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
   color: var(--muted);
   flex: 0 0 auto;
@@ -1929,14 +1977,15 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 }
 .star-btn:hover { transform: scale(1.12); color: var(--butter-deep); }
 .star-btn[aria-pressed="true"] { color: var(--star-ink, #D89B24); }
+.home-bento .item { padding: 6px 4px; font-size: 13.5px; }
+.home-bento .check { width: 21px; height: 21px; border-radius: 7px; font-size: 11.5px; }
 
 .quick-add-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  padding: 5px 6px 5px 14px;
-  border-radius: 16px;
+  padding: 4px 5px 4px 12px;
+  border-radius: 14px;
   background: var(--well-bg);
   border: 1.5px solid var(--well-border);
   box-shadow: var(--well-shadow);
@@ -1952,20 +2001,20 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   border: 0;
   background: transparent;
   outline: none;
-  padding: 6px 0;
-  font-size: 14px;
+  padding: 5px 0;
+  font-size: 13px;
 }
 @media (max-width: 639px) {
   .quick-add-input { font-size: 16px; }
 }
 .quick-add-btn {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1.5px solid rgba(255, 255, 255, 0.92);
   background: linear-gradient(180deg, #FDE7EE 0%, var(--pastel-blush) 100%);
   color: var(--pastel-blush-ink);
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1;
   font-weight: 500;
   display: inline-grid;
@@ -1977,30 +2026,49 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .quick-add-btn:hover { transform: scale(1.06); }
 .quick-add-btn:active { transform: scale(0.94); }
 
-/* Weekly Goal 3D Day Pills (Version A style) */
-.wk-pill-list { display: grid; gap: 10px; }
+/* Combined Bottom-Left Wide Card (Goal Progress + Year Heatmap side-by-side) */
+.bento-wide-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+.bento-wide-pane { min-width: 0; display: flex; flex-direction: column; }
+
+/* Weekly Goal 3D Day Pills (ultra-clean Version A rows) */
+.wk-pill-list { display: grid; gap: 6px; }
 .wk-pill-row {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
 }
-.wk-pill-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.wk-pill-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg);
+  text-decoration: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wk-pill-name:hover { color: var(--rose); }
 .wk-pill-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
+  gap: 4px;
 }
 .wk-pill {
-  height: 28px;
+  height: 23px;
   border-radius: 999px;
-  border: 1.5px solid var(--well-border);
+  border: 1px solid var(--well-border);
   background: var(--well-bg);
   box-shadow: var(--well-shadow);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -2016,7 +2084,7 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   border-color: rgba(255, 255, 255, 0.85);
   color: #2B2735;
   box-shadow:
-    0 4px 10px -2px color-mix(in srgb, var(--tint, var(--rose)) 42%, transparent),
+    0 3px 8px -2px color-mix(in srgb, var(--tint, var(--rose)) 42%, transparent),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.82);
 }
 .wk-pill.today {
@@ -2024,47 +2092,112 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   outline-offset: 1px;
 }
 
-.balance-row {
+/* Compact Heatmap inside wide card */
+.bento-wide-pane .heat-wrap { padding: 8px 10px 10px; border-radius: 15px; }
+.bento-wide-pane .heat { grid-template-rows: repeat(7, 10px); gap: 2.5px; }
+.bento-wide-pane .heat .cell { width: 10px; height: 10px; border-radius: 3px; }
+
+/* Combined Right Tall Card (Month Calendar + Quick Journal stacked inside one 3D bubble) */
+.bento-right-divider {
+  height: 1px;
+  background: var(--line);
+  margin: 12px 0;
+}
+.bento-right-col .mcal { gap: 3px; }
+.bento-right-col .mcal-dow { font-size: 10.5px; padding-bottom: 2px; }
+.bento-right-col .mcell {
+  aspect-ratio: auto;
+  min-height: 28px;
+  padding: 3px 2px;
+  border-radius: 9px;
+  font-size: 12px;
+  background: transparent;
+}
+.bento-right-col .mcell:hover { background: var(--pastel-lavender-soft); }
+.bento-right-col .mcell.today { background: var(--pastel-blush-soft); border-color: var(--pastel-blush); }
+.bento-right-col .mdots { min-height: 5px; gap: 2px; }
+.bento-right-col .mdot { width: 4.5px; height: 4.5px; }
+.bento-right-col .mlegend { margin-top: 6px; font-size: 11px; gap: 4px 10px; }
+.bento-right-col .rt { min-height: 76px; padding: 9px 11px; font-size: 13.5px; }
+.bento-right-col .rt-bar { padding: 5px 6px; gap: 4px; }
+.bento-right-col .rt-btn { padding: 3px 7px; font-size: 11.5px; }
+
+/* Secondary Below-Fold Bento Row (Chat, Reflection, Life Balance + Suggestions) */
+.home-secondary {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 13px;
+  margin-top: 13px;
+  align-items: start;
+}
+.balance-mini-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
 }
+.balance-mini-grid .stat { padding: 10px 11px; }
+.balance-mini-grid .stat .v { font-size: 19px; }
 
 /* ---------- Responsive Breakpoints ---------- */
 @media (min-width: 640px) {
   html body {
-    padding-left: max(20px, env(safe-area-inset-left, 0px));
-    padding-right: max(20px, env(safe-area-inset-right, 0px));
+    padding-left: max(18px, env(safe-area-inset-left, 0px));
+    padding-right: max(18px, env(safe-area-inset-right, 0px));
   }
   .grid.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .wk-pill-row {
-    grid-template-columns: minmax(120px, 0.9fr) minmax(0, 1.4fr);
-    gap: 10px;
+    grid-template-columns: minmax(110px, 0.85fr) minmax(0, 1.5fr);
+    gap: 8px;
   }
 }
 
+/* Tablet Dense Bento (720px–1023px): many boxes visible on screen without excessive scrolling */
+@media (min-width: 720px) and (max-width: 1023px) {
+  .home-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 11px;
+  }
+  .bento-hero { grid-column: 1 / span 5; }
+  .bento-mood { grid-column: 6 / span 7; }
+  .bento-habits { grid-column: 1 / span 6; }
+  .bento-priorities { grid-column: 7 / span 6; }
+  .bento-bottom-wide { grid-column: 1 / span 7; }
+  .bento-right-col { grid-column: 8 / span 5; }
+  .home-secondary {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 11px;
+  }
+  .sec-chat { grid-column: 1 / span 6; }
+  .sec-reflect { grid-column: 7 / span 6; }
+  .sec-side { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+}
+
+/* Desktop Sidebar Shell (>= 960px) */
 @media (min-width: 960px) {
-  html body { padding-bottom: 44px; }
+  html body {
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-bottom: 28px;
+  }
   .shell {
+    max-width: 1440px;
     display: grid;
-    grid-template-columns: 232px minmax(0, 1fr);
-    gap: 24px;
-    padding-top: 20px;
+    grid-template-columns: 196px minmax(0, 1fr);
+    gap: 14px;
+    padding-top: 14px;
     align-items: start;
   }
   .sidebar {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 1px;
     position: sticky;
-    top: 20px;
-    max-height: calc(100vh - 40px);
+    top: 14px;
+    max-height: calc(100vh - 28px);
     overflow-y: auto;
-    padding: 18px 12px 14px;
-    border-radius: 26px;
+    scrollbar-width: thin;
+    padding: 14px 10px 10px;
+    border-radius: 24px;
     background: var(--card-fill, var(--bubble-bg));
     border: 2px solid var(--bubble-edge);
     box-shadow: var(--bubble-shadow);
@@ -2077,13 +2210,36 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-@media (min-width: 1100px) {
-  .home-top {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+/* Desktop Version A 3-Column Bento (>= 1024px): ALL 6 core boxes visible on one screen! */
+@media (min-width: 1024px) {
+  .home-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 13px;
   }
-  .home-progress {
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  .bento-hero { grid-column: 1 / span 5; grid-row: 1; }
+  .bento-mood { grid-column: 6 / span 7; grid-row: 1; }
+  .bento-habits { grid-column: 1 / span 4; grid-row: 2; }
+  .bento-priorities { grid-column: 5 / span 4; grid-row: 2; }
+  .bento-right-col { grid-column: 9 / span 4; grid-row: 2 / span 2; }
+  .bento-bottom-wide { grid-column: 1 / span 8; grid-row: 3; }
+
+  .bento-wide-split {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 16px;
+    align-items: start;
   }
+  .bento-wide-split > .bento-wide-pane + .bento-wide-pane {
+    padding-left: 16px;
+    border-left: 1px solid var(--line);
+  }
+
+  .home-secondary {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 13px;
+  }
+  .sec-chat { grid-column: 1 / span 5; }
+  .sec-reflect { grid-column: 6 / span 4; }
+  .sec-side { grid-column: 10 / span 3; display: grid; gap: 13px; }
 }
 
 .reveal { animation: rise 0.42s ease both; }

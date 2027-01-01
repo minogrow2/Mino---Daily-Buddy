@@ -20,11 +20,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="sidebar" aria-label="Sections">
-        <Link href="/" className="brand" style={{ margin: "2px 8px 16px" }}>
+        <Link href="/" className="brand" style={{ margin: "2px 6px 10px", fontSize: 19 }}>
           <BrandMark />
           <span>Willow</span>
         </Link>
-        <nav style={{ display: "grid", gap: 3 }} aria-label="Main">
+        <nav style={{ display: "grid", gap: 1 }} aria-label="Main">
           <Suspense fallback={<NavList variant="side" path={null} />}>
             <NavLinks variant="side" />
           </Suspense>

@@ -10,7 +10,7 @@ import { level, weekStart } from "@/lib/willow/logic";
 import type { YearRows } from "@/lib/willow/types";
 
 /** One square per day of a year, Monday at the top, columns are weeks. Tap a day to open it on the calendar. */
-export function Heatmap({ today, version }: { today: string; version: number }) {
+export function Heatmap({ today, version, embedded = false }: { today: string; version: number; embedded?: boolean }) {
   const router = useRouter();
   const thisYear = Number(today.slice(0, 4));
   const [year, setYear] = useState(thisYear);
@@ -50,22 +50,21 @@ export function Heatmap({ today, version }: { today: string; version: number }) 
     [days, jan1, dec31, scoreOf],
   );
 
-  return (
-    <Card
-      id="heatmap"
-      title={`${active} ${active === 1 ? "day" : "days"} you showed up this ${year}`}
-      right={
-        <div className="row-inline" style={{ gap: 4 }}>
-          <button type="button" className="wbtn ghost small" aria-label="Previous year" onClick={() => setYear(year - 1)}>
-            ‹ {year - 1}
-          </button>
-          <span className="count-pill">{year}</span>
-          <button type="button" className="wbtn ghost small" aria-label="Next year" disabled={year >= thisYear} onClick={() => setYear(year + 1)}>
-            {year + 1} ›
-          </button>
-        </div>
-      }
-    >
+  const title = `${active} ${active === 1 ? "day" : "days"} you showed up this ${year}`;
+  const yearNav = (
+    <div className="row-inline" style={{ gap: 2 }}>
+      <button type="button" className="wbtn ghost small" style={{ padding: "2px 6px", minHeight: 24, fontSize: 12 }} aria-label="Previous year" onClick={() => setYear(year - 1)}>
+        ‹
+      </button>
+      <span className="count-pill">{year}</span>
+      <button type="button" className="wbtn ghost small" style={{ padding: "2px 6px", minHeight: 24, fontSize: 12 }} aria-label="Next year" disabled={year >= thisYear} onClick={() => setYear(year + 1)}>
+        ›
+      </button>
+    </div>
+  );
+
+  const body = (
+    <>
       {err && <p className="err">{err}</p>}
       {!rows ? (
         <p className="empty">Loading…</p>
@@ -92,7 +91,7 @@ export function Heatmap({ today, version }: { today: string; version: number }) 
               })}
             </div>
           </div>
-          <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 10 }}>
+          <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 8 }}>
             <span className="legend">
               Less <i style={{ background: "var(--heat-0)" }} /> <i style={{ background: "var(--heat-1)" }} /> <i style={{ background: "var(--heat-2)" }} />{" "}
               <i style={{ background: "var(--heat-3)" }} /> <i style={{ background: "var(--heat-4)" }} /> More
@@ -100,6 +99,24 @@ export function Heatmap({ today, version }: { today: string; version: number }) 
           </div>
         </>
       )}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div id="heatmap">
+        <div className="card-head">
+          <h2>{title}</h2>
+          {yearNav}
+        </div>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <Card id="heatmap" title={title} right={yearNav}>
+      {body}
     </Card>
   );
 }

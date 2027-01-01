@@ -21,8 +21,8 @@ const withDay = (list: DayMood[], day: string, patch: Partial<DayMood>): DayMood
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
-/** How are you feeling today: a mood, what is behind it, photos, and the Me Time ticks. */
-export function MoodCard({ ctx }: { ctx: HomeCtx }) {
+/** How are you feeling today: compact mood pills, Me Time 3D toggles, and 1-click expandable note & photos. */
+export function MoodCard({ ctx, className = "" }: { ctx: HomeCtx; className?: string }) {
   const { data, edit, reload } = ctx;
   const today = data.today;
   const row = data.moods.find((m) => m.day === today) ?? null;
@@ -32,6 +32,7 @@ export function MoodCard({ ctx }: { ctx: HomeCtx }) {
   const { ask, dialog } = useConfirm();
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
 
   const pick = (key: string) => {
     edit((d) => ({ ...d, moods: withDay(d.moods, today, { mood: key }) }));
@@ -94,11 +95,29 @@ export function MoodCard({ ctx }: { ctx: HomeCtx }) {
   };
 
   const note = mood ? MOOD_NOTES[mood] : undefined;
+  const hasNote = !!(row?.html && row.html.replace(/<[^>]*>/g, "").trim());
+  const hasExtra = hasNote || photos.length > 0;
   const moodTones = ["butter", "mint", "lavender", "blush", "sky", "sky", "blush", "lavender", "butter"] as const;
   const meTones = ["sky", "lavender", "mint", "blush", "butter", "mint"] as const;
 
   return (
-    <Card id="mood-card" title="How are you feeling today?">
+    <Card
+      id="mood-card"
+      className={className}
+      title="How are you feeling today?"
+      right={
+        <button
+          type="button"
+          className="wbtn soft small"
+          aria-expanded={noteOpen}
+          onClick={() => setNoteOpen((v) => !v)}
+          style={{ minHeight: 28, padding: "3px 10px", fontSize: 12 }}
+        >
+          {hasExtra && !noteOpen && <span className="note-dot" aria-hidden="true" />}
+          {noteOpen ? "Hide note" : photos.length > 0 ? `Note · ${photos.length} photo${photos.length === 1 ? "" : "s"}` : hasNote ? "Edit note" : "+ Note / photo"}
+        </button>
+      }
+    >
       <ErrorNote error={err} />
       <div className="mood-pills" role="group" aria-label="Choose a mood">
         {MOODS.map((m, idx) => (
@@ -112,12 +131,12 @@ export function MoodCard({ ctx }: { ctx: HomeCtx }) {
             <span className="mood-pill-ico" aria-hidden="true">
               <Icon body={m.icon} className="mi" />
             </span>
-            <span className="mood-pill-txt">{m.label}</span>
+            <span>{m.label}</span>
           </button>
         ))}
       </div>
       {note && (
-        <p className="small muted" style={{ marginTop: 10 }}>
+        <p className="small muted" style={{ marginTop: 8 }}>
           {note}
         </p>
       )}
@@ -155,47 +174,49 @@ export function MoodCard({ ctx }: { ctx: HomeCtx }) {
         </div>
       </div>
 
-      <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--line)" }}>
-        <MoodExplain
-          day={today}
-          html={row?.html ?? ""}
-          onSaved={(h) => edit((d) => ({ ...d, moods: d.moods.map((m) => (m.day === today ? { ...m, html: h } : m)) }))}
-        />
-        <div className="row-inline" style={{ marginTop: 10 }}>
-          <label className="wbtn soft small photo-add">
-            + Add photo
-            <input
-              className="sr-only"
-              type="file"
-              accept="image/*"
-              multiple
-              disabled={busy}
-              onChange={(e) => {
-                const files = Array.from(e.target.files ?? []);
-                e.target.value = "";
-                void addPhotos(files);
-              }}
-            />
-          </label>
-        </div>
-        {photos.length > 0 && (
-          <div className="photo-grid">
-            {photos.map((p) => (
-              <figure key={p.media_id} className="photo">
-                {urls[p.media_id] && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={urls[p.media_id]} alt="Photo from this day" loading="lazy" />
-                )}
-                <figcaption>
-                  <button type="button" className="wbtn ghost small" onClick={() => removePhoto(p.media_id)}>
-                    Remove
-                  </button>
-                </figcaption>
-              </figure>
-            ))}
+      {noteOpen && (
+        <div className="mood-drawer">
+          <MoodExplain
+            day={today}
+            html={row?.html ?? ""}
+            onSaved={(h) => edit((d) => ({ ...d, moods: d.moods.map((m) => (m.day === today ? { ...m, html: h } : m)) }))}
+          />
+          <div className="row-inline" style={{ marginTop: 10 }}>
+            <label className="wbtn soft small photo-add">
+              + Add photo
+              <input
+                className="sr-only"
+                type="file"
+                accept="image/*"
+                multiple
+                disabled={busy}
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  void addPhotos(files);
+                }}
+              />
+            </label>
           </div>
-        )}
-      </div>
+          {photos.length > 0 && (
+            <div className="photo-grid">
+              {photos.map((p) => (
+                <figure key={p.media_id} className="photo">
+                  {urls[p.media_id] && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={urls[p.media_id]} alt="Photo from this day" loading="lazy" />
+                  )}
+                  <figcaption>
+                    <button type="button" className="wbtn ghost small" onClick={() => removePhoto(p.media_id)}>
+                      Remove
+                    </button>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
       {dialog}
     </Card>
   );

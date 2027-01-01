@@ -43,7 +43,7 @@ export function Hero({ today, name }: { today: string; name: string }) {
   const datePill = `${fmtDay(today, { month: "short", day: "2-digit" })} · ${fmtDay(today, { weekday: "short" })}`;
 
   return (
-    <section className="card hero-card" id="welcome" aria-labelledby="welcome-title">
+    <section className="card hero-card bento-hero" id="welcome" aria-labelledby="welcome-title">
       <div className="hero-top">
         <div className="hero-time" aria-label="Current time in Manila" suppressHydrationWarning>
           <span>{timeStr}</span>

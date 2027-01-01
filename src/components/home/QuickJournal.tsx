@@ -12,7 +12,7 @@ import { saveQuickJournal } from "@/lib/willow/actions";
 import type { HomeCtx } from "./context";
 
 /** Today’s quick journal entry, written in the same rich-text editor as the mood page. */
-export function QuickJournal({ ctx, onSaved }: { ctx: HomeCtx; onSaved: () => void }) {
+export function QuickJournal({ ctx, onSaved, embedded = false }: { ctx: HomeCtx; onSaved: () => void; embedded?: boolean }) {
   const today = ctx.data.today;
   const draft = useDraft("quick-journal", { html: "" });
   const html = draft.value.html;
@@ -41,16 +41,14 @@ export function QuickJournal({ ctx, onSaved }: { ctx: HomeCtx; onSaved: () => vo
     }
   }
 
-  return (
-    <Card
-      id="quick-journal"
-      title="Quick journal"
-      right={
-        <Link className="wbtn ghost small" href="/journal">
-          Open journal
-        </Link>
-      }
-    >
+  const openLink = (
+    <Link className="wbtn ghost small" style={{ padding: "2px 7px", minHeight: 24, fontSize: 11.5 }} href="/journal">
+      Open
+    </Link>
+  );
+
+  const body = (
+    <>
       <ErrorNote error={err} />
       <DraftNote show={draft.restored} onDiscard={draft.reset} />
       <MiniEditor
@@ -64,12 +62,30 @@ export function QuickJournal({ ctx, onSaved }: { ctx: HomeCtx; onSaved: () => vo
           setSaved(false);
         }}
       />
-      <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 12 }}>
+      <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 8 }}>
         {saved && <span className="small muted">Saved.</span>}
         <button type="button" className="wbtn primary small" onClick={save} disabled={busy}>
-          {busy ? "Saving…" : "Save entry"}
+          {busy ? "Saving…" : "Save"}
         </button>
       </div>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div id="quick-journal" style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+        <div className="card-head">
+          <h2>Quick journal</h2>
+          {openLink}
+        </div>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <Card id="quick-journal" title="Quick journal" right={openLink}>
+      {body}
     </Card>
   );
 }

@@ -13,7 +13,7 @@ const MAX_PRIORITIES = 3;
 const STRIP_TONES = ["butter", "mint", "sky"] as const;
 
 /** Today’s tasks. Star up to three as priorities in pastel 3D strips; everything else sits neatly below. */
-export function Priorities({ ctx }: { ctx: HomeCtx }) {
+export function Priorities({ ctx, className = "" }: { ctx: HomeCtx; className?: string }) {
   const { data, edit, reload } = ctx;
   const today = data.today;
   const tasks = data.tasks.filter((t) => t.day === today).sort((a, b) => a.sort_order - b.sort_order);
@@ -100,6 +100,7 @@ export function Priorities({ ctx }: { ctx: HomeCtx }) {
   return (
     <Card
       id="priorities"
+      className={className}
       title="Today’s priorities"
       right={
         <div className="row-inline" style={{ gap: 6 }}>

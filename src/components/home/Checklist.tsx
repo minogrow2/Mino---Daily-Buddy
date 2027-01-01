@@ -59,7 +59,7 @@ function HabitGlyph({ title, index }: { title: string; index: number }) {
 }
 
 /** Today’s daily habits: 3D pill toggles with an uncluttered Edit mode for reorder, rename, and remove. */
-export function Checklist({ ctx }: { ctx: HomeCtx }) {
+export function Checklist({ ctx, className = "" }: { ctx: HomeCtx; className?: string }) {
   const { data, edit, reload } = ctx;
   const habits = coreHabits(data.habits);
   const checked = checkedOn(data.checks, data.today);
@@ -107,6 +107,7 @@ export function Checklist({ ctx }: { ctx: HomeCtx }) {
   return (
     <Card
       id="checklist"
+      className={className}
       title="Daily habits"
       right={
         <div className="row-inline" style={{ gap: 6 }}>

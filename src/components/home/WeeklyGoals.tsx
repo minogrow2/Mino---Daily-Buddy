@@ -15,8 +15,8 @@ import type { HomeCtx } from "./context";
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
-/** This week, Monday to Sunday: a circle per goal per day, and the life balance beside it. */
-export function WeeklyGoals({ ctx }: { ctx: HomeCtx }) {
+/** This week, Monday to Sunday: compact pastel 3D pills per goal per day. */
+export function WeeklyGoals({ ctx, embedded = false }: { ctx: HomeCtx; embedded?: boolean }) {
   const { data, edit, reload } = ctx;
   const today = data.today;
   const start = weekStart(today);
@@ -56,40 +56,27 @@ export function WeeklyGoals({ ctx }: { ctx: HomeCtx }) {
     });
   }
 
-  const wk = weekAggregate(today, data.activities, data.checks);
-  const balance = [
-    { label: "Learning", v: wk.learning },
-    { label: "Health", v: wk.health },
-    { label: "Life", v: wk.personal },
-  ];
+  const headRight = (
+    <div className="row-inline" style={{ gap: 6 }}>
+      <span className="count-pill">{range}</span>
+      <Link className="wbtn ghost small" href="/goals" style={{ padding: "3px 8px", minHeight: 26, fontSize: 12 }}>
+        All
+      </Link>
+    </div>
+  );
 
-  return (
-    <Card
-      id="goal-week"
-      title="Goal progress · This week"
-      right={
-        <div className="row-inline" style={{ gap: 6 }}>
-          <span className="count-pill">{range}</span>
-          <Link className="wbtn ghost small" href="/goals">
-            All goals
-          </Link>
-        </div>
-      }
-    >
+  const body = (
+    <>
       <ErrorNote error={err} />
       <div className="wk-pill-list">
         {GOALS.map((g) => {
-          const n = days.filter((d) => loggedOn(g.id, d)).length;
           const href = g.id === "trading" ? "/goals/finance-trading" : `/goals/${g.id}`;
           return (
             <div key={g.id} className="wk-pill-row" style={{ "--tint": GOAL_TINT[g.id] } as CSSProperties}>
-              <div className="wk-head">
-                <Link className="wk-name" href={href}>
-                  <span className="wk-tint" aria-hidden="true" />
-                  <span>{g.name}</span>
-                </Link>
-                <span className="small muted num">{n}/7</span>
-              </div>
+              <Link className="wk-pill-name" href={href} title={g.name}>
+                <span className="wk-tint" aria-hidden="true" />
+                <span>{g.name}</span>
+              </Link>
               <div className="wk-pill-days" role="group" aria-label={`${g.name}, this week`}>
                 {days.map((d, i) => {
                   const on = loggedOn(g.id, d);
@@ -113,8 +100,40 @@ export function WeeklyGoals({ ctx }: { ctx: HomeCtx }) {
           );
         })}
       </div>
+    </>
+  );
 
-      <div className="balance-row" aria-label="Life balance this week">
+  if (embedded) {
+    return (
+      <div id="goal-week">
+        <div className="card-head">
+          <h2>Goal progress · This week</h2>
+          {headRight}
+        </div>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <Card id="goal-week" title="Goal progress · This week" right={headRight}>
+      {body}
+    </Card>
+  );
+}
+
+/** Weekly life balance summary card (Learning, Health, Life). */
+export function LifeBalanceCard({ ctx }: { ctx: HomeCtx }) {
+  const { data } = ctx;
+  const wk = weekAggregate(data.today, data.activities, data.checks);
+  const balance = [
+    { label: "Learning", v: wk.learning },
+    { label: "Health", v: wk.health },
+    { label: "Life", v: wk.personal },
+  ];
+  return (
+    <Card id="life-balance" title="Life balance">
+      <div className="balance-mini-grid">
         {balance.map((b) => (
           <div key={b.label} className="stat">
             <div className="small muted">{b.label}</div>
