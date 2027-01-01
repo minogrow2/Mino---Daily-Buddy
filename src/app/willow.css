@@ -2780,7 +2780,44 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 .cal-day-bento .wtoggle { width: 40px; height: 22px; padding: 2.5px; }
 .cal-day-bento .wtoggle::after { width: 15px; height: 15px; }
 .cal-day-bento .wtoggle[aria-checked="true"]::after { transform: translateX(16px); }
-.cal-me-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; margin-top: 2px; }
+.cal-me-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px;
+  margin-top: 2px;
+}
+.cal-me-grid .me-toggle-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 6px 6px;
+  min-height: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+}
+.cal-me-grid .me-toggle-card .me-ico {
+  grid-column: 1;
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cal-me-grid .me-toggle-card .me-label {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-me-grid .me-toggle-card .me-mini-sw {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: start;
+}
 
 /* Lush dreamy pastel card surfaces (clearly colorful, high readability) */
 .cal-tint-blush {

@@ -649,21 +649,42 @@ html[data-theme="dark"] .hero-chip { background: var(--card-fill); border-color:
 }
 .wk-circle.today { box-shadow: 0 0 0 2px var(--rose); }
 
-/* Mood grid (3 cols on 320px iPhone 5s, glossy pastel pills) */
-.mood-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 6px; }
-.mood-grid > * { min-width: 0; }
+/* Mood grid (symmetrical 3x3 on 320px iPhone 5s, glossy pastel pills) */
+.mood-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 58px; grid-gap: 6px; }
+.mood-grid > * { min-width: 0; height: 100%; display: -webkit-flex; display: flex; }
 .mood-btn {
-  display: block;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
   width: 100%;
-  padding: 8px 4px;
+  height: 100%;
+  padding: 6px 3px;
   border-radius: 15px;
   border: 2px solid rgba(255, 255, 255, 0.94);
   background: linear-gradient(180deg, #FFFFFF 0%, #F5F2FD 100%);
   box-shadow: var(--pill-shadow);
   color: var(--fg);
   text-align: center;
-  font-size: 11.5px;
+  font-size: 11px;
+  line-height: 1.15;
   font-weight: 700;
+  overflow: hidden;
+}
+.mood-btn span {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mood-btn.mood-long span {
+  font-size: 9.2px;
+  letter-spacing: -0.02em;
 }
 .mood-btn.on {
   background: linear-gradient(180deg, #FFF3F8 0%, #FFD5E6 100%);
@@ -673,7 +694,7 @@ html[data-theme="dark"] .hero-chip { background: var(--card-fill); border-color:
 }
 html[data-theme="dark"] .mood-btn { background: var(--surface-2); border-color: var(--glass-edge); }
 html[data-theme="dark"] .mood-btn.on { background: var(--pink-soft); border-color: var(--rose); color: var(--rose); }
-.mood-btn svg { display: block; margin: 0 auto 3px auto; color: var(--rose); }
+.mood-btn svg { display: block; -webkit-flex-shrink: 0; flex-shrink: 0; margin: 0 auto 4px auto; color: var(--rose); }
 
 /* Me Time chips (glossy 3D pastel toggle cards) */
 .me-grid { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 6px; }

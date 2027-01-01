@@ -237,11 +237,12 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
       <div class="mood-grid">
         ${MOODS.map((m) => {
           const on = dayMood?.mood === m.key;
+          const longCls = m.label.length >= 11 ? " mood-long" : "";
           return `<form method="post" action="/classic/calendar">
             <input type="hidden" name="act" value="mood_set">
             ${hiddenState}
             <input type="hidden" name="mood" value="${m.key}">
-            <button type="submit" class="mood-btn${on ? " on" : ""}">${moodIconSvg(m.icon, 18)}<span>${esc(m.label)}</span></button>
+            <button type="submit" class="mood-btn${on ? " on" : ""}${longCls}">${moodIconSvg(m.icon, 18)}<span>${esc(m.label)}</span></button>
           </form>`;
         }).join("")}
       </div>

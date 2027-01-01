@@ -200,11 +200,12 @@ export async function renderHome(ctx: ClassicContext): Promise<ClassicPageResult
       <div class="mood-grid">
         ${MOODS.map((m) => {
           const on = todayMood?.mood === m.key;
+          const longCls = m.label.length >= 11 ? " mood-long" : "";
           return `<form method="post" action="/classic">
             <input type="hidden" name="act" value="mood_set">
             <input type="hidden" name="day" value="${today}">
             <input type="hidden" name="mood" value="${m.key}">
-            <button type="submit" class="mood-btn${on ? " on" : ""}">${moodIconSvg(m.icon, 20)}<span>${esc(m.label)}</span></button>
+            <button type="submit" class="mood-btn${on ? " on" : ""}${longCls}">${moodIconSvg(m.icon, 19)}<span>${esc(m.label)}</span></button>
           </form>`;
         }).join("")}
       </div>
