@@ -34,17 +34,24 @@ export function MobileNav({ path }: { path: string | null }) {
           aria-current={moreActive ? "page" : undefined}
           onClick={() => setOpen(true)}
         >
-          <span className="ico" aria-hidden="true">≡</span>
+          <span className="ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" />
+              <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" />
+              <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
+              <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
+            </svg>
+          </span>
           More
         </button>
       </nav>
       {open && (
         <>
           <div className="sheet-backdrop" onClick={() => setOpen(false)} />
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="All sections">
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="All pages">
             <div className="card-head">
               <div>
-                <h2>Everywhere in Willow</h2>
+                <h2>All pages</h2>
               </div>
               <button type="button" className="wbtn ghost small" onClick={() => setOpen(false)}>
                 Close
@@ -53,7 +60,7 @@ export function MobileNav({ path }: { path: string | null }) {
             <div className="more-grid">
               {NAV.map((n) => (
                 <Link key={n.href} href={n.href} onClick={() => setOpen(false)} aria-current={isActive(path, n.href) ? "page" : undefined}>
-                  <span aria-hidden="true" style={{ fontSize: 18 }}>
+                  <span aria-hidden="true" className="inline-flex">
                     {ICONS[n.icon]}
                   </span>
                   {n.label}

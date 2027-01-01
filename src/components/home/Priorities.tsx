@@ -10,16 +10,19 @@ import { TextDialog } from "./TextDialog";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 const MAX_PRIORITIES = 3;
+const STRIP_TONES = ["butter", "mint", "sky"] as const;
 
-/** Today’s tasks. Star up to three as the priorities; everything else can wait. */
+/** Today’s tasks. Star up to three as priorities in pastel 3D strips; everything else sits neatly below. */
 export function Priorities({ ctx }: { ctx: HomeCtx }) {
   const { data, edit, reload } = ctx;
   const today = data.today;
   const tasks = data.tasks.filter((t) => t.day === today).sort((a, b) => a.sort_order - b.sort_order);
   const priorities = tasks.filter((t) => t.priority);
+  const others = tasks.filter((t) => !t.priority);
   const [title, setTitle] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [editing, setEditing] = useState<Task | null>(null);
+  const [managing, setManaging] = useState(false);
   const { ask, dialog } = useConfirm();
 
   const fail = (e: unknown) => {
@@ -43,9 +46,10 @@ export function Priorities({ ctx }: { ctx: HomeCtx }) {
     patchTask(t.id, { priority: !t.priority }).catch(fail);
   }
 
-  function move(i: number, dir: -1 | 1) {
+  function moveById(id: string, dir: -1 | 1) {
+    const i = tasks.findIndex((t) => t.id === id);
     const j = i + dir;
-    if (j < 0 || j >= tasks.length) return;
+    if (i < 0 || j < 0 || j >= tasks.length) return;
     const a = tasks[i];
     const b = tasks[j];
     edit((d) => ({
@@ -76,49 +80,90 @@ export function Priorities({ ctx }: { ctx: HomeCtx }) {
     deleteTask(t.id).catch(fail);
   }
 
+  const renderActions = (t: Task) => {
+    const idx = tasks.findIndex((x) => x.id === t.id);
+    return (
+      <span className="row-inline" style={{ gap: 2 }}>
+        <button type="button" className="wbtn ghost small" onClick={() => moveById(t.id, -1)} disabled={idx <= 0} aria-label="Move up">
+          ↑
+        </button>
+        <button type="button" className="wbtn ghost small" onClick={() => setEditing(t)}>
+          Rename
+        </button>
+        <button type="button" className="wbtn danger small" onClick={() => remove(t)}>
+          Delete
+        </button>
+      </span>
+    );
+  };
+
   return (
-    <Card id="priorities" title="Today’s priorities" eyebrow={`${priorities.length} of ${MAX_PRIORITIES} priorities`}>
+    <Card
+      id="priorities"
+      title="Today’s priorities"
+      right={
+        <div className="row-inline" style={{ gap: 6 }}>
+          <span className="count-pill">
+            {priorities.length} / {MAX_PRIORITIES}
+          </span>
+          {tasks.length > 0 && (
+            <button type="button" className="wbtn ghost small" onClick={() => setManaging((v) => !v)}>
+              {managing ? "Done" : "Edit"}
+            </button>
+          )}
+        </div>
+      }
+    >
       <ErrorNote error={err} />
+
       {priorities.length > 0 && (
-        <>
-          <ol className="list" style={{ paddingLeft: 18 }}>
-            {priorities.map((t) => (
-              <li key={t.id} className={t.done ? "done" : ""} style={{ padding: "4px 0" }}>
-                {t.title}
-              </li>
-            ))}
-          </ol>
-          <div style={{ height: 14 }} />
-        </>
+        <ul className="prio-list">
+          {priorities.map((t, idx) => (
+            <li key={t.id} className={`prio-strip tone-${STRIP_TONES[idx % STRIP_TONES.length]}${t.done ? " done" : ""}`}>
+              <button type="button" className="check" role="checkbox" aria-checked={t.done} aria-label={t.title} onClick={() => toggleDone(t)}>
+                {t.done ? "✓" : ""}
+              </button>
+              <button type="button" className="star-btn" aria-pressed={true} aria-label="Remove from priorities" onClick={() => togglePriority(t)}>
+                ★
+              </button>
+              <span className="prio-title">{t.title}</span>
+              {managing && renderActions(t)}
+            </li>
+          ))}
+        </ul>
       )}
 
-      <ul className="list">
-        {tasks.map((t, i) => (
-          <li key={t.id} className={`item${t.done ? " done" : ""}`}>
-            <button type="button" className="check" role="checkbox" aria-checked={t.done} aria-label={t.title} onClick={() => toggleDone(t)}>
-              {t.done ? "✓" : ""}
-            </button>
-            <span className="grow">{t.title}</span>
-            <button type="button" className="wbtn ghost small" aria-pressed={t.priority} aria-label="Priority" onClick={() => togglePriority(t)}>
-              {t.priority ? "★" : "☆"}
-            </button>
-            <button type="button" className="wbtn ghost small" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">
-              ↑
-            </button>
-            <button type="button" className="wbtn ghost small" onClick={() => setEditing(t)}>
-              Edit
-            </button>
-            <button type="button" className="wbtn danger small" onClick={() => remove(t)}>
-              Delete
-            </button>
-          </li>
-        ))}
-        {!tasks.length && <li className="empty">No tasks yet today. Add one below.</li>}
-      </ul>
+      {others.length > 0 && (
+        <ul className="list" style={{ marginTop: priorities.length > 0 ? 12 : 0 }}>
+          {others.map((t) => (
+            <li key={t.id} className={`item${t.done ? " done" : ""}`}>
+              <button type="button" className="check" role="checkbox" aria-checked={t.done} aria-label={t.title} onClick={() => toggleDone(t)}>
+                {t.done ? "✓" : ""}
+              </button>
+              <span className="grow">{t.title}</span>
+              <button type="button" className="star-btn" aria-pressed={false} aria-label="Star as priority" onClick={() => togglePriority(t)}>
+                ☆
+              </button>
+              {managing && renderActions(t)}
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <form onSubmit={add} className="row-inline" style={{ marginTop: 12 }}>
-        <input className="winput" value={title} maxLength={140} placeholder="Add a task for today" aria-label="New task" onChange={(e) => setTitle(e.target.value)} />
-        <button className="wbtn primary small">Add</button>
+      {!tasks.length && <p className="empty">No tasks yet today.</p>}
+
+      <form onSubmit={add} className="quick-add-bar">
+        <input
+          className="quick-add-input"
+          value={title}
+          maxLength={140}
+          placeholder="Quick-add task…"
+          aria-label="New task"
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <button type="submit" className="quick-add-btn" aria-label="Add task">
+          +
+        </button>
       </form>
 
       {editing && (

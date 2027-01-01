@@ -10,8 +10,55 @@ import type { HomeCtx } from "./context";
 import { TextDialog } from "./TextDialog";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
+const TONES = ["sky", "blush", "butter", "mint", "lavender"] as const;
 
-/** Today’s daily habits: tick them off, reorder them, add, rename or remove them. */
+function HabitGlyph({ title, index }: { title: string; index: number }) {
+  const t = title.toLowerCase();
+  if (t.includes("water") || t.includes("hydrat")) {
+    return (
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3.5C12 3.5 6.5 10 6.5 14a5.5 5.5 0 0 0 11 0c0-4-5.5-10.5-5.5-10.5Z" />
+      </svg>
+    );
+  }
+  if (t.includes("read") || t.includes("learn") || t.includes("study") || t.includes("ai")) {
+    return (
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 5.5h5.5a2.5 2.5 0 0 1 2.5 2.5V19a2 2 0 0 0-2-2H4z" />
+        <path d="M20 5.5h-5.5A2.5 2.5 0 0 0 12 8V19a2 2 0 0 1 2-2h6z" />
+      </svg>
+    );
+  }
+  if (t.includes("trad") || t.includes("chart") || t.includes("finance")) {
+    return (
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 17l5-5 4 3 7-8" />
+        <path d="M16 7h4v4" />
+      </svg>
+    );
+  }
+  if (t.includes("workout") || t.includes("stretch") || t.includes("walk") || t.includes("run")) {
+    return (
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M13 4a1.5 1.5 0 1 0 0 .01M7 20l3-6 3 2 2 4M9 11l3-3 4 2" />
+      </svg>
+    );
+  }
+  if (t.includes("vitamin") || t.includes("skin") || t.includes("care") || index % 2 === 0) {
+    return (
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="5" />
+    </svg>
+  );
+}
+
+/** Today’s daily habits: 3D pill toggles with an uncluttered Edit mode for reorder, rename, and remove. */
 export function Checklist({ ctx }: { ctx: HomeCtx }) {
   const { data, edit, reload } = ctx;
   const habits = coreHabits(data.habits);
@@ -19,6 +66,7 @@ export function Checklist({ ctx }: { ctx: HomeCtx }) {
   const [err, setErr] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Habit | null>(null);
+  const [managing, setManaging] = useState(false);
   const { ask, dialog } = useConfirm();
   const done = habits.filter((h) => checked.has(h.id)).length;
 
@@ -57,42 +105,67 @@ export function Checklist({ ctx }: { ctx: HomeCtx }) {
   }
 
   return (
-    <Card id="checklist" title="Daily checklist" eyebrow={`${done} of ${habits.length} done`}>
+    <Card
+      id="checklist"
+      title="Daily habits"
+      right={
+        <div className="row-inline" style={{ gap: 6 }}>
+          <span className="count-pill">
+            {done} / {habits.length}
+          </span>
+          {habits.length > 0 && (
+            <button type="button" className="wbtn ghost small" onClick={() => setManaging((v) => !v)}>
+              {managing ? "Done" : "Edit"}
+            </button>
+          )}
+        </div>
+      }
+    >
       <ErrorNote error={err} />
-      <ul className="list">
+      <ul className="habit-list">
         {habits.map((h, i) => {
           const on = checked.has(h.id);
+          const tone = TONES[i % TONES.length];
           return (
-            <li key={h.id} className={`item${on ? " done" : ""}`}>
-              <button type="button" className="check" role="checkbox" aria-checked={on} aria-label={h.title} onClick={() => toggle(h)}>
-                {on ? "✓" : ""}
-              </button>
-              <span className="grow">{h.title}</span>
-              <span className="row-inline" style={{ gap: 2 }}>
-                <button type="button" className="wbtn ghost small" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">
-                  ↑
-                </button>
-                <button type="button" className="wbtn ghost small" onClick={() => move(i, 1)} disabled={i === habits.length - 1} aria-label="Move down">
-                  ↓
-                </button>
-                {h.custom && (
-                  <button type="button" className="wbtn ghost small" onClick={() => setEditing(h)}>
-                    Edit
-                  </button>
-                )}
-                <button type="button" className="wbtn danger small" onClick={() => remove(h)}>
-                  Remove
-                </button>
+            <li key={h.id} className={`habit-row${on ? " done" : ""}`}>
+              <span className={`habit-badge tone-${tone}`}>
+                <HabitGlyph title={h.title} index={i} />
               </span>
+              <span className="habit-title">{h.title}</span>
+              {managing ? (
+                <span className="row-inline" style={{ gap: 2 }}>
+                  <button type="button" className="wbtn ghost small" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">
+                    ↑
+                  </button>
+                  <button type="button" className="wbtn ghost small" onClick={() => move(i, 1)} disabled={i === habits.length - 1} aria-label="Move down">
+                    ↓
+                  </button>
+                  {h.custom && (
+                    <button type="button" className="wbtn ghost small" onClick={() => setEditing(h)}>
+                      Rename
+                    </button>
+                  )}
+                  <button type="button" className="wbtn danger small" onClick={() => remove(h)}>
+                    Remove
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className={`wtoggle tone-${tone}`}
+                  role="checkbox"
+                  aria-checked={on}
+                  aria-label={h.title}
+                  onClick={() => toggle(h)}
+                />
+              )}
             </li>
           );
         })}
       </ul>
-      <div className="row-inline" style={{ marginTop: 12, justifyContent: "flex-end" }}>
-        <button type="button" className="wbtn soft small" onClick={() => setAdding(true)}>
-          + Add habit
-        </button>
-      </div>
+      <button type="button" className="add-dashed-btn" onClick={() => setAdding(true)}>
+        + Add habit
+      </button>
 
       {adding && (
         <TextDialog

@@ -26,16 +26,22 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm space-y-4 rounded-[var(--radius)] border border-line bg-surface p-8 shadow-soft"
-      >
-        <div>
-          <h1 className="font-display text-3xl text-fg">Willow</h1>
-          <p className="mt-1 text-sm text-muted">Sign in to your journal.</p>
+    <main className="flex flex-1 items-center justify-center p-4">
+      <form onSubmit={onSubmit} className="card w-full max-w-sm" style={{ padding: "28px 26px", display: "grid", gap: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span className="brand-mark" style={{ width: 36, height: 36, borderRadius: 12 }} aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 20v-7" stroke="#4D8A6B" />
+              <path d="M12 13c0-3.4 2.3-5.6 5.8-5.6 0 3.4-2.3 5.6-5.8 5.6Z" fill="#96D8B8" stroke="#4D8A6B" />
+              <path d="M12 15.5c0-3.1-2.1-5-5.4-5 0 3.1 2.1 5 5.4 5Z" fill="#BFEAD3" stroke="#4D8A6B" />
+            </svg>
+          </span>
+          <div>
+            <h1 style={{ fontSize: 26, lineHeight: 1.1 }}>Willow</h1>
+            <p className="small muted">Sign in</p>
+          </div>
         </div>
-        <label className="block text-sm text-fg">
+        <label style={{ display: "grid", gap: 6, fontSize: 13.5, fontWeight: 500 }}>
           Email
           <input
             type="email"
@@ -43,10 +49,10 @@ export default function LoginPage() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-line bg-surface-2 px-3 py-2 outline-none focus:border-rose"
+            className="winput"
           />
         </label>
-        <label className="block text-sm text-fg">
+        <label style={{ display: "grid", gap: 6, fontSize: 13.5, fontWeight: 500 }}>
           Password
           <input
             type="password"
@@ -54,19 +60,15 @@ export default function LoginPage() {
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-line bg-surface-2 px-3 py-2 outline-none focus:border-rose"
+            className="winput"
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-rose">
+          <p role="alert" className="err">
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-full bg-rose px-4 py-2.5 font-medium text-white transition disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy} className="wbtn primary" style={{ width: "100%", marginTop: 4, minHeight: 44 }}>
           {busy ? "Signing in…" : "Sign in"}
         </button>
       </form>

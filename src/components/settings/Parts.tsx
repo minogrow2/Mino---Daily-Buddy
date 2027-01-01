@@ -123,7 +123,7 @@ export function ScenePicker({ value, inherit, onPick }: { value: string; inherit
   return (
     <div className="scene-grid">
       {inherit !== undefined && tile("", inherit)}
-      {tile("none", "Plain cream")}
+      {tile("none", "Dreamy cloud")}
       {SCENES.map((sc) => tile(sc.key, sc.label, sc.thumb))}
     </div>
   );

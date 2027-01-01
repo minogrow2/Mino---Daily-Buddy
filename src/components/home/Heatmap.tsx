@@ -53,16 +53,13 @@ export function Heatmap({ today, version }: { today: string; version: number }) 
   return (
     <Card
       id="heatmap"
-      eyebrow="Your year at a glance"
-      title="Days I showed up"
+      title={`${active} ${active === 1 ? "day" : "days"} you showed up this ${year}`}
       right={
-        <div className="row-inline" style={{ justifyContent: "space-between" }}>
+        <div className="row-inline" style={{ gap: 4 }}>
           <button type="button" className="wbtn ghost small" aria-label="Previous year" onClick={() => setYear(year - 1)}>
             ‹ {year - 1}
           </button>
-          <strong className="num" style={{ fontSize: 16 }}>
-            {year}
-          </strong>
+          <span className="count-pill">{year}</span>
           <button type="button" className="wbtn ghost small" aria-label="Next year" disabled={year >= thisYear} onClick={() => setYear(year + 1)}>
             {year + 1} ›
           </button>
@@ -95,10 +92,7 @@ export function Heatmap({ today, version }: { today: string; version: number }) 
               })}
             </div>
           </div>
-          <div className="row-inline" style={{ justifyContent: "space-between", marginTop: 10 }}>
-            <span className="small muted">
-              {active} {active === 1 ? "day" : "days"} you showed up this {year}
-            </span>
+          <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 10 }}>
             <span className="legend">
               Less <i style={{ background: "var(--heat-0)" }} /> <i style={{ background: "var(--heat-1)" }} /> <i style={{ background: "var(--heat-2)" }} />{" "}
               <i style={{ background: "var(--heat-3)" }} /> <i style={{ background: "var(--heat-4)" }} /> More

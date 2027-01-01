@@ -68,10 +68,10 @@ export function WillowChat({ ctx }: { ctx: HomeCtx }) {
   }
 
   return (
-    <Card id="chat" eyebrow="Conversation" title="Chat with Willow">
+    <Card id="chat" title="Chat with Willow">
       <ErrorNote error={err} />
-      <div className="chat" aria-live="polite" style={{ maxHeight: 340, overflow: "auto", paddingRight: 4, marginTop: 10 }}>
-        {data.chat.length === 0 && !busy && <p className="muted small">Say hello. Willow can help you plan, reflect, or find something to do outside.</p>}
+      <div className="chat" aria-live="polite" style={{ maxHeight: 340, overflow: "auto", paddingRight: 4, marginTop: 4 }}>
+        {data.chat.length === 0 && !busy && <p className="empty">No messages yet.</p>}
         {data.chat.map((c) =>
           c.role === "note" ? (
             <p key={c.id} className="chat-note">

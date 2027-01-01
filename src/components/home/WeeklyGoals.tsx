@@ -64,73 +64,65 @@ export function WeeklyGoals({ ctx }: { ctx: HomeCtx }) {
   ];
 
   return (
-    <div className="grid two">
-      <div style={{ gridColumn: "1 / -1" }}>
-        <Card
-          id="goal-week"
-          eyebrow={`This week · ${range}`}
-          title="Goal progress"
-          right={
-            <Link className="small" href="/goals">
-              All goals
-            </Link>
-          }
-        >
-          <ErrorNote error={err} />
-          <div className="wk-list">
-            {GOALS.map((g) => {
-              const n = days.filter((d) => loggedOn(g.id, d)).length;
-              return (
-                <div key={g.id} className="wk-goal" style={{ "--tint": GOAL_TINT[g.id] } as CSSProperties}>
-                  <div className="wk-head">
-                    <Link className="wk-name" href={g.id === "trading" ? "/goals/finance-trading" : "/goals"}>
-                      <span className="wk-tint" aria-hidden="true" />
-                      {g.name}
-                    </Link>
-                    <span className="small muted">{n}/7 this week</span>
-                  </div>
-                  <div className="wk-days" role="group" aria-label={`${g.name}, this week`}>
-                    {days.map((d, i) => {
-                      const on = loggedOn(g.id, d);
-                      const label = fmtDay(d, { weekday: "long", month: "short", day: "numeric" });
-                      return (
-                        <button
-                          key={d}
-                          type="button"
-                          className={`wk-day${on ? " on" : ""}${d === today ? " today" : ""}`}
-                          aria-pressed={on}
-                          aria-label={`${label}: ${on ? "logged" : "not logged"}`}
-                          disabled={d > today}
-                          onClick={() => toggle(g.id, d)}
-                        >
-                          <span className="wk-dow" aria-hidden="true">
-                            {DOW[i]}
-                          </span>
-                          <span className="wk-circle" aria-hidden="true">
-                            {on ? "♥" : ""}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
+    <Card
+      id="goal-week"
+      title="Goal progress · This week"
+      right={
+        <div className="row-inline" style={{ gap: 6 }}>
+          <span className="count-pill">{range}</span>
+          <Link className="wbtn ghost small" href="/goals">
+            All goals
+          </Link>
+        </div>
+      }
+    >
+      <ErrorNote error={err} />
+      <div className="wk-pill-list">
+        {GOALS.map((g) => {
+          const n = days.filter((d) => loggedOn(g.id, d)).length;
+          const href = g.id === "trading" ? "/goals/finance-trading" : `/goals/${g.id}`;
+          return (
+            <div key={g.id} className="wk-pill-row" style={{ "--tint": GOAL_TINT[g.id] } as CSSProperties}>
+              <div className="wk-head">
+                <Link className="wk-name" href={href}>
+                  <span className="wk-tint" aria-hidden="true" />
+                  <span>{g.name}</span>
+                </Link>
+                <span className="small muted num">{n}/7</span>
+              </div>
+              <div className="wk-pill-days" role="group" aria-label={`${g.name}, this week`}>
+                {days.map((d, i) => {
+                  const on = loggedOn(g.id, d);
+                  const label = fmtDay(d, { weekday: "long", month: "short", day: "numeric" });
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      className={`wk-pill${on ? " on" : ""}${d === today ? " today" : ""}`}
+                      aria-pressed={on}
+                      aria-label={`${label}: ${on ? "logged" : "not logged"}`}
+                      disabled={d > today}
+                      onClick={() => toggle(g.id, d)}
+                    >
+                      {DOW[i]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      <Card eyebrow="This week" title="Life balance">
-        <div className="stats" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
-          {balance.map((b) => (
-            <div key={b.label} className="stat">
-              <div className="small muted">{b.label}</div>
-              <div className="v">{b.v.count}</div>
-              <div className="small muted">{hm(b.v.minutes)}</div>
-            </div>
-          ))}
-        </div>
-      </Card>
-    </div>
+      <div className="balance-row" aria-label="Life balance this week">
+        {balance.map((b) => (
+          <div key={b.label} className="stat">
+            <div className="small muted">{b.label}</div>
+            <div className="v">{b.v.count}</div>
+            <div className="small muted">{hm(b.v.minutes)}</div>
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }

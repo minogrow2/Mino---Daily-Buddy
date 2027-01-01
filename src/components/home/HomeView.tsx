@@ -57,14 +57,18 @@ export function HomeView() {
   const shown = month ?? data.today.slice(0, 7);
   return (
     <div className="grid home">
-      <Hero today={data.today} name={data.name} />
-      <MoodCard ctx={ctx} />
+      <div className="home-top">
+        <Hero today={data.today} name={data.name} />
+        <MoodCard ctx={ctx} />
+      </div>
       <div className="grid two">
         <Checklist ctx={ctx} />
         <Priorities ctx={ctx} />
       </div>
-      <Heatmap today={data.today} version={version} />
-      <WeeklyGoals ctx={ctx} />
+      <div className="home-progress">
+        <WeeklyGoals ctx={ctx} />
+        <Heatmap today={data.today} version={version} />
+      </div>
       <div className="grid two">
         <MonthPreview ctx={ctx} month={shown} setMonth={setMonth} />
         <QuickJournal ctx={ctx} onSaved={() => setVersion((v) => v + 1)} />
@@ -73,9 +77,9 @@ export function HomeView() {
         <WillowChat ctx={ctx} />
         <div className="grid">
           <Reflection ctx={ctx} />
+          <Suggestions ctx={ctx} />
         </div>
       </div>
-      <Suggestions ctx={ctx} />
     </div>
   );
 }

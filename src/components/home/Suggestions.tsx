@@ -6,7 +6,7 @@ import type { HomeCtx } from "./context";
 export function Suggestions({ ctx }: { ctx: HomeCtx }) {
   const tips = minoTips(ctx.data);
   return (
-    <Card id="suggestions" eyebrow="For today" title="Willow’s suggestions">
+    <Card id="suggestions" title="Willow’s suggestions">
       <ul className="list" style={{ listStyle: "none", padding: 0, margin: 0 }}>
         {tips.map((tip) => (
           <li key={tip} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>

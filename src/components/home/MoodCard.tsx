@@ -94,88 +94,107 @@ export function MoodCard({ ctx }: { ctx: HomeCtx }) {
   };
 
   const note = mood ? MOOD_NOTES[mood] : undefined;
+  const moodTones = ["butter", "mint", "lavender", "blush", "sky", "sky", "blush", "lavender", "butter"] as const;
+  const meTones = ["sky", "lavender", "mint", "blush", "butter", "mint"] as const;
 
   return (
-    <Card id="mood-card" eyebrow="Today" title="How are you feeling?">
+    <Card id="mood-card" title="How are you feeling today?">
       <ErrorNote error={err} />
-      <div className="moods" role="group" aria-label="Choose a mood">
-        {MOODS.map((m) => (
-          <button key={m.key} type="button" className="mood-btn" aria-pressed={mood === m.key} onClick={() => pick(m.key)}>
-            <span className="e">
+      <div className="mood-pills" role="group" aria-label="Choose a mood">
+        {MOODS.map((m, idx) => (
+          <button
+            key={m.key}
+            type="button"
+            className={`mood-pill tone-${moodTones[idx % moodTones.length]}`}
+            aria-pressed={mood === m.key}
+            onClick={() => pick(m.key)}
+          >
+            <span className="mood-pill-ico" aria-hidden="true">
               <Icon body={m.icon} className="mi" />
             </span>
-            <span>{m.label}</span>
+            <span className="mood-pill-txt">{m.label}</span>
           </button>
         ))}
       </div>
-      {note && <p className="small" style={{ marginTop: 10 }}>{note}</p>}
-
-      <div style={{ marginTop: 14 }}>
-        <MoodExplain
-          day={today}
-          html={row?.html ?? ""}
-          onSaved={(h) => edit((d) => ({ ...d, moods: d.moods.map((m) => (m.day === today ? { ...m, html: h } : m)) }))}
-        />
-      </div>
-
-      <div className="row-inline" style={{ marginTop: 12 }}>
-        <label className="wbtn soft small photo-add">
-          + Add photo
-          <input
-            className="sr-only"
-            type="file"
-            accept="image/*"
-            multiple
-            disabled={busy}
-            onChange={(e) => {
-              const files = Array.from(e.target.files ?? []);
-              e.target.value = "";
-              void addPhotos(files);
-            }}
-          />
-        </label>
-      </div>
-      {photos.length > 0 && (
-        <div className="photo-grid">
-          {photos.map((p) => (
-            <figure key={p.media_id} className="photo">
-              {urls[p.media_id] && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={urls[p.media_id]} alt="Photo from this day" loading="lazy" />
-              )}
-              <figcaption>
-                <button type="button" className="wbtn ghost small" onClick={() => removePhoto(p.media_id)}>
-                  Remove photo
-                </button>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
+      {note && (
+        <p className="small muted" style={{ marginTop: 10 }}>
+          {note}
+        </p>
       )}
 
       <div className="me-time">
         <div className="row-inline" style={{ justifyContent: "space-between" }}>
-          <p className="eyebrow">Me time</p>
-          <p className="small muted">
-            {tickedCount} of {ME_TIME.length}
-          </p>
+          <p className="eyebrow">Me Time</p>
+          <span className="count-pill">
+            {tickedCount} / {ME_TIME.length}
+          </span>
         </div>
-        <div className="me-grid" role="group" aria-label="Me time for today">
-          {ME_TIME.map((m) => {
+        <div className="me-toggle-grid" role="group" aria-label="Me time for today">
+          {ME_TIME.map((m, idx) => {
             const on = ticked(m.key);
+            const tone = meTones[idx % meTones.length];
             return (
-              <button key={m.key} type="button" aria-pressed={on} className={`me-chip${on ? " on" : ""}`} onClick={() => toggleMe(m.key)}>
-                <span className="me-ico">
+              <button
+                key={m.key}
+                type="button"
+                aria-pressed={on}
+                className={`me-toggle-card tone-${tone}${on ? " on" : ""}`}
+                onClick={() => toggleMe(m.key)}
+              >
+                <span className="me-ico" aria-hidden="true">
                   <Icon body={m.icon} className="mi" />
                 </span>
-                <span>{m.label}</span>
-                <span className="me-tick" aria-hidden>
-                  ✓
+                <span className="me-toggle-label">{m.label}</span>
+                <span className="me-mini-sw" aria-hidden="true">
+                  <span>{on ? "ON" : "OFF"}</span>
+                  <span className="me-mini-knob" />
                 </span>
               </button>
             );
           })}
         </div>
+      </div>
+
+      <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--line)" }}>
+        <MoodExplain
+          day={today}
+          html={row?.html ?? ""}
+          onSaved={(h) => edit((d) => ({ ...d, moods: d.moods.map((m) => (m.day === today ? { ...m, html: h } : m)) }))}
+        />
+        <div className="row-inline" style={{ marginTop: 10 }}>
+          <label className="wbtn soft small photo-add">
+            + Add photo
+            <input
+              className="sr-only"
+              type="file"
+              accept="image/*"
+              multiple
+              disabled={busy}
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = "";
+                void addPhotos(files);
+              }}
+            />
+          </label>
+        </div>
+        {photos.length > 0 && (
+          <div className="photo-grid">
+            {photos.map((p) => (
+              <figure key={p.media_id} className="photo">
+                {urls[p.media_id] && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={urls[p.media_id]} alt="Photo from this day" loading="lazy" />
+                )}
+                <figcaption>
+                  <button type="button" className="wbtn ghost small" onClick={() => removePhoto(p.media_id)}>
+                    Remove
+                  </button>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
       </div>
       {dialog}
     </Card>

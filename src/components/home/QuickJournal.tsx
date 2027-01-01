@@ -42,25 +42,30 @@ export function QuickJournal({ ctx, onSaved }: { ctx: HomeCtx; onSaved: () => vo
   }
 
   return (
-    <Card id="quick-journal" eyebrow="Today" title="Quick journal">
+    <Card
+      id="quick-journal"
+      title="Quick journal"
+      right={
+        <Link className="wbtn ghost small" href="/journal">
+          Open journal
+        </Link>
+      }
+    >
       <ErrorNote error={err} />
       <DraftNote show={draft.restored} onDiscard={draft.reset} />
       <MiniEditor
         key={draft.round}
         html={html}
         label="Quick journal entry"
-        placeholder="Something about your day…"
+        placeholder="Thoughts for today…"
         checklist
         onChange={(v) => {
           draft.set("html", v);
           setSaved(false);
         }}
       />
-      <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 10 }}>
-        {saved && <span className="small muted">Saved to your journal.</span>}
-        <Link className="wbtn ghost small" href="/journal">
-          Open journal
-        </Link>
+      <div className="row-inline" style={{ justifyContent: "flex-end", marginTop: 12 }}>
+        {saved && <span className="small muted">Saved.</span>}
         <button type="button" className="wbtn primary small" onClick={save} disabled={busy}>
           {busy ? "Saving…" : "Save entry"}
         </button>

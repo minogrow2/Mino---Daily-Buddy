@@ -34,7 +34,6 @@ export function MonthPreview({ ctx, month, setMonth }: { ctx: HomeCtx; month: st
   return (
     <Card
       id="month-preview"
-      eyebrow="Month"
       title={fmtMonth(first)}
       right={
         <div className="row-inline" style={{ gap: 4 }}>
