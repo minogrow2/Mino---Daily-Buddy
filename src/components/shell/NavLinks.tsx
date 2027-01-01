@@ -96,23 +96,24 @@ export const ICONS = {
   ),
 };
 
-type Item = { href: string; label: string; short?: string; icon: keyof typeof ICONS };
+type Tone = "lavender" | "mint" | "sky" | "blush" | "butter";
+type Item = { href: string; label: string; short?: string; icon: keyof typeof ICONS; tone: Tone };
 
-/** Every section, in the same order as the legacy menu. */
+/** Every section, in the same order as the legacy menu, with cute pastel icon tones. */
 export const NAV: Item[] = [
-  { href: "/", label: "Home", icon: "home" },
-  { href: "/goals", label: "My Goals", short: "Goals", icon: "goals" },
-  { href: "/calendar", label: "Calendar", icon: "calendar" },
-  { href: "/history", label: "History", icon: "history" },
-  { href: "/analytics", label: "Analytics", icon: "analytics" },
-  { href: "/journal", label: "Journal", icon: "journal" },
-  { href: "/mood", label: "Mood", icon: "mood" },
-  { href: "/metime", label: "Me Time", icon: "metime" },
-  { href: "/savings", label: "Savings", icon: "savings" },
-  { href: "/screen", label: "Screen Time", icon: "screen" },
-  { href: "/techlab", label: "Tech Lab", icon: "techlab" },
-  { href: "/library", label: "Library", icon: "library" },
-  { href: "/settings", label: "Settings", icon: "settings" },
+  { href: "/", label: "Home", icon: "home", tone: "lavender" },
+  { href: "/goals", label: "My Goals", short: "Goals", icon: "goals", tone: "mint" },
+  { href: "/calendar", label: "Calendar", icon: "calendar", tone: "sky" },
+  { href: "/history", label: "History", icon: "history", tone: "butter" },
+  { href: "/analytics", label: "Analytics", icon: "analytics", tone: "lavender" },
+  { href: "/journal", label: "Journal", icon: "journal", tone: "blush" },
+  { href: "/mood", label: "Mood", icon: "mood", tone: "butter" },
+  { href: "/metime", label: "Me Time", icon: "metime", tone: "blush" },
+  { href: "/savings", label: "Savings", icon: "savings", tone: "mint" },
+  { href: "/screen", label: "Screen Time", icon: "screen", tone: "sky" },
+  { href: "/techlab", label: "Tech Lab", icon: "techlab", tone: "lavender" },
+  { href: "/library", label: "Library", icon: "library", tone: "butter" },
+  { href: "/settings", label: "Settings", icon: "settings", tone: "sky" },
 ];
 
 /** The four shortcuts on the phone bar, as in the legacy app. */
@@ -126,7 +127,7 @@ export function NavList({ variant, path }: { variant: "side" | "bottom"; path: s
     <>
       {items.map((n) => (
         <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={variant === "side" ? "side-link" : "nav-btn"}>
-          <span className={variant === "side" ? "inline-flex" : "ico"}>{ICONS[n.icon]}</span>
+          <span className={variant === "side" ? `side-ico tone-${n.tone}` : "ico"}>{ICONS[n.icon]}</span>
           {variant === "side" ? n.label : (n.short ?? n.label)}
         </Link>
       ))}

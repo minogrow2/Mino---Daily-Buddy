@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Card } from "@/components/ui/Card";
 import { ErrorNote } from "@/components/ui/Modal";
+import { PageBuddy } from "@/components/ui/PageBuddy";
 import { addDays, daysInMonth, fmtDay, fmtMonth, shiftMonth, todayYMD, weekday } from "@/lib/dates";
 import { scoreFn } from "@/lib/willow/heat";
 import { level, weekStart } from "@/lib/willow/logic";
@@ -227,10 +228,13 @@ export function CalendarView() {
 
   return (
     <div className="grid cal-page">
-      <div className="page-head-bar">
-        <div>
-          <div className="eyebrow">Activity &amp; daily archive</div>
-          <h1>Calendar</h1>
+      <div className="card page-hero-card tone-sky-blush">
+        <div className="page-hero-left">
+          <PageBuddy kind="calendar" />
+          <div>
+            <div className="eyebrow">Activity &amp; daily archive</div>
+            <h1>Calendar</h1>
+          </div>
         </div>
         <div className="row-inline" style={{ gap: 8 }}>
           {selected !== today && (

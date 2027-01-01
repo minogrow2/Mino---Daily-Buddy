@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ScrapBook, ScrapPage } from "@/components/mood/ScrapPage";
 import { ErrorNote } from "@/components/ui/Modal";
+import { PageBuddy } from "@/components/ui/PageBuddy";
 import { fmtDay } from "@/lib/dates";
 import { moodOf } from "@/lib/willow/constants";
 import { buildMaps, loadHistoryIndex, type HistoryIndex } from "@/lib/willow/history";
@@ -91,18 +92,23 @@ export function HistoryView() {
 
   return (
     <div className="grid hist-page">
-      <div className="page-head-bar">
-        <div>
-          <div className="eyebrow">Daily archive</div>
-          <h1>History</h1>
+      <div className="card page-hero-card tone-lavender-butter">
+        <div className="page-hero-left">
+          <PageBuddy kind="history" />
+          <div>
+            <div className="eyebrow">Daily archive</div>
+            <h1>History</h1>
+          </div>
         </div>
-        <span className="count-pill">{count}</span>
+        <span className="count-pill tone-blush" style={{ minHeight: 30, padding: "4px 13px", fontSize: 13 }}>
+          {count}
+        </span>
       </div>
 
       <ErrorNote error={err} />
 
       <form
-        className="card hist-search-card"
+        className="card hist-search-card cal-tint-sky"
         onSubmit={(e) => {
           e.preventDefault();
           setQ(draft.trim());
@@ -146,7 +152,7 @@ export function HistoryView() {
         <div className="hist-filter-row" role="group" aria-label="Filter history">
           <button
             type="button"
-            className={`seg-chip${filter === "all" ? " on" : ""}`}
+            className={`seg-chip tone-lavender${filter === "all" ? " on" : ""}`}
             aria-pressed={filter === "all"}
             onClick={() => {
               setFilter("all");
@@ -157,7 +163,7 @@ export function HistoryView() {
           </button>
           <button
             type="button"
-            className={`seg-chip${filter === "pinned" ? " on" : ""}`}
+            className={`seg-chip tone-blush${filter === "pinned" ? " on" : ""}`}
             aria-pressed={filter === "pinned"}
             onClick={() => {
               setFilter("pinned");
@@ -168,7 +174,7 @@ export function HistoryView() {
           </button>
           <button
             type="button"
-            className={`seg-chip${filter === "photos" ? " on" : ""}`}
+            className={`seg-chip tone-butter${filter === "photos" ? " on" : ""}`}
             aria-pressed={filter === "photos"}
             onClick={() => {
               setFilter("photos");

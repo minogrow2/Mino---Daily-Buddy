@@ -1,0 +1,109 @@
+"use client";
+
+/** Small, dreamy pastel SVG buddies for page headers (matching Home's Willow cloud-cat aesthetic). */
+export function PageBuddy({ kind }: { kind: "calendar" | "history" | "mood" }) {
+  if (kind === "calendar") {
+    return (
+      <span className="page-buddy tone-sky" aria-hidden="true">
+        <svg viewBox="0 0 84 84" width="54" height="54" fill="none">
+          <defs>
+            <linearGradient id="pbCalBody" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#EAF2FF" />
+            </linearGradient>
+            <linearGradient id="pbCalTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FFB8D0" />
+              <stop offset="100%" stopColor="#C4B5FD" />
+            </linearGradient>
+          </defs>
+          {/* Floating sparkles */}
+          <path d="M13 18l1.6 3.6 3.6 1.6-3.6 1.6L13 28.4l-1.6-3.6-3.6-1.6 3.6-1.6Z" fill="#FAD46B" />
+          <circle cx="72" cy="18" r="3.2" fill="#95E0BE" />
+          <circle cx="75" cy="64" r="2.6" fill="#F8A8C4" />
+          {/* Cute pastel calendar buddy body */}
+          <rect x="16" y="20" width="52" height="48" rx="16" fill="url(#pbCalBody)" stroke="#FFFFFF" strokeWidth="3" />
+          <path d="M16 34a14 14 0 0 1 14-14h24a14 14 0 0 1 14 14v3H16v-3Z" fill="url(#pbCalTop)" />
+          {/* Calendar rings */}
+          <rect x="28" y="13" width="6.5" height="13" rx="3.2" fill="#FFFDF6" stroke="#C4B5FD" strokeWidth="2" />
+          <rect x="49.5" y="13" width="6.5" height="13" rx="3.2" fill="#FFFDF6" stroke="#F8A8C4" strokeWidth="2" />
+          {/* Kawaii face */}
+          <circle cx="33" cy="49" r="3" fill="#3B3252" />
+          <circle cx="34" cy="48" r="1" fill="#FFFFFF" />
+          <circle cx="51" cy="49" r="3" fill="#3B3252" />
+          <circle cx="52" cy="48" r="1" fill="#FFFFFF" />
+          <ellipse cx="26.5" cy="53.5" rx="4.2" ry="2.4" fill="#F8A8C4" opacity="0.65" />
+          <ellipse cx="57.5" cy="53.5" rx="4.2" ry="2.4" fill="#F8A8C4" opacity="0.65" />
+          <path d="M38.5 53c1.8 2.4 5.2 2.4 7 0" stroke="#3B3252" strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+      </span>
+    );
+  }
+
+  if (kind === "history") {
+    return (
+      <span className="page-buddy tone-lavender" aria-hidden="true">
+        <svg viewBox="0 0 84 84" width="54" height="54" fill="none">
+          <defs>
+            <linearGradient id="pbBook" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#E6DCFF" />
+              <stop offset="100%" stopColor="#FFD8E8" />
+            </linearGradient>
+            <linearGradient id="pbPage" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#FFF7E4" />
+            </linearGradient>
+          </defs>
+          {/* Floating stars */}
+          <path d="M70 14l1.5 3.4 3.4 1.5-3.4 1.5L70 23.8l-1.5-3.4-3.4-1.5 3.4-1.5Z" fill="#FAD46B" />
+          <circle cx="14" cy="24" r="3" fill="#9BC8FB" />
+          {/* Cute pastel diary / keepsake book buddy */}
+          <rect x="18" y="18" width="48" height="50" rx="14" fill="url(#pbBook)" stroke="#FFFFFF" strokeWidth="3" />
+          <rect x="26" y="23" width="35" height="40" rx="10" fill="url(#pbPage)" />
+          {/* Bookmark ribbon */}
+          <path d="M47 18h8v14l-4-3.2L47 32V18Z" fill="#95E0BE" />
+          {/* Cute face */}
+          <circle cx="37" cy="45" r="2.8" fill="#3B3252" />
+          <circle cx="38" cy="44" r="1" fill="#FFFFFF" />
+          <circle cx="51" cy="45" r="2.8" fill="#3B3252" />
+          <circle cx="52" cy="44" r="1" fill="#FFFFFF" />
+          <ellipse cx="32" cy="49.5" rx="3.8" ry="2.2" fill="#F8A8C4" opacity="0.65" />
+          <ellipse cx="56" cy="49.5" rx="3.8" ry="2.2" fill="#F8A8C4" opacity="0.65" />
+          <path d="M41 49c1.6 2.1 4.4 2.1 6 0" stroke="#3B3252" strokeWidth="2.1" strokeLinecap="round" />
+        </svg>
+      </span>
+    );
+  }
+
+  return (
+    <span className="page-buddy tone-blush" aria-hidden="true">
+      <svg viewBox="0 0 84 84" width="54" height="54" fill="none">
+        <defs>
+          <linearGradient id="pbMood" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FFF6CE" />
+            <stop offset="55%" stopColor="#FFDCEB" />
+            <stop offset="100%" stopColor="#DDD2FF" />
+          </linearGradient>
+        </defs>
+        {/* Sparkles & little heart */}
+        <path d="M14 20l1.6 3.5 3.5 1.6-3.5 1.6L14 30.2l-1.6-3.5-3.5-1.6 3.5-1.6Z" fill="#9BC8FB" />
+        <path d="M68 20c0-2 2.2-3.2 3.8-1.6 1.6-1.6 3.8-.4 3.8 1.6 0 2.6-3.8 5-3.8 5S68 22.6 68 20Z" fill="#F48BB0" />
+        {/* Fluffy pastel cloud-heart buddy */}
+        <path
+          d="M24 62h36c9.5 0 15-6.2 15-14.5 0-7.4-5.4-13.2-12.5-14C60.5 23.2 52 17 42 17c-10.2 0-18.5 6.8-20.4 16.5C14.8 34.4 9.5 40.2 9.5 47.5 9.5 55.8 15 62 24 62Z"
+          fill="url(#pbMood)"
+          stroke="#FFFFFF"
+          strokeWidth="3"
+        />
+        {/* Cute sprout leaf on top */}
+        <path d="M42 17v-5" stroke="#5E9E7E" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M42 13c0-3.5 2.8-5.5 6.5-5.5 0 3.5-2.8 5.5-6.5 5.5Z" fill="#9BE3BF" stroke="#5E9E7E" strokeWidth="1.6" />
+        {/* Happy sleepy eyes & blush */}
+        <path d="M29 44c1.6-2.8 5.4-2.8 7 0" stroke="#3B3252" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M48 44c1.6-2.8 5.4-2.8 7 0" stroke="#3B3252" strokeWidth="2.4" strokeLinecap="round" />
+        <ellipse cx="26" cy="49.5" rx="4.5" ry="2.5" fill="#F48BB0" opacity="0.65" />
+        <ellipse cx="58" cy="49.5" rx="4.5" ry="2.5" fill="#F48BB0" opacity="0.65" />
+        <path d="M38.5 49c1.8 2.5 5.2 2.5 7 0" stroke="#3B3252" strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+    </span>
+  );
+}

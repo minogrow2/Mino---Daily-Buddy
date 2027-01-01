@@ -182,10 +182,19 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
       </div>
 
       <div className="cal-day-bento">
-        <section className="card cal-span-7 cal-glow-blush">
+        <section className="card cal-span-7 cal-tint-blush">
           <div className="card-head">
-            <h2>Mood &amp; note</h2>
-            {mood && <span className="count-pill">{MOODS.find((m) => m.key === mood)?.label}</span>}
+            <h2 className="card-title-row">
+              <span className="card-ico tone-blush" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8.5 14a4 4 0 0 0 7 0" />
+                  <path d="M9 9.5h.01M15 9.5h.01" />
+                </svg>
+              </span>
+              Mood &amp; note
+            </h2>
+            {mood && <span className="count-pill tone-blush">{MOODS.find((m) => m.key === mood)?.label}</span>}
           </div>
           <div className="mood-pills" role="group" aria-label="Mood for this day">
             {MOODS.map((m, idx) => (
@@ -213,9 +222,18 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
           </div>
         </section>
 
-        <section className="card cal-span-5 cal-glow-butter">
+        <section className="card cal-span-5 cal-tint-butter">
           <div className="card-head">
-            <h2>Photos</h2>
+            <h2 className="card-title-row">
+              <span className="card-ico tone-butter" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="6" width="18" height="14" rx="3" />
+                  <circle cx="12" cy="13" r="3.2" />
+                  <path d="M8.5 6 10 4h4l1.5 2" />
+                </svg>
+              </span>
+              Photos
+            </h2>
             <label className="wbtn soft small photo-add" style={{ minHeight: 30, padding: "4px 12px", fontSize: 12.5 }}>
               + Add photo
               <input
@@ -235,6 +253,7 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
             <div className="photo-grid day-photos">
               {photos.map((p) => (
                 <figure key={p.media_id} className="photo">
+                  <span className="photo-tape" aria-hidden="true" />
                   {urls[p.media_id] && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={urls[p.media_id]} alt="Photo from this day" loading="lazy" />
@@ -254,19 +273,30 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
           )}
         </section>
 
-        <section className="card cal-span-4 cal-glow-mint">
+        <section className="card cal-span-4 cal-tint-mint">
           <div className="card-head">
-            <h2>Daily habits</h2>
-            <span className="count-pill">
+            <h2 className="card-title-row">
+              <span className="card-ico tone-mint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 20v-7" />
+                  <path d="M12 13c0-3.2 2.2-5.2 5.5-5.2 0 3.2-2.2 5.2-5.5 5.2Z" />
+                  <path d="M12 15.5c0-3-2-4.8-5.2-4.8 0 3 2 4.8 5.2 4.8Z" />
+                </svg>
+              </span>
+              Daily habits
+            </h2>
+            <span className="count-pill tone-mint">
               {doneHabits} / {core.length}
             </span>
           </div>
           {core.length > 0 ? (
             <ul className="habit-list" style={{ marginBottom: 0 }}>
-              {core.map((h) => {
+              {core.map((h, idx) => {
                 const on = checked.has(h.id);
+                const tone = MOOD_TONES[idx % MOOD_TONES.length];
                 return (
                   <li key={h.id} className={`habit-row${on ? " done" : ""}`}>
+                    <span className={`habit-dot tone-${tone}`} aria-hidden="true" />
                     <span className="habit-title">{h.title}</span>
                     <button
                       className="wtoggle"
@@ -285,9 +315,17 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
           )}
         </section>
 
-        <section className="card cal-span-4 cal-glow-lavender">
+        <section className="card cal-span-4 cal-tint-lavender">
           <div className="card-head">
-            <h2>Me time</h2>
+            <h2 className="card-title-row">
+              <span className="card-ico tone-lavender" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+                </svg>
+              </span>
+              Me time
+            </h2>
             <span className="count-pill">
               {ME_TIME.filter((m) => ticked(m.key)).length} / {ME_TIME.length}
             </span>
@@ -318,10 +356,18 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
           </div>
         </section>
 
-        <section className="card cal-span-4 cal-glow-sky">
+        <section className="card cal-span-4 cal-tint-sky">
           <div className="card-head">
-            <h2>Tasks</h2>
-            <span className="count-pill">
+            <h2 className="card-title-row">
+              <span className="card-ico tone-sky" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 11l3 3L20 6" />
+                  <path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" />
+                </svg>
+              </span>
+              Tasks
+            </h2>
+            <span className="count-pill tone-sky">
               {data.tasks.filter((t) => t.done).length} / {data.tasks.length}
             </span>
           </div>
@@ -341,9 +387,16 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
           )}
         </section>
 
-        <section className="card cal-span-4">
+        <section className="card cal-span-4 cal-tint-butter">
           <div className="card-head">
-            <h2>Activities</h2>
+            <h2 className="card-title-row">
+              <span className="card-ico tone-butter" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2Z" />
+                </svg>
+              </span>
+              Activities
+            </h2>
             <button type="button" className="wbtn soft small" style={{ minHeight: 28, padding: "3px 10px", fontSize: 12 }} onClick={() => setDialog({ kind: "activity", row: null })}>
               + Log
             </button>
@@ -374,9 +427,16 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
           )}
         </section>
 
-        <section className="card cal-span-4">
+        <section className="card cal-span-4 cal-tint-blush">
           <div className="card-head">
-            <h2>Journal</h2>
+            <h2 className="card-title-row">
+              <span className="card-ico tone-blush" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z" />
+                </svg>
+              </span>
+              Journal
+            </h2>
             <button type="button" className="wbtn sky small" style={{ minHeight: 28, padding: "3px 10px", fontSize: 12 }} onClick={() => setDialog({ kind: "journal", entry: null })}>
               + Entry
             </button>
@@ -400,9 +460,17 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
           )}
         </section>
 
-        <section className="card cal-span-4">
+        <section className="card cal-span-4 cal-tint-lavender">
           <div className="card-head">
-            <h2>Screen time</h2>
+            <h2 className="card-title-row">
+              <span className="card-ico tone-lavender" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+                  <path d="M11 18.5h2" />
+                </svg>
+              </span>
+              Screen time
+            </h2>
           </div>
           <ScreenTimeNote day={day} />
         </section>

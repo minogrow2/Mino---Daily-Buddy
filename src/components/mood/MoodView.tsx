@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { ErrorNote } from "@/components/ui/Modal";
+import { PageBuddy } from "@/components/ui/PageBuddy";
 import { addDays, daysInMonth, fmtDay, fmtMonth, monthStartOf, todayYMD, weekday } from "@/lib/dates";
 import { moodOf, MOODS } from "@/lib/willow/constants";
 import { hm, pct } from "@/lib/willow/logic";
@@ -182,10 +183,13 @@ export function MoodView() {
 
   return (
     <div className="grid mood-page">
-      <div className="page-head-bar">
-        <div>
-          <div className="eyebrow">Mood &amp; memories</div>
-          <h1>Mood</h1>
+      <div className="card page-hero-card tone-blush-butter">
+        <div className="page-hero-left">
+          <PageBuddy kind="mood" />
+          <div>
+            <div className="eyebrow">Mood &amp; memories</div>
+            <h1>Mood</h1>
+          </div>
         </div>
         <div className="mood-date-nav">
           <button type="button" className="wbtn ghost small" style={{ padding: "2px 8px", minHeight: 30 }} aria-label="Previous day" onClick={() => stepDay(-1)}>
@@ -233,7 +237,7 @@ export function MoodView() {
           className="cal-span-7"
         />
 
-        <Card title="Last 30 days" right={<span className="count-pill">{logged30} logged</span>} className="cal-span-5 cal-glow-lavender">
+        <Card title="Last 30 days" right={<span className="count-pill">{logged30} logged</span>} className="cal-span-5 cal-tint-lavender">
           <div className="mood-dist-list">
             {dist.map((x) => (
               <div key={x.key} className="mood-dist-row">
@@ -250,11 +254,11 @@ export function MoodView() {
           </div>
         </Card>
 
-        <Card title="Mood calendar" right={<span className="count-pill">{fmtMonth(cur)}</span>} className="cal-span-5 cal-glow-sky">
+        <Card title="Mood calendar" right={<span className="count-pill tone-sky">{fmtMonth(cur)}</span>} className="cal-span-5 cal-tint-sky">
           <div className="month-grid mood-cal mood-cal-grid">{cells}</div>
         </Card>
 
-        <Card title="Patterns next to routines" right={<span className="count-pill">30 days</span>} className="cal-span-7 cal-glow-mint">
+        <Card title="Patterns next to routines" right={<span className="count-pill tone-mint">30 days</span>} className="cal-span-7 cal-tint-mint">
           {routines.length ? (
             <div className="table-scroll">
               <table className="simple">
@@ -278,7 +282,7 @@ export function MoodView() {
                         </span>
                       </td>
                       <td className="num">
-                        <span className="count-pill">{r.n}</span>
+                        <span className={`count-pill tone-${r.tone}`}>{r.n}</span>
                       </td>
                       <td className="num">{r.avgHab}</td>
                       <td className="num">{r.avgScr != null ? hm(r.avgScr) : "—"}</td>
@@ -293,7 +297,7 @@ export function MoodView() {
         </Card>
       </div>
 
-      <Card title="Scrapbook" right={<span className="count-pill">{logged.length} memories</span>} className="cal-glow-butter">
+      <Card title="Scrapbook" right={<span className="count-pill tone-butter">{logged.length} memories</span>} className="cal-tint-butter">
         <ScrapBook
           pinned={parts.pinned}
           shown={parts.shown}

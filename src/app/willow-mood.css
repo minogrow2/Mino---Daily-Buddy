@@ -67,20 +67,24 @@
   .mood-dist-ico.tone-lavender { background: var(--pastel-lavender-soft); color: var(--pastel-lavender-ink); }
   .mood-dist-ico.tone-mint { background: var(--pastel-mint-soft); color: var(--pastel-mint-ink); }
 
-  .mood-bar { height: 10px; }
-  .mood-bar.tone-sky > span { background: linear-gradient(90deg, #9ACAFD, #6AA7F2); }
-  .mood-bar.tone-blush > span { background: linear-gradient(90deg, #F8B0C5, #E67D9E); }
-  .mood-bar.tone-butter > span { background: linear-gradient(90deg, #FCE082, #E6B43E); }
-  .mood-bar.tone-lavender > span { background: linear-gradient(90deg, #C7B9FC, #9682EC); }
-  .mood-bar.tone-mint > span { background: linear-gradient(90deg, #97E5BF, #5CC494); }
+  .mood-bar { height: 11px; background: rgba(255, 255, 255, 0.72); }
+  :root[data-theme="dark"] .mood-bar { background: var(--well-bg); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .mood-bar { background: var(--well-bg); }
+  }
+  .mood-bar.tone-sky > span { background: linear-gradient(90deg, #9ACAFD, #66A3F5); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.65); }
+  .mood-bar.tone-blush > span { background: linear-gradient(90deg, #FBAAC4, #E8749A); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.65); }
+  .mood-bar.tone-butter > span { background: linear-gradient(90deg, #FDE17E, #EAB132); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.65); }
+  .mood-bar.tone-lavender > span { background: linear-gradient(90deg, #C9B9FF, #947BEE); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.65); }
+  .mood-bar.tone-mint > span { background: linear-gradient(90deg, #92E8BF, #54C28E); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.65); }
 
   /* Clickable Pastel 3D Mood Calendar */
   .mood-cal-grid { gap: 6px; }
   .mood-cal-day {
     position: relative;
-    border: 1.5px solid var(--bubble-edge) !important;
-    border-radius: 13px !important;
-    background: var(--well-bg) !important;
+    border: 2px solid rgba(255, 255, 255, 0.96) !important;
+    border-radius: 14px !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F1F6FF 100%) !important;
     box-shadow: var(--pill-shadow);
     display: flex !important;
     flex-direction: column;
@@ -91,12 +95,16 @@
     cursor: pointer;
     transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
   }
+  :root[data-theme="dark"] .mood-cal-day { background: var(--well-bg) !important; border-color: var(--bubble-edge) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .mood-cal-day { background: var(--well-bg) !important; border-color: var(--bubble-edge) !important; }
+  }
   .mood-cal-day:disabled { opacity: 0.42; cursor: default; transform: none !important; }
-  .mood-cal-day.has-mood.tone-sky { background: linear-gradient(180deg, #EAF3FF 0%, var(--pastel-sky-soft) 100%) !important; color: var(--pastel-sky-ink); }
-  .mood-cal-day.has-mood.tone-blush { background: linear-gradient(180deg, #FFEDF3 0%, var(--pastel-blush-soft) 100%) !important; color: var(--pastel-blush-ink); }
-  .mood-cal-day.has-mood.tone-butter { background: linear-gradient(180deg, #FFF8DE 0%, var(--pastel-butter-soft) 100%) !important; color: var(--pastel-butter-ink); }
-  .mood-cal-day.has-mood.tone-lavender { background: linear-gradient(180deg, #F2EDFF 0%, var(--pastel-lavender-soft) 100%) !important; color: var(--pastel-lavender-ink); }
-  .mood-cal-day.has-mood.tone-mint { background: linear-gradient(180deg, #E8FBF1 0%, var(--pastel-mint-soft) 100%) !important; color: var(--pastel-mint-ink); }
+  .mood-cal-day.has-mood.tone-sky { background: linear-gradient(180deg, #E2F1FF 0%, #BDDDFD 100%) !important; color: var(--pastel-sky-ink); }
+  .mood-cal-day.has-mood.tone-blush { background: linear-gradient(180deg, #FFE8F1 0%, #FBC5D8 100%) !important; color: var(--pastel-blush-ink); }
+  .mood-cal-day.has-mood.tone-butter { background: linear-gradient(180deg, #FFF5CC 0%, #FDE392 100%) !important; color: var(--pastel-butter-ink); }
+  .mood-cal-day.has-mood.tone-lavender { background: linear-gradient(180deg, #EFE9FF 0%, #D4C5FE 100%) !important; color: var(--pastel-lavender-ink); }
+  .mood-cal-day.has-mood.tone-mint { background: linear-gradient(180deg, #DDF9EB 0%, #B4EED1 100%) !important; color: var(--pastel-mint-ink); }
 
   :root[data-theme="dark"] .mood-cal-day.has-mood.tone-sky { background: var(--pastel-sky-soft) !important; }
   :root[data-theme="dark"] .mood-cal-day.has-mood.tone-blush { background: var(--pastel-blush-soft) !important; }

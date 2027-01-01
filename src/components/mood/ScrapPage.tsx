@@ -3,12 +3,13 @@
 import type { ReactNode } from "react";
 import { PinIcon } from "@/components/notes/PinIcon";
 import { Icon } from "@/components/ui/Icon";
-import { SCRAP_TONES } from "@/lib/journal";
 import { MOODS } from "@/lib/willow/constants";
 
 type MoodDef = (typeof MOODS)[number];
 
-/** One memory/archive card: a warm polaroid in Mood Scrapbook, or a crisp upright 3D card in History. */
+const CARD_TONES = ["pink", "butter", "sage", "sky", "lavender"] as const;
+
+/** One memory/archive card: a warm polaroid in Mood Scrapbook, or a crisp upright pastel 3D card in History. */
 export function ScrapPage({
   date,
   index,
@@ -28,11 +29,12 @@ export function ScrapPage({
   photoUrl?: string;
   photoCount: number;
   snippet: string;
-  /** History pages render as crisp upright 3D cards with an activity swatch and count. */
+  /** History pages render as crisp upright pastel 3D cards with an activity swatch and count. */
   history?: { level: number; count: number };
   onOpen: () => void;
   onPin: () => void;
 }) {
+  const tone = CARD_TONES[index % CARD_TONES.length];
   const moodTag = mood ? (
     <span className="scrap-mood">
       <Icon body={mood.icon} className="mi" />
@@ -41,7 +43,8 @@ export function ScrapPage({
   ) : null;
   const tiltClass = history ? "" : ` tilt-${index % 4}`;
   return (
-    <article className={`scrap tone-${SCRAP_TONES[index % 3]}${tiltClass}${pinned ? " is-pinned" : ""}${history ? " hist" : ""}`}>
+    <article className={`scrap tone-${tone}${tiltClass}${pinned ? " is-pinned" : ""}${history ? " hist" : ""}`}>
+      {!history && <span className={`scrap-tape tone-${tone}`} aria-hidden="true" />}
       <button type="button" className="scrap-open" onClick={onOpen} aria-label={`Open ${date}`}>
         {photoCount > 0 ? (
           <span className="scrap-photo">

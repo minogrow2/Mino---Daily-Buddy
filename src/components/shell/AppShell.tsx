@@ -20,11 +20,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <aside className="sidebar" aria-label="Sections">
-        <Link href="/" className="brand" style={{ margin: "2px 6px 10px", fontSize: 19 }}>
+        <Link href="/" className="brand" style={{ margin: "2px 6px 14px", fontSize: 20 }}>
           <BrandMark />
           <span>Willow</span>
         </Link>
-        <nav style={{ display: "grid", gap: 1 }} aria-label="Main">
+        <nav className="side-nav" aria-label="Main">
           <Suspense fallback={<NavList variant="side" path={null} />}>
             <NavLinks variant="side" />
           </Suspense>
@@ -32,8 +32,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="side-sep" aria-hidden="true" />
         <form action="/auth/signout" method="post" style={{ marginTop: "auto" }}>
           <button type="submit" className="side-link">
-            <span className="inline-flex" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <span className="side-ico tone-blush" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" y1="12" x2="9" y2="12" />

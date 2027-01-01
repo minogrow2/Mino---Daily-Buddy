@@ -82,11 +82,11 @@ export function MoodDayCard({
   return (
     <Card
       id="mood-card"
-      className={`cal-glow-blush ${className}`.trim()}
+      className={`cal-tint-blush ${className}`.trim()}
       title="Mood & note"
       right={
         <div className="row-inline" style={{ gap: 6 }}>
-          <span className="count-pill">{dateLabel}</span>
+          <span className="count-pill tone-blush">{dateLabel}</span>
           <label className="wbtn soft small photo-add" style={{ minHeight: 28, padding: "3px 11px", fontSize: 12 }}>
             + Photo
             <input
@@ -141,6 +141,7 @@ export function MoodDayCard({
         <div className="photo-grid day-photos" style={{ marginTop: 14 }}>
           {photos.map((p) => (
             <figure key={p.media_id} className="photo">
+              <span className="photo-tape" aria-hidden="true" />
               {urls[p.media_id] && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={urls[p.media_id]} alt={`Photo from ${fmtDay(day, { month: "short", day: "numeric" })}`} loading="lazy" />
