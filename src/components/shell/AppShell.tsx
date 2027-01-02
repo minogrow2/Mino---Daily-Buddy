@@ -7,7 +7,7 @@ function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icon.svg" alt="" width={30} height={30} className="brand-mark-img" />
+      <img src="/icon.svg?v=2" alt="" width={34} height={34} className="brand-mark-img" />
     </span>
   );
 }

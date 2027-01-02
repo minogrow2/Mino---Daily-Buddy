@@ -1,13 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
   <defs>
-    <linearGradient id="bg" x1="14" y1="10" x2="114" y2="118" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#D7EAFF"/>
-      <stop offset="52%" stop-color="#EFE4FF"/>
-      <stop offset="100%" stop-color="#FFD8EA"/>
+    <!-- Soft outer 3D rim/side depth gradient (pastel lavender-sky-blush on right/bottom) -->
+    <linearGradient id="rim3d" x1="12" y1="8" x2="116" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E7E0FA"/>
+      <stop offset="82%" stop-color="#D7D2F5"/>
+      <stop offset="100%" stop-color="#F2C8DE"/>
     </linearGradient>
-    <radialGradient id="halo" cx="50%" cy="50%" r="48%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
-      <stop offset="70%" stop-color="#FFF0F7" stop-opacity="0.22"/>
+    <!-- Crisp white tile face with very soft 3D curvature toward bottom-right -->
+    <linearGradient id="whiteFace" x1="18" y1="14" x2="112" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="72%" stop-color="#FFFFFF"/>
+      <stop offset="92%" stop-color="#F8F5FE"/>
+      <stop offset="100%" stop-color="#F0EBFA"/>
+    </linearGradient>
+    <!-- Subtle inner 3D side/bottom bevel shadow -->
+    <linearGradient id="sideBevel" x1="20" y1="16" x2="110" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="58%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="88%" stop-color="#C8BCEB" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#E9A8C6" stop-opacity="0.45"/>
+    </linearGradient>
+    <!-- Soft halo behind character -->
+    <radialGradient id="halo" cx="50%" cy="52%" r="42%">
+      <stop offset="0%" stop-color="#FFF2F8" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#EFF5FF" stop-opacity="0.55"/>
       <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="body" x1="30" y1="30" x2="96" y2="88" gradientUnits="userSpaceOnUse">
@@ -21,18 +38,28 @@
     </linearGradient>
   </defs>
 
-  <!-- Round dreamy badge with white ring border -->
-  <circle cx="64" cy="64" r="60" fill="url(#bg)" stroke="#FFFFFF" stroke-width="6"/>
-  <circle cx="64" cy="64" r="56.5" stroke="#D5CBEF" stroke-width="1.5" stroke-opacity="0.55"/>
-  <circle cx="64" cy="62" r="44" fill="url(#halo)"/>
+  <!-- 3D extruded rounded-square base (visible 3D thickness on right & bottom sides) -->
+  <rect x="6" y="7" width="118" height="118" rx="30" fill="#B9AEDB" fill-opacity="0.42"/>
+  <rect x="4" y="4" width="118" height="118" rx="30" fill="url(#rim3d)"/>
 
-  <!-- Sparkles & pastel heart -->
-  <path d="M23 35l2.2 5 5 2.2-5 2.2-2.2 5-2.2-5-5-2.2 5-2.2 2.2-5Z" fill="#F8D169"/>
-  <path d="M104 42l1.6 3.5 3.5 1.6-3.5 1.6-1.6 3.5-1.6-3.5-3.5-1.6 3.5-1.6 1.6-3.5Z" fill="#B19FF7"/>
-  <path d="M92 26.5c0-2.5 2.1-4.5 4.6-4.5 1.6 0 3 .9 3.7 2.2.8-1.3 2.1-2.2 3.7-2.2 2.5 0 4.6 2 4.6 4.5 0 3.9-5 7-8.3 9.2-3.3-2.2-8.3-5.3-8.3-9.2Z" fill="#F69BB6"/>
+  <!-- Raised glossy white front face shifted slightly top-left to show 3D side depth -->
+  <rect x="6" y="5" width="112" height="111" rx="27" fill="url(#whiteFace)"/>
+  <!-- Inner 3D edge bevel & specular rim -->
+  <rect x="7.2" y="6.2" width="109.6" height="108.6" rx="26" stroke="url(#sideBevel)" stroke-width="3.2"/>
+  <rect x="6.5" y="5.5" width="111" height="110" rx="26.5" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="1.4"/>
 
-  <!-- Willow Buddy scaled nicely inside circle -->
-  <g transform="translate(4 14)">
+  <!-- Soft pastel glow directly behind character -->
+  <circle cx="62" cy="62" r="42" fill="url(#halo)"/>
+
+  <!-- Floating sparkles & pastel heart -->
+  <path d="M21 31l2.2 5 5 2.2-5 2.2-2.2 5-2.2-5-5-2.2 5-2.2 2.2-5Z" fill="#F8D169"/>
+  <path d="M103 39l1.6 3.5 3.5 1.6-3.5 1.6-1.6 3.5-1.6-3.5-3.5-1.6 3.5-1.6 1.6-3.5Z" fill="#B19FF7"/>
+  <path d="M90 21.5c0-2.5 2.1-4.5 4.6-4.5 1.6 0 3 .9 3.7 2.2.8-1.3 2.1-2.2 3.7-2.2 2.5 0 4.6 2 4.6 4.5 0 3.9-5 7-8.3 9.2-3.3-2.2-8.3-5.3-8.3-9.2Z" fill="#F69BB6"/>
+  <circle cx="24" cy="84" r="3.4" fill="#9AC8FC" opacity="0.85"/>
+  <circle cx="101" cy="82" r="3" fill="#8CDFB5" opacity="0.88"/>
+
+  <!-- Willow Buddy centered nicely inside white 3D rounded square -->
+  <g transform="translate(2 11)">
     <!-- Fluffy cloud pillow -->
     <path d="M24 81c0-5.8 5.2-10.5 12-10.5 2.4 0 4.6.6 6.5 1.6 2.8-3.8 7.8-6.3 13.7-6.3 5.5 0 10.3 2.2 13.2 5.6 1.8-.6 3.7-.9 5.8-.9 7.2 0 12.8 4.7 12.8 10.5 0 5.5-5.3 9.5-12.5 9.5H36.5C29.3 90.5 24 86.5 24 81Z" fill="url(#pillow)" stroke="#A4B7E2" stroke-width="2"/>
 

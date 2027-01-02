@@ -34,7 +34,7 @@ import { postLiveAccount, postLiveHub, postLiveTools, renderLiveAccount, renderL
 import { postDocLibrary, postDocViewer, renderDocLibrary, renderDocViewer } from "@/lib/classic/pages/trading-docs";
 
 const STD_GOALS = new Set<Exclude<GoalKey, "trading">>(["ai", "glow", "tech", "money", "reading", "cs"]);
-const CLASSIC_SHELL_VERSION = "8";
+const CLASSIC_SHELL_VERSION = "9";
 
 type RouteParams = { params: Promise<{ slug?: string[] }> };
 

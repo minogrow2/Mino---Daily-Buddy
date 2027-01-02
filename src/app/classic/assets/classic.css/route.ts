@@ -226,14 +226,12 @@ html[data-theme="dark"] #scene-scrim {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   overflow: hidden;
   margin-right: 7px;
-  background: linear-gradient(145deg, #D7EAFF 0%, #FFD8EA 100%);
-  border: 1.5px solid #FFFFFF;
-  box-shadow: 0 2px 6px rgba(124, 110, 178, 0.28);
+  background: transparent;
 }
 .brand-dot img { display: block; width: 100%; height: 100%; }
 html[data-theme="dark"] .brand {

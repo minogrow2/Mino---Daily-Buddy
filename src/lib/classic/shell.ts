@@ -108,7 +108,7 @@ export function renderClassicPage(opts: ShellOptions): string {
   const topbarHtml = opts.hideNav
     ? ""
     : `<header class="topbar">
-        <a href="/" class="brand"><span class="brand-dot" aria-hidden="true"><img src="/icon.svg" alt="" width="26" height="26"></span>Willow</a>
+        <a href="/" class="brand"><span class="brand-dot" aria-hidden="true"><img src="/icon.svg?v=2" alt="" width="28" height="28"></span>Willow</a>
       </header>`;
 
   return `<!DOCTYPE html>
@@ -119,10 +119,10 @@ export function renderClassicPage(opts: ShellOptions): string {
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Willow">
-  <link rel="icon" type="image/svg+xml" href="/icon.svg">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
   <title>${esc(opts.title)} — Willow</title>
-  <link rel="stylesheet" href="/classic/assets/classic.css?v=8">
+  <link rel="stylesheet" href="/classic/assets/classic.css?v=9">
   <style id="classic-theme-style">${styleCss}</style>
 </head>
 <body>
@@ -139,7 +139,7 @@ export function renderClassicPage(opts: ShellOptions): string {
     ${bnavHtml}
   </div>
   ${moreSheetHtml}
-  <script src="/classic/assets/classic.js?v=8"></script>
+  <script src="/classic/assets/classic.js?v=9"></script>
 </body>
 </html>`;
 }

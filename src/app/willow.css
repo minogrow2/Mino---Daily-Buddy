@@ -438,24 +438,21 @@ html[data-scene]:not([data-scene="none"]) .bottom-nav {
   text-decoration: none;
 }
 .brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   overflow: hidden;
   display: inline-grid;
   place-items: center;
-  background: linear-gradient(145deg, #D7EAFF, #FFD8EA);
-  border: 2px solid rgba(255, 255, 255, 0.94);
-  box-shadow:
-    0 4px 10px -2px rgba(124, 110, 178, 0.28),
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.92);
+  background: transparent;
+  filter: drop-shadow(0 3px 6px rgba(124, 110, 178, 0.22));
   flex: 0 0 auto;
 }
 .brand-mark-img {
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
 }
 .status-dot { font-size: 12px; color: var(--muted); }
 
@@ -1788,13 +1785,15 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   place-items: center;
   width: clamp(96px, 9.8vw, 122px);
   height: clamp(96px, 9.8vw, 122px);
-  padding: 8px;
-  border-radius: 50%;
-  background: linear-gradient(155deg, rgba(215, 234, 255, 0.94) 0%, rgba(239, 228, 255, 0.92) 52%, rgba(255, 216, 234, 0.92) 100%);
-  border: 3px solid var(--bubble-edge);
+  padding: 7px;
+  border-radius: 26px;
+  background: linear-gradient(155deg, #FFFFFF 0%, #FFFFFF 72%, #F6F2FE 100%);
+  border: 2.5px solid #FFFFFF;
   box-shadow:
-    0 8px 18px -6px rgba(124, 110, 178, 0.28),
-    inset 0 2px 3px rgba(255, 255, 255, 0.92);
+    4px 5px 0 0 rgba(215, 206, 245, 0.82),
+    6px 10px 18px -4px rgba(124, 110, 178, 0.26),
+    inset 0 2px 3px rgba(255, 255, 255, 0.96),
+    inset -3px -3px 7px rgba(216, 198, 242, 0.42);
 }
 :root[data-theme="dark"] .hero-buddy-wrap { background: var(--well-bg); border-color: var(--bubble-edge); }
 @media (prefers-color-scheme: dark) {
