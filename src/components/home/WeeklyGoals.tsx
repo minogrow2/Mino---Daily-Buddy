@@ -86,7 +86,7 @@ export function WeeklyGoals({ ctx, className = "", embedded = false }: { ctx: Ho
                 <span>{g.name}</span>
               </Link>
               <div className="wk-pill-days" role="group" aria-label={`${g.name}, this week`}>
-                {days.map((d, i) => {
+                {days.map((d) => {
                   const on = loggedOn(g.id, d);
                   const label = fmtDay(d, { weekday: "long", month: "short", day: "numeric" });
                   return (
@@ -99,7 +99,19 @@ export function WeeklyGoals({ ctx, className = "", embedded = false }: { ctx: Ho
                       disabled={d > today}
                       onClick={() => toggle(g.id, d)}
                     >
-                      {DOW[i]}
+                      {on ? (
+                        <svg className="wk-star" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+                          <path
+                            d="M10 2.3l2.15 4.45 4.9.68-3.56 3.43.86 4.88L10 13.4l-4.35 2.34.86-4.88-3.56-3.43 4.9-.68L10 2.3Z"
+                            fill="currentColor"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      ) : (
+                        <span className="wk-dot" aria-hidden="true" />
+                      )}
                     </button>
                   );
                 })}
@@ -115,7 +127,7 @@ export function WeeklyGoals({ ctx, className = "", embedded = false }: { ctx: Ho
     return (
       <div id="goal-week">
         <div className="card-head">
-          <h2>Goal progress · This week</h2>
+          <h2>This week&apos;s goal progress</h2>
           {headRight}
         </div>
         {body}
@@ -124,7 +136,7 @@ export function WeeklyGoals({ ctx, className = "", embedded = false }: { ctx: Ho
   }
 
   return (
-    <Card id="goal-week" className={className} title="Goal progress · This week" right={headRight}>
+    <Card id="goal-week" className={className} title="This week's goal progress" right={headRight}>
       {body}
     </Card>
   );

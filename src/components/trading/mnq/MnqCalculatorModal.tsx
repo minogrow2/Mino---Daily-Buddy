@@ -527,8 +527,8 @@ export function MnqCalculatorModal({
   const copyText =
     ok && sOn
       ? stopPriceStr && tgtPriceStr
-        ? `${sOn.n} ${activeSpec.symbol} · stop ${stopPriceStr} · target ${tgtPriceStr}`
-        : `${sOn.n} ${activeSpec.symbol} · stop ${fmtPts(sOn.stop)} pts · target ${fmtPts(sOn.tgt)} pts`
+        ? `${sOn.n} ${activeSpec.symbol}, stop ${stopPriceStr}, target ${tgtPriceStr}`
+        : `${sOn.n} ${activeSpec.symbol}, stop ${fmtPts(sOn.stop)} pts, target ${fmtPts(sOn.tgt)} pts`
       : "";
 
   const altText =
@@ -786,7 +786,7 @@ export function MnqCalculatorModal({
                 {liveAccounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.firm_name}
-                    {a.account_label ? ` · ${a.account_label}` : ""}
+                    {a.account_label ? ` — ${a.account_label}` : ""}
                   </option>
                 ))}
               </select>
@@ -837,7 +837,7 @@ export function MnqCalculatorModal({
             className="rounded-full border border-line bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted transition hover:border-[var(--rose)] hover:text-fg"
             title="Edit account size, profit target & prop firm rules"
           >
-            {fmtCompactUsd(rules.startBalance)} · Tgt {fmtCompactUsd(rules.profitTarget)} · DD {fmtCompactUsd(rules.maxLoss)} ✎
+            {fmtCompactUsd(rules.startBalance)}, Tgt {fmtCompactUsd(rules.profitTarget)}, DD {fmtCompactUsd(rules.maxLoss)} ✎
           </button>
 
           {showAnalyticsLink && (
@@ -902,8 +902,8 @@ export function MnqCalculatorModal({
                   <span className="tag text-[10px]">{PHASE_LABELS[rules.phase]}</span>
                 </div>
                 <div className="mt-0.5 text-xs text-muted tabular-nums">
-                  Buffer <b className="text-fg">{fmtUsd(snap.buffer)}</b> · floor {fmtUsd(snap.floor)}
-                  {lockout.dailyLossLeft !== null && <> · DLL left <b className="text-fg">{fmtUsd(lockout.dailyLossLeft)}</b></>}
+                  Buffer <b className="text-fg">{fmtUsd(snap.buffer)}</b>, floor {fmtUsd(snap.floor)}
+                  {lockout.dailyLossLeft !== null && <>, DLL left <b className="text-fg">{fmtUsd(lockout.dailyLossLeft)}</b></>}
                 </div>
                 {lockout.remainingDailyProfitRoom !== null && lockout.effectiveDailyProfitCeiling !== null && (
                   <div className="mt-0.5 text-xs text-muted tabular-nums">
@@ -1232,7 +1232,7 @@ export function MnqCalculatorModal({
                     {ok && sOn ? (stopPriceStr ?? `${fmtPts(sOn.stop)} pts`) : "-"}
                   </div>
                   <div className="text-xs font-semibold" style={{ color: "var(--rose)" }}>
-                    {ok && sOn ? `${fmtPts(sOn.stop)} pts · -${fmtUsd(sOn.risk)}` : ""}
+                    {ok && sOn ? `${fmtPts(sOn.stop)} pts, -${fmtUsd(sOn.risk)}` : ""}
                   </div>
                 </div>
                 <div
@@ -1247,7 +1247,7 @@ export function MnqCalculatorModal({
                     {ok && sOn ? (tgtPriceStr ?? `${fmtPts(sOn.tgt)} pts`) : "-"}
                   </div>
                   <div className="text-xs font-semibold" style={{ color: "var(--good)" }}>
-                    {ok && sOn ? `${fmtPts(sOn.tgt)} pts · +${fmtUsd(sOn.reward)}` : ""}
+                    {ok && sOn ? `${fmtPts(sOn.tgt)} pts, +${fmtUsd(sOn.reward)}` : ""}
                   </div>
                 </div>
               </div>
@@ -1375,7 +1375,7 @@ export function MnqCalculatorModal({
                   rules.dailyLossLimit > 0 ? `-${fmtUsd(rules.dailyLossLimit)} DLL` : null,
                 ]
                   .filter(Boolean)
-                  .join(" · ") || "No daily caps set"}
+                  .join(", ") || "No daily caps set"}
               </p>
 
               {todayTrades.length > 0 && (

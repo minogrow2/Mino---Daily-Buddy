@@ -74,7 +74,7 @@ export function FormModal({
           <label key={f.name} className="small muted" style={{ display: "grid", gap: 5 }}>
             <span>
               {f.label}
-              {f.hint && <span> · {f.hint}</span>}
+              {f.hint && <span> ({f.hint})</span>}
             </span>
             {f.type === "textarea" ? (
               <textarea

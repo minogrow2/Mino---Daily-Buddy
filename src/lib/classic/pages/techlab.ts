@@ -155,7 +155,7 @@ export async function renderTechLab(ctx: ClassicContext): Promise<ClassicPageRes
                   <div class="between mb8">
                     <div>
                       <a href="/techlab?p=${encodeURIComponent(p.id)}"><strong>${esc(p.title)}</strong></a>
-                      <div class="xs muted mt4">${esc(p.area)} · ${p.logs.length} log${p.logs.length === 1 ? "" : "s"}</div>
+                      <div class="xs muted mt4">${esc(p.area)}, ${p.logs.length} log${p.logs.length === 1 ? "" : "s"}</div>
                     </div>
                     <span class="tag tag-rose">${esc(p.status)}</span>
                   </div>

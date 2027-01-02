@@ -258,7 +258,7 @@ export function MeTimeView() {
             {(offline ?? []).slice(0, 6).map((a) => (
               <li key={a.id} className="item" style={{ padding: "5px 2px", fontSize: 13 }}>
                 <span className="grow">
-                  {a.title} <span className="small muted">{fmtDay(a.day)}{a.minutes ? ` · ${hm(a.minutes)}` : ""}</span>
+                  {a.title} <span className="small muted">{fmtDay(a.day)}{a.minutes ? `, ${hm(a.minutes)}` : ""}</span>
                 </span>
                 <button type="button" className="wbtn danger small" style={{ minHeight: 26, padding: "2px 8px", fontSize: 12 }} onClick={() => void removeOffline(a)}>
                   Delete
@@ -296,9 +296,9 @@ export function MeTimeView() {
                 {b.title}
                 <span className="small muted">
                   {" "}
-                  · {b.category}
-                  {b.done_day ? ` · done ${fmtDay(b.done_day)}` : ""}
-                  {b.note ? ` · ${b.note}` : ""}
+                  — {b.category}
+                  {b.done_day ? `, done ${fmtDay(b.done_day)}` : ""}
+                  {b.note ? `, ${b.note}` : ""}
                 </span>
               </span>
               <button type="button" className="wbtn danger small" style={{ minHeight: 24, padding: "2px 7px", fontSize: 11.5 }} onClick={() => void removeBucket(b)}>

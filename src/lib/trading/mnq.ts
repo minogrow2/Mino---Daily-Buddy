@@ -142,7 +142,7 @@ export const PROP_PRESETS: PropPreset[] = [
   {
     id: "50k",
     label: "$50K EOD",
-    note: "Target $3K · $2K EOD · DLL $500",
+    note: "Target $3K, $2K EOD, DLL $500",
     rules: { ...EOD_50K },
     evalBaseRisk: 200,
     evalRiskOptions: [200, 250],
@@ -155,7 +155,7 @@ export const PROP_PRESETS: PropPreset[] = [
   {
     id: "25k",
     label: "$25K EOD",
-    note: "Target $1.5K · $1K EOD · DLL $250",
+    note: "Target $1.5K, $1K EOD, DLL $250",
     rules: { ...EOD_25K },
     evalBaseRisk: 100,
     evalRiskOptions: [100, 125],

@@ -100,7 +100,7 @@ export function renderTradeZellaSection(params: {
                 .map((r) => {
                   const active = sel?.id === r.id;
                   const plTxt = `${r.pl >= 0 ? "+" : ""}${money(r.pl, currency)}`;
-                  return `<a href="${escAttr(`${baseUrl}${sep}trade=${encodeURIComponent(r.id)}`)}" class="tab${active ? " active" : ""}">${esc(fmtDay(r.trade_date, { month: "short", day: "numeric" }))} · ${esc(r.market || "Trade")} (${esc(plTxt)})</a>`;
+                  return `<a href="${escAttr(`${baseUrl}${sep}trade=${encodeURIComponent(r.id)}`)}" class="tab${active ? " active" : ""}">${esc(fmtDay(r.trade_date, { month: "short", day: "numeric" }))} — ${esc(r.market || "Trade")} (${esc(plTxt)})</a>`;
                 })
                 .join("")}
             </div>`
@@ -144,7 +144,7 @@ export function renderTradeZellaSection(params: {
           <div style="font-size:24px;font-weight:800;margin-top:4px" class="num ${sel.pl > 0 ? "good" : sel.pl < 0 ? "bad" : ""}">
             ${sel.pl > 0 ? "+" : ""}${esc(money(sel.pl, currency))}
           </div>
-          <div class="xs muted">${esc(fmtDay(sel.trade_date))}${pctVal !== null ? ` · ${esc(pctText(pctVal))}` : ""}</div>
+          <div class="xs muted">${esc(fmtDay(sel.trade_date))}${pctVal !== null ? `, ${esc(pctText(pctVal))}` : ""}</div>
         </div>
         <form method="post" action="${escAttr(postAction)}" data-confirm="Delete this trade?">
           <input type="hidden" name="act" value="trade_del">
@@ -324,7 +324,7 @@ export function renderTradingCalendarSection(params: {
       <div class="card-head">
         <div>
           <h2>${esc(fmtMonth(first))}</h2>
-          <div class="xs ${monthNet >= 0 ? "good" : "bad"}"><strong>${monthNet >= 0 ? "+" : ""}${esc(money(monthNet, currency))}</strong> · ${monthTrades} trades</div>
+          <div class="xs ${monthNet >= 0 ? "good" : "bad"}"><strong>${monthNet >= 0 ? "+" : ""}${esc(money(monthNet, currency))}</strong> (${monthTrades} trades)</div>
         </div>
         <div class="row">
           <a href="${escAttr(`${baseUrl}${sep}m=${prevM}`)}" class="btn btn-xs">&larr;</a>
@@ -372,7 +372,7 @@ export function renderTradingMetricsSection(params: {
         </div>
         <div class="stat">
           <div class="stat-v">${sum.avgRR !== null ? `${sum.avgRR.toFixed(2)}R` : "—"}</div>
-          <div class="stat-k">Avg R:R · Growth ${esc(pctText(sum.growthPct))}</div>
+          <div class="stat-k">Avg R:R, Growth ${esc(pctText(sum.growthPct))}</div>
         </div>
       </div>
       <h3 class="mt8 mb8">Equity Curve</h3>

@@ -133,15 +133,15 @@ export function renderMnqCalculatorSection(params: {
         </div>
         <div class="stat">
           <div class="stat-v ${snap.buffer < rules.maxLoss * 0.35 ? "bad" : "good"}">${esc(fmtUsd(snap.buffer))}</div>
-          <div class="stat-k">Buffer · Floor ${esc(fmtUsd(snap.floor))}</div>
+          <div class="stat-k">Buffer — Floor ${esc(fmtUsd(snap.floor))}</div>
         </div>
         <div class="stat">
           <div class="stat-v">${esc(TIER_NAMES[replay.tier])} (${tierMult}x)</div>
-          <div class="stat-k">Today: ${dayTrades}/${rules.maxTradesPerDay}t · ${dayLosses}/${rules.maxLossesPerDay}L</div>
+          <div class="stat-k">Today: ${dayTrades}/${rules.maxTradesPerDay}t, ${dayLosses}/${rules.maxLossesPerDay}L</div>
         </div>
         <div class="stat">
           <div class="stat-v">${lockout.remainingDailyProfitRoom !== null ? esc(fmtUsd(lockout.remainingDailyProfitRoom)) : "—"}</div>
-          <div class="stat-k">Daily profit room · Today ${esc(fmtSignedUsd(dayPnl))}</div>
+          <div class="stat-k">Daily profit room — Today ${esc(fmtSignedUsd(dayPnl))}</div>
         </div>
       </div>
 

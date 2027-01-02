@@ -750,7 +750,7 @@ export function TradeZellaView({
                         </button>
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-semibold">
-                            Chart {i + 1} {i === 0 ? "· Main" : ""}
+                            Chart {i + 1} {i === 0 ? "(Main)" : ""}
                           </div>
                           {i > 0 && (
                             <button type="button" className="text-xs font-medium text-rose hover:underline" onClick={() => void setCoverPhoto(id)}>

@@ -162,7 +162,7 @@ export function AnalyticsView() {
       {f && (
         <>
           <div className="ana-section-bar">
-            <h2>Daily trends · Last {range} days</h2>
+            <h2>Daily trends (last {range} days)</h2>
           </div>
 
           {!f.hasRecords && (

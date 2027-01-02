@@ -37,7 +37,7 @@ export function GoalMilestones({ ctx, goal }: { ctx: Ctx<GoalPageData>; goal: Go
   return (
     <Card
       title="Milestones"
-      eyebrow={`Roadmap · ${done} of ${ms.length} done`}
+      eyebrow={`Roadmap (${done} of ${ms.length} done)`}
       right={
         <button type="button" className="wbtn soft small" onClick={() => setAdding(true)}>
           + Milestone
@@ -62,7 +62,7 @@ export function GoalMilestones({ ctx, goal }: { ctx: Ctx<GoalPageData>; goal: Go
               <br />
               <span className="small muted">
                 {m.horizon}
-                {m.due_day ? ` · due ${fmtDay(m.due_day)}` : ""}
+                {m.due_day ? `, due ${fmtDay(m.due_day)}` : ""}
               </span>
             </span>
             <button type="button" className="wbtn danger small" onClick={() => remove(m.id)}>

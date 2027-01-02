@@ -164,7 +164,7 @@ function DailyTracker() {
             {list.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.firm_name}
-                {a.account_label ? ` · ${a.account_label}` : ""}
+                {a.account_label ? ` — ${a.account_label}` : ""}
               </option>
             ))}
           </select>

@@ -160,7 +160,7 @@ export function AnalyticsHome() {
                       style={active ? { background: "var(--sage-deep)" } : { background: "var(--surface-2)" }}
                     >
                       {s.name}
-                      {s.status === "archived" ? " · archived" : ""}
+                      {s.status === "archived" ? " (archived)" : ""}
                     </button>
                   );
                 })}
@@ -177,7 +177,7 @@ export function AnalyticsHome() {
                 {sel && (
                   <span className="hidden text-xs text-muted md:inline">
                     Start {money(sel.starting_balance, sel.currency)}
-                    {sel.target_pl ? ` · Goal ${money(sel.target_pl, sel.currency)}` : ""}
+                    {sel.target_pl ? `, Goal ${money(sel.target_pl, sel.currency)}` : ""}
                   </span>
                 )}
                 <button type="button" className="btn btn-sage btn-sm" onClick={() => setMnqOpen(true)}>
@@ -435,7 +435,7 @@ export function AnalyticsHome() {
                                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
                                       {t.result && <span className="tag">{t.result}</span>}
                                       {t.direction && <span>{t.direction}</span>}
-                                      {t.lot_size != null && <span>· {t.lot_size} lots</span>}
+                                      {t.lot_size != null && <span>({t.lot_size} lots)</span>}
                                     </div>
                                     {plainOf(t.explanation) && (
                                       <p className="mt-1 line-clamp-2 text-xs text-muted">{plainOf(t.explanation)}</p>

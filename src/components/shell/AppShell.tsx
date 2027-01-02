@@ -6,11 +6,8 @@ import { MobileNav, MobileNavRoute } from "./MobileNav";
 function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 20v-7" stroke="#4D8A6B" />
-        <path d="M12 13c0-3.4 2.3-5.6 5.8-5.6 0 3.4-2.3 5.6-5.8 5.6Z" fill="#96D8B8" stroke="#4D8A6B" />
-        <path d="M12 15.5c0-3.1-2.1-5-5.4-5 0 3.1 2.1 5 5.4 5Z" fill="#BFEAD3" stroke="#4D8A6B" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/icon.svg" alt="" width={30} height={30} className="brand-mark-img" />
     </span>
   );
 }

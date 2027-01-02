@@ -167,8 +167,8 @@ export function SearchCard({ items, today, className = "" }: { items: Item[]; to
               <strong>{result.days.size === 1 ? "day" : "days"}</strong>
               <span className="small muted">
                 {plural(result.total, "log")}
-                {result.first ? ` · first ${fmtDay(result.first)}` : ""}
-                {result.last ? ` · latest ${fmtDay(result.last)}` : ""}
+                {result.first ? `, first ${fmtDay(result.first)}` : ""}
+                {result.last ? `, latest ${fmtDay(result.last)}` : ""}
               </span>
             </div>
             <div className="row-inline" style={{ gap: 5 }}>

@@ -142,7 +142,7 @@ export async function renderTradingHub(ctx: ClassicContext): Promise<ClassicPage
             <input type="hidden" name="done" value="${m.done ? "0" : "1"}">
             <button type="submit" class="chk-btn${m.done ? " on" : ""}">${m.done ? "&#10003;" : ""}</button>
           </form>
-          <div class="item-grow"><div>${esc(m.title)}</div><div class="xs muted">${esc(m.horizon)}${m.due_day ? ` · ${esc(fmtDay(m.due_day))}` : ""}</div></div>
+          <div class="item-grow"><div>${esc(m.title)}</div><div class="xs muted">${esc(m.horizon)}${m.due_day ? `, ${esc(fmtDay(m.due_day))}` : ""}</div></div>
           <form method="post" action="/classic/goals/finance-trading"><input type="hidden" name="act" value="ms_del"><input type="hidden" name="id" value="${escAttr(m.id)}"><button type="submit" class="btn btn-ghost btn-xs">&times;</button></form>
         </li>`).join("") : `<li class="item muted small">No milestones yet.</li>`}
       </ul>

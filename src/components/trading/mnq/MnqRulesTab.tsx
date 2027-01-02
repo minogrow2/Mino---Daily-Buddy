@@ -51,7 +51,7 @@ export function MnqRulesTab({
       <section className="rounded-[24px] border border-line p-4" style={{ background: "var(--surface)" }}>
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <h3 className="font-display text-base">EOD Account Presets</h3>
-          <span className="text-[11px] text-muted">$50K default · $25K option</span>
+          <span className="text-[11px] text-muted">$50K default, $25K option</span>
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           {PROP_PRESETS.map((p) => {

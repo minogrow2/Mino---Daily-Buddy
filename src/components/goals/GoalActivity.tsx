@@ -38,8 +38,8 @@ export function GoalActivity({ ctx, goal, name }: { ctx: Ctx<GoalPageData>; goal
         <br />
         <span className="small muted">
           {fmtDay(a.day)}
-          {CATS[a.category] ? ` · ${CATS[a.category].label}` : ""}
-          {a.minutes ? ` · ${hm(a.minutes)}` : ""}
+          {CATS[a.category] ? `, ${CATS[a.category].label}` : ""}
+          {a.minutes ? `, ${hm(a.minutes)}` : ""}
         </span>
       </span>
       <button type="button" className="wbtn danger small" onClick={() => remove(a.id)}>
@@ -77,7 +77,7 @@ export function GoalActivity({ ctx, goal, name }: { ctx: Ctx<GoalPageData>; goal
       )}
       {logging && (
         <FormModal
-          title={`Log work · ${name}`}
+          title={`Log work for ${name}`}
           draftKey={`goal-log:${goal}`}
           fields={[
             { name: "day", label: "Date", type: "date", required: true, value: today },

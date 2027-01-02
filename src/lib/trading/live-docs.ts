@@ -57,7 +57,7 @@ export function tradePageLabel(trade: {
   const mkt = trade.market?.trim() || "Trade";
   const dir = trade.direction ? ` ${trade.direction}` : "";
   const pl = typeof trade.pl === "number" && trade.pl !== 0 ? ` (${trade.pl > 0 ? "+" : ""}${money(trade.pl, trade.currency || "USD")})` : "";
-  return `${datePart} · ${mkt}${dir}${pl}`.slice(0, 180);
+  return `${datePart} — ${mkt}${dir}${pl}`.slice(0, 180);
 }
 
 /** Finds or creates the single master 'live_log' document for a Live Trading account. */

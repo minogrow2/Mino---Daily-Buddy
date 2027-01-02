@@ -409,8 +409,8 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
                     {a.title}
                     <span className="small muted">
                       {" "}
-                      · {CATS[a.category]?.label ?? a.category}
-                      {a.minutes ? ` · ${hm(a.minutes)}` : ""}
+                      — {CATS[a.category]?.label ?? a.category}
+                      {a.minutes ? `, ${hm(a.minutes)}` : ""}
                     </span>
                   </span>
                   <button type="button" className="wbtn ghost small" onClick={() => setDialog({ kind: "activity", row: a })}>
@@ -447,7 +447,7 @@ export function DayPanel({ day, today, onChanged }: { day: string; today: string
                 <li key={j.id} className="day-row">
                   <span className="grow">
                     {j.title || "Entry"}
-                    <span className="small muted"> · {typeLabel(j.type)}</span>
+                    <span className="small muted"> ({typeLabel(j.type)})</span>
                   </span>
                   <button type="button" className="wbtn ghost small" onClick={() => setDialog({ kind: "journal", entry: { ...j, day } })}>
                     Edit

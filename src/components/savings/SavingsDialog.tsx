@@ -60,7 +60,7 @@ export function SavingsDialog({
   }
 
   return (
-    <Modal title={title} eyebrow="Savings · PHP" onClose={onClose}>
+    <Modal title={title} eyebrow="Savings (PHP)" onClose={onClose}>
       <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
         <DraftNote show={draft.restored} onDiscard={draft.reset} />
         <p className="small muted">Only what you actually moved. Nothing is carried over automatically.</p>

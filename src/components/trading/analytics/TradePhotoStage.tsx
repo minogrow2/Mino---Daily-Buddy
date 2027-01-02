@@ -222,7 +222,7 @@ export function TradePhotoLightbox({
     >
       <div className="mb-3 flex items-center justify-between text-white">
         <span className="font-display text-lg">
-          {market || "Chart"} · {photoIdx + 1} / {total}
+          {market || "Chart"} ({photoIdx + 1} / {total})
         </span>
         <div className="flex items-center gap-2">
           {total > 1 && (

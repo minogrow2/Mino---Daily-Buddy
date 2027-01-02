@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="14" y1="10" x2="114" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D7EAFF"/>
+      <stop offset="52%" stop-color="#EFE4FF"/>
+      <stop offset="100%" stop-color="#FFD8EA"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="70%" stop-color="#FFF0F7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" x1="30" y1="30" x2="96" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F7F3FF"/>
+      <stop offset="100%" stop-color="#E2EFFF"/>
+    </linearGradient>
+    <linearGradient id="pillow" x1="24" y1="74" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EDF5FF"/>
+      <stop offset="100%" stop-color="#FDE9F3"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Round dreamy badge with white ring border -->
+  <circle cx="64" cy="64" r="60" fill="url(#bg)" stroke="#FFFFFF" stroke-width="6"/>
+  <circle cx="64" cy="64" r="56.5" stroke="#D5CBEF" stroke-width="1.5" stroke-opacity="0.55"/>
+  <circle cx="64" cy="62" r="44" fill="url(#halo)"/>
+
+  <!-- Sparkles & pastel heart -->
+  <path d="M23 35l2.2 5 5 2.2-5 2.2-2.2 5-2.2-5-5-2.2 5-2.2 2.2-5Z" fill="#F8D169"/>
+  <path d="M104 42l1.6 3.5 3.5 1.6-3.5 1.6-1.6 3.5-1.6-3.5-3.5-1.6 3.5-1.6 1.6-3.5Z" fill="#B19FF7"/>
+  <path d="M92 26.5c0-2.5 2.1-4.5 4.6-4.5 1.6 0 3 .9 3.7 2.2.8-1.3 2.1-2.2 3.7-2.2 2.5 0 4.6 2 4.6 4.5 0 3.9-5 7-8.3 9.2-3.3-2.2-8.3-5.3-8.3-9.2Z" fill="#F69BB6"/>
+
+  <!-- Willow Buddy scaled nicely inside circle -->
+  <g transform="translate(4 14)">
+    <!-- Fluffy cloud pillow -->
+    <path d="M24 81c0-5.8 5.2-10.5 12-10.5 2.4 0 4.6.6 6.5 1.6 2.8-3.8 7.8-6.3 13.7-6.3 5.5 0 10.3 2.2 13.2 5.6 1.8-.6 3.7-.9 5.8-.9 7.2 0 12.8 4.7 12.8 10.5 0 5.5-5.3 9.5-12.5 9.5H36.5C29.3 90.5 24 86.5 24 81Z" fill="url(#pillow)" stroke="#A4B7E2" stroke-width="2"/>
+
+    <!-- Sprout -->
+    <path d="M60 27v-8.5" stroke="#458565" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M60 20c0-5.4 3.8-8.8 9.4-8.8 0 5.4-3.8 8.8-9.4 8.8Z" fill="#7BD9AC" stroke="#458565" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M60 22c0-4.6-3.3-7.5-8.2-7.5 0 4.6 3.3 7.5 8.2 7.5Z" fill="#B9F1D5" stroke="#458565" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Ears -->
+    <path d="M39 36l-3-11.5 11.5 6" fill="#FFF8FC" stroke="#534A6C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M81 36l3-11.5-11.5 6" fill="#FFF8FC" stroke="#534A6C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M39.8 33.2l-1.5-6.2 6.2 3.3" fill="#FFC5D8"/>
+    <path d="M80.2 33.2l1.5-6.2-6.2 3.3" fill="#FFC5D8"/>
+
+    <!-- Plump cloud-cat body -->
+    <path d="M34 49c0-12 10-21.5 26-21.5S86 37 86 49c5.6 2.3 9.2 7.4 9.2 13.4 0 8.8-7.4 16-17.6 16H42.4c-10.2 0-17.6-7.2-17.6-16 0-6 3.6-11.1 9.2-13.4Z" fill="url(#body)" stroke="#534A6C" stroke-width="2.6" stroke-linejoin="round"/>
+
+    <!-- Rosy cheeks -->
+    <ellipse cx="44" cy="58.5" rx="6.2" ry="3.5" fill="#F79BB8" opacity="0.75"/>
+    <ellipse cx="76" cy="58.5" rx="6.2" ry="3.5" fill="#F79BB8" opacity="0.75"/>
+
+    <!-- Happy eyes & smile -->
+    <path d="M44.8 52.5c1.9-2.8 5-2.8 6.9 0" stroke="#3F3754" stroke-width="2.7" stroke-linecap="round"/>
+    <path d="M68.3 52.5c1.9-2.8 5-2.8 6.9 0" stroke="#3F3754" stroke-width="2.7" stroke-linecap="round"/>
+    <path d="M56 57.3c1.9 2.2 6.1 2.2 8 0" stroke="#3F3754" stroke-width="2.4" stroke-linecap="round"/>
+
+    <!-- Glowing star & paws -->
+    <path d="M60 61.5l1.9 4 4.4.6-3.2 3.1.8 4.4-3.9-2.1-3.9 2.1.8-4.4-3.2-3.1 4.4-.6 1.9-4Z" fill="#FCE07A" stroke="#CC9420" stroke-width="1.5" stroke-linejoin="round"/>
+    <ellipse cx="50.5" cy="69" rx="4.3" ry="3.1" fill="#FFFDF9" stroke="#534A6C" stroke-width="2"/>
+    <ellipse cx="69.5" cy="69" rx="4.3" ry="3.1" fill="#FFFDF9" stroke="#534A6C" stroke-width="2"/>
+  </g>
+</svg>

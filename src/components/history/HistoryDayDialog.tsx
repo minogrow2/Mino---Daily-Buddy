@@ -139,7 +139,7 @@ export function HistoryDayDialog({ day, pinned, onPin, onClose }: { day: string;
         </div>
       )}
 
-      {pillSec(`Habits · ${doneCore.length} of ${coreHabits.length}`, doneCore.map((h) => h.title), "mint")}
+      {pillSec(`Habits (${doneCore.length} of ${coreHabits.length})`, doneCore.map((h) => h.title), "mint")}
       {pillSec("Me time", meDone.map((x) => x.label), "lavender")}
       {pillSec("Goals worked on", goals.map((g) => g.name), "butter")}
 
@@ -148,7 +148,7 @@ export function HistoryDayDialog({ day, pinned, onPin, onClose }: { day: string;
         manual.map((a) => (
           <>
             {a.title}
-            {a.minutes ? <span className="muted"> · {hm(a.minutes)}</span> : null}
+            {a.minutes ? <span className="muted"> ({hm(a.minutes)})</span> : null}
           </>
         )),
       )}

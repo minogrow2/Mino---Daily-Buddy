@@ -452,7 +452,7 @@ const CLASSIC_JS = String.raw`(function () {
 
   /* 9. AJAX GET navigation */
   var activeGetXhr = null;
-  var SHELL_VER = "7";
+  var SHELL_VER = "8";
   var navEpoch = 0;
   function ajaxNavigate(url, opts) {
     navEpoch += 1;

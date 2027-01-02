@@ -234,7 +234,7 @@ export async function renderGoalDetail(ctx: ClassicContext, goalKey: Exclude<Goa
                 .map(
                   (s) => `<li class="item">
                     <span class="xs muted" style="width:66px">${esc(fmtDay(s.day, { month: "short", day: "numeric" }))}</span>
-                    <span class="item-grow"><strong>${esc(fmtSleep(s.minutes))}</strong>${s.note ? ` <span class="xs muted">· ${esc(s.note)}</span>` : ""}</span>
+                    <span class="item-grow"><strong>${esc(fmtSleep(s.minutes))}</strong>${s.note ? ` <span class="xs muted">— ${esc(s.note)}</span>` : ""}</span>
                   </li>`,
                 )
                 .join("")}</ul>`
@@ -261,7 +261,7 @@ export async function renderGoalDetail(ctx: ClassicContext, goalKey: Exclude<Goa
           ${workouts.length ? workouts.map((w) => `<li class="item">
             <div class="item-grow">
               <div><strong>${esc(w.exercise)}</strong></div>
-              <div class="xs muted">${esc(fmtDay(w.day))}${w.sets ? ` · ${w.sets}x${w.reps ?? "?"}` : ""}${w.minutes ? ` · ${w.minutes}m` : ""}</div>
+              <div class="xs muted">${esc(fmtDay(w.day))}${w.sets ? `, ${w.sets}x${w.reps ?? "?"}` : ""}${w.minutes ? `, ${w.minutes}m` : ""}</div>
             </div>
             <form method="post" action="${postUrl}"><input type="hidden" name="act" value="workout_del"><input type="hidden" name="id" value="${escAttr(w.id)}"><button type="submit" class="btn btn-ghost btn-xs">&times;</button></form>
           </li>`).join("") : `<li class="item muted small">No workouts logged yet.</li>`}
@@ -330,7 +330,7 @@ export async function renderGoalDetail(ctx: ClassicContext, goalKey: Exclude<Goa
           const p = pct(c.lessons_done, Math.max(1, c.lessons_total));
           return `<div class="scrap">
             <div class="between mb8">
-              <div><strong>${esc(c.name)}</strong><div class="xs muted">${esc(c.platform || "—")} · ${esc(c.status)}</div></div>
+              <div><strong>${esc(c.name)}</strong><div class="xs muted">${esc(c.platform || "—")}, ${esc(c.status)}</div></div>
               <form method="post" action="${postUrl}" data-confirm="Delete course?">
                 <input type="hidden" name="act" value="course_del">
                 <input type="hidden" name="id" value="${escAttr(c.id)}">
@@ -399,7 +399,7 @@ export async function renderGoalDetail(ctx: ClassicContext, goalKey: Exclude<Goa
     <div class="mb8"><a href="/goals" class="btn btn-sm">&larr; My Goals</a></div>
 
     <section class="card" style="border-left:4px solid ${tint}">
-      <span class="eyebrow">Goal ${esc(g.no)} · ${esc(goalKey === "money" && moneyActive ? "Active" : g.status)}</span>
+      <span class="eyebrow">Goal ${esc(g.no)} — ${esc(goalKey === "money" && moneyActive ? "Active" : g.status)}</span>
       <h1>${esc(g.name)}</h1>
       <div class="row mt8">
         <span class="tag">${milestones.filter((m) => m.done).length}/${milestones.length} milestones</span>
@@ -422,7 +422,7 @@ export async function renderGoalDetail(ctx: ClassicContext, goalKey: Exclude<Goa
           </form>
           <div class="item-grow">
             <div>${esc(m.title)}</div>
-            <div class="xs muted">${esc(m.horizon)}${m.due_day ? ` · Due ${esc(fmtDay(m.due_day))}` : ""}</div>
+            <div class="xs muted">${esc(m.horizon)}${m.due_day ? `, Due ${esc(fmtDay(m.due_day))}` : ""}</div>
           </div>
           <form method="post" action="${postUrl}"><input type="hidden" name="act" value="ms_del"><input type="hidden" name="id" value="${escAttr(m.id)}"><button type="submit" class="btn btn-ghost btn-xs">&times;</button></form>
         </li>`).join("") : `<li class="item muted small">No milestones yet.</li>`}

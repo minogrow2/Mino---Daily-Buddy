@@ -186,7 +186,7 @@ function PlannerDialog({ day, ctx, onClose }: { day: string; ctx: HomeCtx; onClo
               <span className="grow">
                 ◷ {ev.title}
                 <br />
-                <span className="small muted">Event{ev.time_of_day ? ` · ${ev.time_of_day}` : ""}</span>
+                <span className="small muted">Event{ev.time_of_day ? ` at ${ev.time_of_day}` : ""}</span>
               </span>
               <button type="button" className="wbtn danger small" onClick={() => removeEvent(ev.id)}>
                 Delete
@@ -198,7 +198,7 @@ function PlannerDialog({ day, ctx, onClose }: { day: string; ctx: HomeCtx; onClo
               <span className="grow">
                 {t.done ? "✓" : "○"} {t.title}
                 <br />
-                <span className="small muted">{t.done ? "Task · done" : "Task"}</span>
+                <span className="small muted">{t.done ? "Task (done)" : "Task"}</span>
               </span>
               <button type="button" className="wbtn danger small" onClick={() => removeTask(t.id)}>
                 Delete
@@ -221,7 +221,7 @@ function PlannerDialog({ day, ctx, onClose }: { day: string; ctx: HomeCtx; onClo
           <input className="winput" value={title} maxLength={140} placeholder="What is it?" onChange={(e) => setTitle(e.target.value)} />
         </label>
         <label>
-          Time <span className="muted">· optional, for events</span>
+          Time <span className="muted">(optional, for events)</span>
           <input type="time" className="winput" value={time} onChange={(e) => setTime(e.target.value)} />
         </label>
         <ErrorNote error={err} />

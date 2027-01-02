@@ -100,7 +100,7 @@ export function Heatmap({ byDay }: { byDay: Record<string, DayItem[]> }) {
                 <li key={i} className="text-sm">
                   <span className="tag mr-2">{it.kind === "document" ? "Document" : "Activity"}</span>
                   <strong>{it.title}</strong>
-                  {it.detail && <span className="text-muted"> · {it.detail}</span>}
+                  {it.detail && <span className="text-muted"> — {it.detail}</span>}
                 </li>
               ))}
             </ul>

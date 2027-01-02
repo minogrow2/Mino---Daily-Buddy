@@ -362,10 +362,10 @@ export function AccountForm({
           {/* Live Summary Strip */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2 text-xs text-muted tabular-nums" style={{ background: "var(--surface-2)" }}>
             <span>Size <b className="text-fg">{fmtUsd(Number(v.size) || 0)}</b></span>
-            <span>· Target <b className="text-fg">{v.target ? fmtUsd(Number(v.target)) : "—"}</b></span>
-            <span>· EOD DD <b className="text-fg">{v.overallAmt ? fmtUsd(Number(v.overallAmt)) : "—"}</b></span>
-            <span>· DLL <b className="text-fg">{Number(v.dailyAmt) > 0 ? fmtUsd(Number(v.dailyAmt)) : "Off"}</b></span>
-            <span>· Profit Cap <b className="text-fg">{Number(v.dailyProfitCap) > 0 ? fmtUsd(Number(v.dailyProfitCap)) : "Off"}</b></span>
+            <span>Target <b className="text-fg">{v.target ? fmtUsd(Number(v.target)) : "—"}</b></span>
+            <span>EOD DD <b className="text-fg">{v.overallAmt ? fmtUsd(Number(v.overallAmt)) : "—"}</b></span>
+            <span>DLL <b className="text-fg">{Number(v.dailyAmt) > 0 ? fmtUsd(Number(v.dailyAmt)) : "Off"}</b></span>
+            <span>Profit Cap <b className="text-fg">{Number(v.dailyProfitCap) > 0 ? fmtUsd(Number(v.dailyProfitCap)) : "Off"}</b></span>
           </div>
         </div>
 
@@ -377,7 +377,7 @@ export function AccountForm({
               {(
                 [
                   ["prop_firm", "Prop Firm"],
-                  ["demo", "Demo · Forward"],
+                  ["demo", "Demo / Forward"],
                   ["personal_live", "Personal Live"],
                 ] as const
               ).map(([val, lbl]) => {

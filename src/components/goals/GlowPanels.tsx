@@ -137,7 +137,7 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
         >
           <ul className="list">
             {workouts.map((w) => {
-              const detail = [w.sets ? `${w.sets} sets` : "", w.reps ? `${w.reps} reps` : "", w.minutes ? `${w.minutes} min` : ""].filter(Boolean).join(" · ");
+              const detail = [w.sets ? `${w.sets} sets` : "", w.reps ? `${w.reps} reps` : "", w.minutes ? `${w.minutes} min` : ""].filter(Boolean).join(", ");
               return (
                 <li key={w.id} className="item">
                   <span className="grow">
@@ -183,7 +183,7 @@ function GlowBody({ ctx }: { ctx: Ctx<GlowData> }) {
                     <strong>{o.item}</strong>
                     <br />
                     <span className="small muted">
-                      {[o.store, o.order_day ? `ordered ${fmtDay(o.order_day)}` : ""].filter(Boolean).join(" · ")}
+                      {[o.store, o.order_day ? `ordered ${fmtDay(o.order_day)}` : ""].filter(Boolean).join(", ")}
                     </span>
                   </span>
                   <select

@@ -124,7 +124,7 @@ export function Hero({ today, name }: { today: string; name: string }) {
 
   const { timeStr, period, h24, pct } = manilaTimeInfo(now);
   const greet = h24 < 5 ? "Still up?" : h24 < 12 ? "Good morning" : h24 < 18 ? "Good afternoon" : "Good evening";
-  const datePill = `${fmtDay(today, { month: "short", day: "2-digit" })} · ${fmtDay(today, { weekday: "short" })}`;
+  const datePill = `${fmtDay(today, { weekday: "short" })}, ${fmtDay(today, { month: "short", day: "2-digit" })}`;
 
   return (
     <section className="card hero-card bento-hero" id="welcome" aria-labelledby="welcome-title">

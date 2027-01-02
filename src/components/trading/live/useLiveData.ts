@@ -7,7 +7,7 @@ export type AccountType = "prop_firm" | "demo" | "personal_live";
 
 export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   prop_firm: "Prop Firm",
-  demo: "Demo · Forward",
+  demo: "Demo / Forward",
   personal_live: "Personal Live",
 };
 

@@ -28,7 +28,7 @@ import { renderAccountDocsTab } from "./trading-docs";
 
 const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   prop_firm: "Prop Firm",
-  demo: "Demo · Forward",
+  demo: "Demo / Forward",
   personal_live: "Personal Live",
 };
 
@@ -57,7 +57,7 @@ export async function renderLiveHub(ctx: ClassicContext): Promise<ClassicPageRes
         <form method="post" action="/classic/goals/finance-trading/live">
           <input type="hidden" name="act" value="toggle_live">
           <input type="hidden" name="on" value="${activated ? "0" : "1"}">
-          <button type="submit" class="btn btn-xs ${activated ? "btn-sage" : ""}">${activated ? "Active" : "Locked · Enable"}</button>
+          <button type="submit" class="btn btn-xs ${activated ? "btn-sage" : ""}">${activated ? "Active" : "Locked (Enable)"}</button>
         </form>
       </div>
 
@@ -89,7 +89,7 @@ export async function renderLiveHub(ctx: ClassicContext): Promise<ClassicPageRes
             <label class="lbl">Type</label>
             <select name="account_type" class="inp">
               <option value="prop_firm">Prop Firm</option>
-              <option value="demo">Demo · Forward</option>
+              <option value="demo">Demo / Forward</option>
               <option value="personal_live">Personal Live</option>
             </select>
           </div>
@@ -115,11 +115,11 @@ export async function renderLiveHub(ctx: ClassicContext): Promise<ClassicPageRes
                     </div>
                     <span class="tag">${esc(a.status)}</span>
                   </div>
-                  <h3>${esc(a.firm_name)}${a.account_label ? ` · ${esc(a.account_label)}` : ""}</h3>
+                  <h3>${esc(a.firm_name)}${a.account_label ? `, ${esc(a.account_label)}` : ""}</h3>
                   <div class="small muted mt4">
                     ${esc(money(Number(a.starting_balance), a.currency || "USD"))}
-                    ${a.profit_target ? ` · Target ${esc(money(Number(a.profit_target), a.currency || "USD"))}` : ""}
-                    ${a.max_overall_loss ? ` · Max DD ${esc(money(Number(a.max_overall_loss), a.currency || "USD"))}` : ""}
+                    ${a.profit_target ? `, Target ${esc(money(Number(a.profit_target), a.currency || "USD"))}` : ""}
+                    ${a.max_overall_loss ? `, Max DD ${esc(money(Number(a.max_overall_loss), a.currency || "USD"))}` : ""}
                   </div>
                 </a>`;
               })
@@ -219,7 +219,7 @@ export async function renderLiveAccount(ctx: ClassicContext, accountId: string):
 
   const baseUrl = `/goals/finance-trading/live/accounts/${encodeURIComponent(acc.id)}`;
   const postAction = `/classic/goals/finance-trading/live/accounts/${encodeURIComponent(acc.id)}?tab=${encodeURIComponent(tab)}`;
-  const accTitle = `${acc.firm_name}${acc.account_label ? ` · ${acc.account_label}` : ""}`;
+  const accTitle = `${acc.firm_name}${acc.account_label ? ` — ${acc.account_label}` : ""}`;
 
   const headerHtml = `
     <div class="mb8"><a href="/goals/finance-trading/live" class="btn btn-xs">&larr; Live Trading</a></div>

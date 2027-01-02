@@ -33,7 +33,7 @@ export async function renderSavings(ctx: ClassicContext): Promise<ClassicPageRes
         </div>
       </div>
       <div class="bar good-bar"><i style="width:${sum.progress}%"></i></div>
-      <div class="xs muted mt4">${sum.progress}% of weekly target${sum.remaining > 0 ? ` · ${esc(php(sum.remaining))} to go` : " · Target reached!"}</div>
+      <div class="xs muted mt4">${sum.progress}% of weekly target${sum.remaining > 0 ? `, ${esc(php(sum.remaining))} to go` : ", Target reached!"}</div>
     </section>
 
     <section class="card">
@@ -90,7 +90,7 @@ export async function renderSavings(ctx: ClassicContext): Promise<ClassicPageRes
                 .map(
                   (e) => `<li class="item">
                     <div class="item-grow">
-                      <div><strong class="${e.kind === "deposit" ? "good" : "bad"}">${e.kind === "deposit" ? "+" : "−"}${esc(php(e.amount))}</strong>${e.note ? ` · ${esc(e.note)}` : ""}</div>
+                      <div><strong class="${e.kind === "deposit" ? "good" : "bad"}">${e.kind === "deposit" ? "+" : "−"}${esc(php(e.amount))}</strong>${e.note ? `, ${esc(e.note)}` : ""}</div>
                       <div class="xs muted">${esc(fmtDay(e.day))}</div>
                     </div>
                     <form method="post" action="/classic/savings" data-confirm="Delete this entry?">

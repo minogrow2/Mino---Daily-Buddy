@@ -205,7 +205,7 @@ export function AccountPage({ id }: { id: string }) {
       const startBal = account.starting_balance > 0 ? account.starting_balance : account.account_size;
       const preset = presetForBalance(startBal);
       const baseLabel = account.account_label.replace(/\s*\(?(eval|evaluation)\)?/gi, "").trim();
-      const fundedLabel = baseLabel ? `${baseLabel} · Funded` : `${preset.label} Funded`;
+      const fundedLabel = baseLabel ? `${baseLabel} (Funded)` : `${preset.label} Funded`;
 
       fail((await sb.from("prop_accounts").update({ status: "passed" }).eq("id", id)).error);
       await logEvent("status_change", "Passed Evaluation — graduated to Funded account");
@@ -313,7 +313,7 @@ export function AccountPage({ id }: { id: string }) {
   }
 
   const accTypeLabel = ACCOUNT_TYPE_LABEL[account.account_type ?? "prop_firm"];
-  const accountTitle = account.account_label ? `${account.firm_name} · ${account.account_label}` : account.firm_name;
+  const accountTitle = account.account_label ? `${account.firm_name} — ${account.account_label}` : account.firm_name;
 
   return (
     <div className="ft-bg">
@@ -336,9 +336,9 @@ export function AccountPage({ id }: { id: string }) {
                   {account.status}
                 </span>
                 <span className="text-xs text-muted sm:text-sm">
-                  {account.account_label ? `${account.account_label} · ` : ""}
+                  {account.account_label ? `${account.account_label} — ` : ""}
                   {money(account.account_size, account.currency)}
-                  {account.profit_target ? ` · Goal ${money(account.profit_target, account.currency)}` : ""}
+                  {account.profit_target ? `, Goal ${money(account.profit_target, account.currency)}` : ""}
                 </span>
               </div>
             </div>
@@ -627,7 +627,7 @@ export function AccountPage({ id }: { id: string }) {
                                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
                                   {t.result && <span className="tag">{t.result}</span>}
                                   {t.direction && <span>{t.direction}</span>}
-                                  {t.lot_size != null && <span>· {t.lot_size} qty</span>}
+                                  {t.lot_size != null && <span>({t.lot_size} qty)</span>}
                                 </div>
                                 {plainOf(t.explanation) && (
                                   <p className="mt-1 line-clamp-2 text-xs text-muted">{plainOf(t.explanation)}</p>

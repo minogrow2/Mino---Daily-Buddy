@@ -81,7 +81,7 @@ export async function renderMeTime(ctx: ClassicContext): Promise<ClassicPageResu
                     </form>
                     <div class="item-grow">
                       <div>${esc(b.title)}</div>
-                      <div class="xs muted">${esc(b.category)}${b.note ? ` · ${esc(b.note)}` : ""}${b.done_day ? ` · Done ${esc(fmtDay(b.done_day))}` : ""}</div>
+                      <div class="xs muted">${esc(b.category)}${b.note ? `, ${esc(b.note)}` : ""}${b.done_day ? `, Done ${esc(fmtDay(b.done_day))}` : ""}</div>
                     </div>
                     <form method="post" action="/classic/metime" data-confirm="Delete this bucket list item?">
                       <input type="hidden" name="act" value="bucket_del">

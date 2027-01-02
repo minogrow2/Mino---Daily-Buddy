@@ -88,7 +88,7 @@ export async function renderLibrary(ctx: ClassicContext): Promise<ClassicPageRes
             </form>
             <div class="item-grow">
               <div><strong>${esc(w.title)}</strong>${w.price !== null ? ` <span class="tag tag-butter">${esc(php(w.price))}</span>` : ""}</div>
-              <div class="xs muted">${esc(w.kind)}${w.note ? ` · ${esc(w.note)}` : ""}</div>
+              <div class="xs muted">${esc(w.kind)}${w.note ? `, ${esc(w.note)}` : ""}</div>
             </div>
             <form method="post" action="/classic/library"><input type="hidden" name="act" value="wish_del"><input type="hidden" name="id" value="${escAttr(w.id)}"><button type="submit" class="btn btn-ghost btn-xs">&times;</button></form>
           </li>`).join("") : `<li class="item muted small">Wishlist is empty.</li>`}

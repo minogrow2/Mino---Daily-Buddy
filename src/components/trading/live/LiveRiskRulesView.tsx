@@ -154,7 +154,7 @@ export function LiveRiskRulesView({
         <RiskGauge
           title="Overall Buffer"
           main={fmtUsd(m.snap.buffer)}
-          sub={`Floor ${fmtUsd(m.snap.floor)} · ${DRAWDOWN_LABELS[m.rules.drawdownType]}`}
+          sub={`Floor ${fmtUsd(m.snap.floor)}, ${DRAWDOWN_LABELS[m.rules.drawdownType]}`}
           pct={ddPct}
           tone={m.breached ? "bad" : ddPct >= 60 ? "warn" : "good"}
         />
@@ -168,7 +168,7 @@ export function LiveRiskRulesView({
         <RiskGauge
           title="Today's Trades"
           main={m.rules.maxTradesPerDay > 0 ? `${m.dayN} / ${m.rules.maxTradesPerDay}` : `${m.dayN}`}
-          sub={`${m.dayL} / ${m.rules.maxLossesPerDay} losses · ${m.dayPnl === 0 ? "$0" : fmtSignedUsd(m.dayPnl)}`}
+          sub={`${m.dayL} / ${m.rules.maxLossesPerDay} losses, ${m.dayPnl === 0 ? "$0" : fmtSignedUsd(m.dayPnl)}`}
           pct={tradesPct ?? 0}
           tone={m.lockout.code === "max_losses" || m.lockout.code === "max_trades" ? "bad" : (tradesPct ?? 0) >= 100 ? "warn" : "good"}
         />

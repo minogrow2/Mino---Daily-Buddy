@@ -57,10 +57,10 @@ export function FinanceHome() {
     // Backtest and live trades count as trading activity on the day they were recorded.
     trades.forEach((t) => push(t.trade_date, {
       kind: "activity",
-      title: `${t.kind === "live" ? "Live" : "Backtest"} trade${t.market ? ` · ${t.market}` : ""}`,
+      title: `${t.kind === "live" ? "Live" : "Backtest"} trade${t.market ? ` — ${t.market}` : ""}`,
       detail: t.result || "Result not set",
     }));
-    (acts ?? []).forEach((a) => push(a.day, { kind: "activity", title: a.title, detail: [a.category, a.minutes ? `${a.minutes} min` : ""].filter(Boolean).join(" · ") }));
+    (acts ?? []).forEach((a) => push(a.day, { kind: "activity", title: a.title, detail: [a.category, a.minutes ? `${a.minutes} min` : ""].filter(Boolean).join(", ") }));
     // Writing or editing a document counts as a documenting contribution for that day.
     docs.forEach((d) => {
       const c = ymd(d.created_at);

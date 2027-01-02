@@ -114,7 +114,7 @@ export function MoodCard({ ctx, className = "" }: { ctx: HomeCtx; className?: st
           style={{ minHeight: 28, padding: "3px 10px", fontSize: 12 }}
         >
           {hasExtra && !noteOpen && <span className="note-dot" aria-hidden="true" />}
-          {noteOpen ? "Hide note" : photos.length > 0 ? `Note · ${photos.length} photo${photos.length === 1 ? "" : "s"}` : hasNote ? "Edit note" : "+ Note / photo"}
+          {noteOpen ? "Hide note" : photos.length > 0 ? `Note (${photos.length} photo${photos.length === 1 ? "" : "s"})` : hasNote ? "Edit note" : "+ Note / photo"}
         </button>
       }
     >

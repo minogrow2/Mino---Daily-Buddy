@@ -174,7 +174,7 @@ export async function renderTradingAnalytics(ctx: ClassicContext): Promise<Class
   }
 
   return {
-    title: `${sel.name} · Backtesting`,
+    title: `${sel.name} — Backtesting`,
     body: headerHtml + tabsHtml + mainSection,
   };
 }

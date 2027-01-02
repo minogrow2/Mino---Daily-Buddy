@@ -193,7 +193,7 @@ export function SavingsView() {
                     <li key={e.id} className="item wrap-row" style={{ padding: "5px 2px", fontSize: 13 }}>
                       <span className="grow">
                         {fmtDay(e.day, { month: "short", day: "numeric", year: "numeric" })}
-                        {e.note && <span className="small muted"> · {e.note}</span>}
+                        {e.note && <span className="small muted"> — {e.note}</span>}
                       </span>
                       <span className={`num sv-amount${e.kind === "deposit" ? "" : " muted"}`}>
                         {e.kind === "deposit" ? "+" : "−"}

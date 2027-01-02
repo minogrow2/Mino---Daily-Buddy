@@ -23,7 +23,7 @@ import { WillowChat } from "./WillowChat";
  * - Desktop (>= 1024px): 24-col 4-row bento:
  *   Row 1: Hero + Mood & Me Time
  *   Row 2: Daily Habits + Year Heatmap + (Right tall Month Calendar & Quick Journal)
- *   Row 3: Full-width Goal Progress · This Week + (Right tall card continues)
+ *   Row 3: Full-width This Week's Goal Progress + (Right tall card continues)
  *   Row 4: Chat with Willow + Today's Priorities + Life Balance & Suggestions
  * - Tablet (720px–1023px): dense multi-box grid
  * - Mobile (< 720px): cleanly scrollable single-column stack

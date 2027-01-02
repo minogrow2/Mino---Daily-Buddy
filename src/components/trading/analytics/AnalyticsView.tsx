@@ -44,7 +44,7 @@ export function AnalyticsView({
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Total trades" value={String(s.total)} sub={`${s.wins} wins · ${s.losses} losses · ${s.breakeven} breakeven`} />
+        <Stat label="Total trades" value={String(s.total)} sub={`${s.wins} wins, ${s.losses} losses, ${s.breakeven} breakeven`} />
         <Stat label="Net P/L" value={money(s.netPL, currency)} sub={`Avg ${money(s.avgPL, currency)} per trade`} tone={s.netPL > 0 ? "good" : s.netPL < 0 ? "bad" : undefined} />
         <Stat label="Profit factor" value={pf} sub="Gross profit ÷ gross loss" />
         <Stat label="Average R:R" value={numText(s.avgRR)} sub="Across trades that have an R:R" />

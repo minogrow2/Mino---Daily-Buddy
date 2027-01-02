@@ -133,7 +133,7 @@ export function LiveStatsView({
                   <span className="tag text-[10px]">{PHASE_LABELS[m.rules.phase]}</span>
                 </div>
                 <div className="mt-0.5 text-xs text-muted">
-                  {DRAWDOWN_LABELS[m.rules.drawdownType]} · Floor <b className="text-fg">{fmtUsd(m.snap.floor)}</b>
+                  {DRAWDOWN_LABELS[m.rules.drawdownType]}, Floor <b className="text-fg">{fmtUsd(m.snap.floor)}</b>
                 </div>
               </div>
               <div className="text-right">
@@ -284,7 +284,7 @@ export function LiveStatsView({
         <Kpi
           label="Net P/L"
           value={`${sum.netPL > 0 ? "+" : ""}${money(sum.netPL, account.currency)}`}
-          sub={`${sum.total} trades · ${sum.wins}W ${sum.losses}L`}
+          sub={`${sum.total} trades, ${sum.wins}W ${sum.losses}L`}
           tone={sum.netPL > 0 ? "good" : sum.netPL < 0 ? "bad" : undefined}
         />
         <Kpi label="Win Rate" value={sum.winRate === null ? "—" : `${sum.winRate.toFixed(1)}%`} sub={`Profit factor ${pf}`} />

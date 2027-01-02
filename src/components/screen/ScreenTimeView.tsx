@@ -170,8 +170,8 @@ export function ScreenTimeView() {
                       <span className="grow">
                         {fmtDay(d.day, { weekday: "short", month: "short", day: "numeric" })}{" "}
                         <span className="small muted">
-                          · social {hm(d.social)}
-                          {d.apps.length ? ` · ${d.apps.map((a) => a.name).join(", ")}` : ""}
+                          — social {hm(d.social)}
+                          {d.apps.length ? `, ${d.apps.map((a) => a.name).join(", ")}` : ""}
                         </span>
                       </span>
                       <span className="num" style={{ fontWeight: 600 }}>{hm(d.total)}</span>
@@ -209,8 +209,8 @@ export function ScreenTimeView() {
                 <span className="grow">
                   {fmtDay(d.day, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}{" "}
                   <span className="small muted">
-                    · social {hm(d.social)}
-                    {d.apps.length ? ` · ${d.apps.map((a) => a.name).join(", ")}` : ""}
+                    — social {hm(d.social)}
+                    {d.apps.length ? `, ${d.apps.map((a) => a.name).join(", ")}` : ""}
                   </span>
                 </span>
                 <span className="num" style={{ fontWeight: 600 }}>{hm(d.total)}</span>

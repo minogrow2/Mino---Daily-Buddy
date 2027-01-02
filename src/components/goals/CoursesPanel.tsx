@@ -94,9 +94,9 @@ function CoursesBody({ ctx }: { ctx: Ctx<Course[]> }) {
                 <strong>{c.name}</strong>
                 <br />
                 <span className="small muted">
-                  {c.platform || "Platform not set"} · {c.lessons_done}/{c.lessons_total} lessons
-                  {c.certificate ? " · certificate earned" : ""}
-                  {c.started_on ? ` · started ${fmtDay(c.started_on)}` : ""}
+                  {c.platform || "Platform not set"}, {c.lessons_done}/{c.lessons_total} lessons
+                  {c.certificate ? ", certificate earned" : ""}
+                  {c.started_on ? `, started ${fmtDay(c.started_on)}` : ""}
                 </span>
                 <div className="bar" style={{ marginTop: 8 }}>
                   <span style={{ width: `${pct(c.lessons_done, c.lessons_total)}%` }} />

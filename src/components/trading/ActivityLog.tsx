@@ -121,7 +121,7 @@ export function ActivityLogModal({ activities, onClose, onChange }: { activities
               <div className="w-24 shrink-0 text-xs text-muted">{fmtDay(a.day)}</div>
               <div className="min-w-0 flex-1">
                 <p><span className="tag mr-2">{a.category}</span>{a.title}</p>
-                {(a.minutes > 0 || a.note) && <p className="mt-0.5 text-xs text-muted">{a.minutes > 0 && `${a.minutes} min`}{a.minutes > 0 && a.note && " · "}{a.note}</p>}
+                {(a.minutes > 0 || a.note) && <p className="mt-0.5 text-xs text-muted">{a.minutes > 0 && `${a.minutes} min`}{a.minutes > 0 && a.note && ", "}{a.note}</p>}
               </div>
               <button className="btn btn-sm" onClick={() => setEditing(a)}>Edit</button>
               <button className="btn btn-sm btn-danger" onClick={() => remove(a)}>Delete</button>

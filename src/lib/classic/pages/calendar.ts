@@ -548,7 +548,7 @@ export async function renderCalendar(ctx: ClassicContext): Promise<ClassicPageRe
       </div>
       ${
         daySleep
-          ? `<p class="small mb8"><strong>${esc(hm(daySleep.minutes))}</strong>${daySleep.note ? ` · ${esc(daySleep.note)}` : ""}</p>`
+          ? `<p class="small mb8"><strong>${esc(hm(daySleep.minutes))}</strong>${daySleep.note ? `, ${esc(daySleep.note)}` : ""}</p>`
           : `<p class="muted small mb8">Not logged yet.</p>`
       }
       <details>

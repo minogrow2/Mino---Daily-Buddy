@@ -87,7 +87,7 @@ export async function renderDocLibrary(
                       <button type="submit" class="btn btn-ghost btn-xs">&times;</button>
                     </form>
                   </div>
-                  <div class="xs muted">${d.category ? `${esc(d.category)} · ` : ""}Updated ${esc(fmtDay(d.updated_at.slice(0, 10)))}</div>
+                  <div class="xs muted">${d.category ? `${esc(d.category)}, ` : ""}Updated ${esc(fmtDay(d.updated_at.slice(0, 10)))}</div>
                   <div class="mt8"><a href="${meta.base}/${encodeURIComponent(d.id)}" class="small rose"><strong>Open doc &rarr;</strong></a></div>
                 </div>`,
               )

@@ -537,7 +537,7 @@ function AddNoTradeModal({
     setBusy(true);
     setError(null);
     try {
-      const label = title.trim() || `${fmtDay(day, { month: "short", day: "numeric" })} · Market Analysis (No trade)`;
+      const label = title.trim() || `${fmtDay(day, { month: "short", day: "numeric" })} — Market Analysis (No trade)`;
       const pageId = await createDailyAnalysisPage(docId, day, label, from);
       onCreated(pageId);
     } catch (err) {
@@ -560,7 +560,7 @@ function AddNoTradeModal({
             id="nt-title"
             className="input"
             maxLength={200}
-            placeholder="e.g. Dec 5 · Choppy NY session — stayed flat"
+            placeholder="e.g. Dec 5 — Choppy NY session, stayed flat"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             autoFocus

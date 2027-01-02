@@ -83,7 +83,7 @@ export async function renderScreen(ctx: ClassicContext): Promise<ClassicPageResu
                   const ap = appsByDay.get(r.day) ?? [];
                   return `<li class="item">
                     <div class="item-grow">
-                      <div><strong>${esc(fmtDay(r.day))}</strong> · ${esc(hm(r.total_minutes))} <span class="xs muted">(social ${esc(hm(r.social_minutes))})</span></div>
+                      <div><strong>${esc(fmtDay(r.day))}</strong> — ${esc(hm(r.total_minutes))} <span class="xs muted">(social ${esc(hm(r.social_minutes))})</span></div>
                       ${ap.length ? `<div class="xs muted">${esc(ap.map((a) => `${a.name} ${hm(a.minutes)}`).join(", "))}</div>` : ""}
                     </div>
                     <form method="post" action="/classic/screen" data-confirm="Delete this screen time day?">

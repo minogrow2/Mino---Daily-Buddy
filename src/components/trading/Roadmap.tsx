@@ -120,7 +120,7 @@ export function Roadmap() {
       <div className="glass mb-4 p-4">
         <div className="mb-1 flex justify-between text-sm">
           <span className="font-medium">Learning progress</span>
-          <span className="text-muted">{done} of {total} subtopics · {pct}%</span>
+          <span className="text-muted">{done} of {total} subtopics ({pct}%)</span>
         </div>
         <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Learning progress"><i style={{ width: `${pct}%` }} /></div>
       </div>

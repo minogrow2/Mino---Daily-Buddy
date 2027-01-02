@@ -74,7 +74,7 @@ export async function renderAnalytics(ctx: ClassicContext): Promise<ClassicPageR
     <section class="card">
       <div class="card-head">
         <h1>Analytics</h1>
-        <span class="tag tag-rose">Streak ${st.current}d · Best ${st.best}d</span>
+        <span class="tag tag-rose">Streak ${st.current}d, Best ${st.best}d</span>
       </div>
       <div class="g2">
         <div class="stat"><div class="stat-v">${checks30.length}</div><div class="stat-k">Habit ticks (30d)</div></div>
@@ -96,7 +96,7 @@ export async function renderAnalytics(ctx: ClassicContext): Promise<ClassicPageR
       ${
         searchRes
           ? `<div class="mt8">
-              <p class="small"><strong>${searchRes.days.size} days</strong> (${searchRes.total} logs)${searchRes.last ? ` · latest ${esc(searchRes.last)}` : ""}</p>
+              <p class="small"><strong>${searchRes.days.size} days</strong> (${searchRes.total} logs)${searchRes.last ? `, latest ${esc(searchRes.last)}` : ""}</p>
               <div class="row mt8">${searchRes.groups.slice(0, 6).map((g) => `<span class="tag">${esc(g.label)}: ${g.days}d</span>`).join("")}</div>
             </div>`
           : q

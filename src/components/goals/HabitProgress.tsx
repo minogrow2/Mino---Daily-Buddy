@@ -56,7 +56,7 @@ export function HabitProgress({ data, onChanged }: { data: GlowData; onChanged: 
                 <div className="row-inline" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
                   <strong>{h.title}</strong>
                   <span className="small muted">
-                    {done.size ? `${plural(done.size, "day")} in total${first ? ` · since ${fmtDay(first)}` : ""}` : "Not done yet"}
+                    {done.size ? `${plural(done.size, "day")} in total${first ? `, since ${fmtDay(first)}` : ""}` : "Not done yet"}
                   </span>
                 </div>
                 <div className="row-inline" style={{ justifyContent: "flex-end", margin: "2px 0" }}>
@@ -65,7 +65,7 @@ export function HabitProgress({ data, onChanged }: { data: GlowData; onChanged: 
                   </button>
                 </div>
                 <div className="small muted" style={{ margin: "2px 0 6px" }}>
-                  {last30} of the last {WINDOW} days · streak {plural(current, "day")} · best {plural(best, "day")}
+                  {last30} of the last {WINDOW} days, streak {plural(current, "day")}, best {plural(best, "day")}
                 </div>
                 <div role="img" aria-label={`${h.title}: ${last30} of the last ${WINDOW} days`} style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
                   {days.map((d) => (

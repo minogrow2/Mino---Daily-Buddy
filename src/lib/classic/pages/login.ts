@@ -9,7 +9,7 @@ export function renderClassicLogin(error?: string | null): Response {
   const body = `
     <div class="login-wrap">
       <div class="card login-card">
-        <span class="eyebrow">Willow · Classic Mode</span>
+        <span class="eyebrow">Willow Classic</span>
         <h1>Willow</h1>
         <p class="muted small mt4 mb12">Sign in to your journal.</p>
         ${error ? `<div class="flash flash-err">${esc(error)}</div>` : ""}

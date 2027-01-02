@@ -438,17 +438,24 @@ html[data-scene]:not([data-scene="none"]) .bottom-nav {
   text-decoration: none;
 }
 .brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
   display: inline-grid;
   place-items: center;
-  background: linear-gradient(145deg, var(--pastel-mint-soft), var(--pastel-sky-soft));
+  background: linear-gradient(145deg, #D7EAFF, #FFD8EA);
+  border: 2px solid rgba(255, 255, 255, 0.94);
   box-shadow:
-    0 3px 8px -2px rgba(84, 152, 118, 0.28),
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.92),
-    inset 0 -2px 3px rgba(96, 160, 128, 0.16);
+    0 4px 10px -2px rgba(124, 110, 178, 0.28),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.92);
   flex: 0 0 auto;
+}
+.brand-mark-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
 }
 .status-dot { font-size: 12px; color: var(--muted); }
 
@@ -1779,21 +1786,25 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  padding: 6px;
-  border-radius: 22px;
-  background: linear-gradient(155deg, rgba(236, 244, 255, 0.92) 0%, rgba(255, 234, 244, 0.88) 100%);
-  border: 2px solid var(--bubble-edge);
-  box-shadow: var(--well-shadow);
+  width: clamp(96px, 9.8vw, 122px);
+  height: clamp(96px, 9.8vw, 122px);
+  padding: 8px;
+  border-radius: 50%;
+  background: linear-gradient(155deg, rgba(215, 234, 255, 0.94) 0%, rgba(239, 228, 255, 0.92) 52%, rgba(255, 216, 234, 0.92) 100%);
+  border: 3px solid var(--bubble-edge);
+  box-shadow:
+    0 8px 18px -6px rgba(124, 110, 178, 0.28),
+    inset 0 2px 3px rgba(255, 255, 255, 0.92);
 }
 :root[data-theme="dark"] .hero-buddy-wrap { background: var(--well-bg); border-color: var(--bubble-edge); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .hero-buddy-wrap { background: var(--well-bg); border-color: var(--bubble-edge); }
 }
 .hero-buddy {
-  width: clamp(86px, 9.5vw, 118px);
-  height: clamp(74px, 8.2vw, 100px);
+  width: 100%;
+  height: auto;
   display: block;
-  filter: drop-shadow(0 6px 10px rgba(114, 98, 174, 0.22));
+  filter: drop-shadow(0 5px 8px rgba(114, 98, 174, 0.20));
 }
 .hero-info {
   flex: 1;
@@ -2304,7 +2315,19 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
 /* Full-Width Uncompromised Weekly Goal Progress (Version A Style) */
 .wk-table { display: grid; gap: 7px; }
 .wk-col-head {
-  display: none;
+  display: grid;
+  grid-template-columns: 1fr;
+  padding-bottom: 2px;
+}
+.wk-col-head > span:first-child { display: none; }
+.wk-col-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
 }
 .wk-pill-row {
   display: grid;
@@ -2347,14 +2370,32 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
   min-width: 0;
   transition: transform 0.14s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
+.wk-pill .wk-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tint, var(--rose)) 42%, var(--muted));
+  opacity: 0.45;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+.wk-pill:not(:disabled):hover .wk-dot {
+  transform: scale(1.3);
+  opacity: 0.8;
+}
+.wk-pill .wk-star {
+  width: 14px;
+  height: 14px;
+  color: #FFFFFF;
+  filter: drop-shadow(0 1px 2px rgba(72, 60, 108, 0.28));
+}
 .wk-pill:disabled { opacity: 0.42; cursor: default; }
 .wk-pill:not(:disabled):hover { transform: translateY(-1px); }
 .wk-pill.on {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--rose)) 52%, #fff) 0%, color-mix(in srgb, var(--tint, var(--rose)) 86%, #fff) 100%);
-  border-color: rgba(255, 255, 255, 0.90);
-  color: #2A2634;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tint, var(--rose)) 58%, #fff) 0%, color-mix(in srgb, var(--tint, var(--rose)) 92%, #fff) 100%);
+  border-color: rgba(255, 255, 255, 0.92);
+  color: #FFFFFF;
   box-shadow:
-    0 4px 10px -2px color-mix(in srgb, var(--tint, var(--rose)) 48%, transparent),
+    0 4px 10px -2px color-mix(in srgb, var(--tint, var(--rose)) 52%, transparent),
     inset 0 1.5px 2px rgba(255, 255, 255, 0.85);
 }
 .wk-pill.today {
@@ -3142,6 +3183,7 @@ select option:checked { background-color: var(--pink-soft); color: var(--fg); fo
     align-items: center;
     padding-bottom: 2px;
   }
+  .wk-col-head > span:first-child { display: block; }
   .wk-col-days {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
